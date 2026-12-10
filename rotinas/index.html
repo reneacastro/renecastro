@@ -183,13 +183,19 @@
     const r = manifesto.find(x => x.id === id);
     if (!r) return;
     document.querySelectorAll('.item').forEach(b => b.classList.toggle('atual', b.dataset.id === id));
-    $('vazio').textContent = 'Abrindo…'; $('vazio').hidden = false; $('quadro').hidden = true;
+    $('vazio').textContent = 'Abrindo…'; $('vazio').hidden = false;
     $('app').classList.add('lendo');
     history.replaceState(null, '', '#' + id);
     try {
       const html = await abrir(await baixar(r.arquivo));
-      $('quadro').srcdoc = html;
-      $('quadro').hidden = false; $('vazio').hidden = true;
+      // um quadro NOVO a cada relatório, já com o conteúdo: reaproveitar o mesmo iframe (esconder → trocar srcdoc → mostrar)
+      // às vezes deixava a página em branco
+      const novo = document.createElement('iframe');
+      novo.id = 'quadro'; novo.title = r.titulo;
+      novo.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+      novo.srcdoc = html;
+      $('quadro').replaceWith(novo);
+      $('vazio').hidden = true;
     } catch (err) {
       $('vazio').textContent = 'Não deu para abrir este relatório.';
     }
