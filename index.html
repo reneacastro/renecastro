@@ -521,7 +521,8 @@
      a página de novo; sem os agentes, SEM_AGENTES no index.html, o card fala do site sob medida e a seta leva às
      soluções: os data-com-agentes saem e os data-sem-agentes entram, contato.css); embaixo, o formulário em sanfona e o
      rodapé. Quando termina de montar (data-fecho), os agentes entram numa fila que passeia solta pela tela.
-     PENDENTE: WhatsApp, agenda e LinkedIn estão sem link. E-mail proposto: contato@renecastro.com.br. -->
+     PENDENTE: WhatsApp, agenda e LinkedIn estão fora do ar por falta de endereço (veja a nota nos
+     canais). E-mail proposto: contato@renecastro.com.br. -->
 <section class="secao contato" id="contato" data-montagem="contato" data-fecho>
   <div class="contato__quadro" data-camada="quadro" aria-hidden="true"></div>
   <div class="secao__dentro">
@@ -538,10 +539,14 @@
 
       <ul class="contato__canais" data-duplica>
         <li><a class="canal" href="mailto:contato@renecastro.com.br"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-email"/></svg></span><span class="canal__txt"><span data-camada="texto">E-mail</span><strong data-camada="texto">contato@renecastro.com.br</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
-        <li><a class="canal" href="https://wa.me/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-zap"/></svg></span><span class="canal__txt"><span data-camada="texto">WhatsApp</span><strong data-camada="texto">Mandar uma mensagem</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
-        <li><a class="canal" href="https://cal.com/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-agenda"/></svg></span><span class="canal__txt"><span data-camada="texto">Agenda</span><strong data-camada="texto">30 min de diagnóstico</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
+        <!-- PENDENTE · WhatsApp, agenda e LinkedIn ainda não têm endereço. Apontar para a home do serviço
+           (wa.me/, cal.com/, linkedin.com/) é link morto, e link morto é pior que canal a menos: ficam
+           fora do ar até existir endereço. Para repor, descomente o <li> e troque só o href —
+           WhatsApp: https://wa.me/55DDDNÚMERO · Agenda: o link da agenda · LinkedIn: o perfil. -->
+        <!-- <li><a class="canal" href="https://wa.me/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-zap"/></svg></span><span class="canal__txt"><span data-camada="texto">WhatsApp</span><strong data-camada="texto">Mandar uma mensagem</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li> -->
+        <!-- <li><a class="canal" href="https://cal.com/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-agenda"/></svg></span><span class="canal__txt"><span data-camada="texto">Agenda</span><strong data-camada="texto">30 min de diagnóstico</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li> -->
         <li><a class="canal" href="https://github.com/reneacastro" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-github"/></svg></span><span class="canal__txt"><span data-camada="texto">GitHub</span><strong data-camada="texto">reneacastro</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
-        <li><a class="canal" href="https://www.linkedin.com/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-linkedin"/></svg></span><span class="canal__txt"><span data-camada="texto">LinkedIn</span><strong data-camada="texto">[seu perfil]</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
+        <!-- <li><a class="canal" href="https://www.linkedin.com/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-linkedin"/></svg></span><span class="canal__txt"><span data-camada="texto">LinkedIn</span><strong data-camada="texto">[seu perfil]</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li> -->
         <li><p class="canal"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-local"/></svg></span><span class="canal__txt"><span data-camada="texto">Onde</span><strong data-camada="texto">Remoto, o Brasil inteiro</strong></span></p></li>
       </ul>
 
@@ -576,7 +581,7 @@
     <p class="rodape__texto" data-camada="texto">© 2026 Renê Castro · Sistema bom é o que a equipe esquece que está lá.</p>
     <ul class="rodape__links">
       <li><a class="sel" href="https://github.com/reneacastro" target="_blank" rel="noopener" aria-label="GitHub" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-github"/></svg></a></li>
-      <li><a class="sel" href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="LinkedIn" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-linkedin"/></svg></a></li>
+      <!-- PENDENTE: perfil do LinkedIn, mesma nota dos canais acima. <li><a class="sel" href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="LinkedIn" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-linkedin"/></svg></a></li> -->
       <li><a class="sel" href="mailto:contato@renecastro.com.br" aria-label="E-mail" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-email"/></svg></a></li>
       <li><a class="sel" href="#topo" aria-label="Voltar ao topo" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-topo"/></svg></a></li>
     </ul>
