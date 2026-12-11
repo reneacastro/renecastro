@@ -120,6 +120,37 @@ texto (`color: var(--pagina)`), senão herdaria o quase-preto do tema.
   (O painel do app **oculto congela o rAF**: tempo medido ali não vale nada, use o script headless.)
 - **Cores dos cursores** (`agentes.js`): saturadas de tom médio. Pastel some no creme.
 
+### Ritmo da montagem (10/12/2026)
+
+O Renê reclamou de esperar as setas. Medido com Chrome headless, o site inteiro pedia **76 s** de
+espera somando as seções; hoje pede **23 s**, sem tirar nenhum cursor. O que mudou:
+
+- `RITMO = 1.6` no `enxame.js` é o ritmo de fábrica; o botão da barra (1×, 2×, 4×) multiplica em cima
+  dele. **`aplicaVel()` tem de ser chamado no `inicio()`** — antes só rodava quando alguém rolava ou
+  clicava, então o ritmo nunca valia no hero, que é justamente onde ninguém rola.
+- **Tarefa interrompida volta para a fila** (`devolve`). O agente que perdia o movimento no meio do
+  caminho largava a camada, que só entrava quando o teto da seção estourava. Era a causa das paradas
+  de três, quatro segundos com tudo quase pronto.
+- **A seção começa a montar quase uma tela antes de aparecer** (`rootMargin: '0px 0px 85% 0px'`, era
+  `-38%`, ou seja, só depois de entrar 38% na tela).
+- **Quem está na tela tem prioridade** (`pega`): como a seção de baixo começa cedo, sem isso os
+  agentes iam adiantá-la e deixavam pela metade a que a pessoa está olhando.
+- **Rolar acelera** qualquer seção montando (2,4×, e 3,4× durante a abertura), e o ritmo volta ao
+  normal 850 ms depois de a rolagem parar — quem rola quer chegar, quem para quer ver.
+- **Teto de 15 s por seção**: o que faltar entra de uma vez. É rede de segurança, não deve disparar.
+- Tempos mortos menores: o vão entre medir a caixa e escrever caiu de 0,3–0,9 s para 0,09–0,26 s; o
+  quadro do hero prendia o agente 1 s parado e a foto quase 2 s; a digitação subiu de 22 para 34
+  caracteres por segundo no mínimo.
+- A abertura não espera mais `document.fonts.ready` (que aguarda os sete alfabetos de Anton, Caveat e
+  Manrope), só as quatro fontes que o hero usa.
+
+**Como medir de novo:** o painel do app oculto congela o rAF, então só vale por CDP. Os scripts estão
+no scratchpad da sessão (`secoes.mjs` cronometra seção a seção, `diag.mjs` mostra o que falta segundo
+a segundo). Contar camadas por seção exige filtrar `closest('[data-montagem]') === g`: as montagens se
+aninham (a faixa de ferramentas mora dentro da seção dos projetos) e contar descendentes mistura as
+duas. Medir uma seção mais alta que a tela sem rolar também engana: o que está abaixo da dobra não
+monta de propósito.
+
 ## Hero: o nome é o título
 
 O gigante atrás da foto é **RENÊ CASTRO**, não "PORTFÓLIO", e por isso o nome **saiu da nav** (ela tem só o

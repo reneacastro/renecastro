@@ -78,6 +78,7 @@ export function enxame(barra) {
   let feitas = 0;
   let introViva = false;
   let primeiraLeva = false;
+  const TETO = 15;      // segundos de montagem que uma seção pode tomar antes de o resto entrar de uma vez
   let base = 1;
   let turbo = 1;
   let emTour = false;
@@ -97,7 +98,9 @@ export function enxame(barra) {
   let sinal;
   let novidade = new Promise((r) => (sinal = r));
   const avisa = () => { const s = sinal; novidade = new Promise((r) => (sinal = r)); s(); };
-  const aplicaVel = () => gsap.globalTimeline.timeScale(base * turbo);
+  // o ritmo de fábrica da montagem: o botão da barra multiplica em cima disto (1×, 2×, 4×)
+  const RITMO = 1.6;
+  const aplicaVel = () => gsap.globalTimeline.timeScale(RITMO * base * turbo);
 
   // ---------- montagens ----------
   function montaGrupos() {
@@ -118,6 +121,8 @@ export function enxame(barra) {
     barra.estado('montando');
     relogioLiga();
     chegam(g);
+    // teto: por mais pesada que seja a seção, ninguém fica esperando além disto — o que faltar entra de uma vez
+    g.teto = gsap.delayedCall(TETO, () => { if (g.estado === 'montando') conclui(g); });
     // fora do lugar: o elemento nasce deslocado e um agente o arrasta até encaixar (antes de medir qualquer caixa)
     for (const c of g.camadas) {
       if (c.estado === 'pronta' || !c.el.dataset.ajusta) continue;
@@ -156,9 +161,10 @@ export function enxame(barra) {
   }
 
   function fimDoGrupo(g) {
+    g.teto?.kill();
     g.estado = 'pronta';
     fila = fila.filter((t) => t.g !== g);
-    if (turbo !== 1 && !introViva && !grupos.some((x) => x.inicial && x.estado === 'montando')) { turbo = 1; aplicaVel(); }
+    if (turbo !== 1 && !introViva && !grupos.some((x) => x.estado === 'montando')) { turbo = 1; aplicaVel(); }
     if (!g.forcado) {
       // montou na frente de quem vê: um agente testa os componentes; no contato, todos se juntam no botão
       for (const el of g.el.querySelectorAll('[data-teste]')) {
@@ -259,7 +265,16 @@ export function enxame(barra) {
 
   function pega(a) {
     podaPassadas();
-    const pool = disponiveis().slice(0, 5);
+    const todas = disponiveis();
+    // O que a pessoa tem na frente vem primeiro. A seção de baixo começa a montar bem antes de
+    // aparecer, e sem isto os agentes iam adiantá-la deixando a de cima pela metade na tela.
+    const naTela = todas.filter((t) => {
+      const el = t.c?.el ?? t.u;
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < innerHeight;
+    });
+    const pool = (naTela.length ? naTela : todas).slice(0, 5);
     if (!pool.length) {
       const t = testeLivre();
       if (t) testes.splice(testes.indexOf(t), 1);
@@ -275,11 +290,22 @@ export function enxame(barra) {
     return melhor;
   }
 
+  // Tarefa que o agente não conseguiu levar até o fim (o movimento dele foi interrompido) volta para a
+  // fila, senão a camada fica órfã e só aparece quando o teto da seção estoura.
+  function devolve(t) {
+    if (t.c.estado === 'pronta' || t.g.estado !== 'montando') return;
+    t.em = relogio();
+    fila.push(t);
+    avisa();
+  }
+
   // ---------- tarefas ----------
-  async function esqueleto(a, { c, g }, gen) {
+  async function esqueleto(a, t, gen) {
+    const { c, g } = t;
     const vivo = () => gen === geracao && g.estado === 'montando' && c.estado !== 'pronta';
     const r = c.r;
-    if (!(await vai(a, r.x, r.y)) || !vivo()) return;
+    if (!(await vai(a, r.x, r.y))) return devolve(t);
+    if (!vivo()) return;
     modo(a, 'mira');
     const grande = r.w * r.h > 9000;
     const cx = caixa(palco, r, {
@@ -289,7 +315,7 @@ export function enxame(barra) {
     });
     c.caixa = cx;
     const p = { k: 0 };
-    const dur = Math.min(0.7, Math.max(0.2, 0.16 + Math.sqrt(r.w * r.h) / 1600));
+    const dur = Math.min(0.42, Math.max(0.13, 0.1 + Math.sqrt(r.w * r.h) / 2600));
     const ok = await anima(p, {
       k: 1,
       duration: dur,
@@ -305,27 +331,30 @@ export function enxame(barra) {
     if (!ok || !vivo()) return;
     cx.fixa();
     c.estado = 'esqueleto';
-    const atraso = rand(0.3, 0.9);
+    const atraso = rand(0.09, 0.26);
     fila.push({ fase: 'conteudo', c, g, em: relogio() + atraso, x: r.x + Math.min(r.w, 40), y: r.y + Math.min(r.h, 30) });
     gsap.delayedCall(atraso, avisa);
   }
 
-  async function conteudo(a, { c, g }, gen) {
+  async function conteudo(a, t, gen) {
+    const { c, g } = t;
     const vivo = () => gen === geracao && g.estado === 'montando' && c.estado !== 'pronta';
     if (c.tipo === 'texto') {
       c.div = divide(c.el);
       const u0 = c.div.unidades.find((u) => u.textContent.trim()) ?? c.div.unidades[0];
       if (!u0) return finaliza(c);
       const r0 = u0.getBoundingClientRect();
-      if (!(await vai(a, r0.left + scrollX + 4, r0.top + scrollY + r0.height * 0.75)) || !vivo()) return;
+      if (!(await vai(a, r0.left + scrollX + 4, r0.top + scrollY + r0.height * 0.75))) { junta(c.div); c.div = null; return devolve(t); }
+      if (!vivo()) return;
       modo(a, 'texto');
       c.caixa?.digitando();
       c.el.classList.add('c-viva');
       const fonte = parseFloat(getComputedStyle(c.el).fontSize) || 16;
       const ok = await digita(c.div, a, palco, fonte);
       modo(a, 'seta');
-      if (ok && vivo() && c.ajuste) await ajusta(a, c, vivo);
-      if (ok && vivo()) finaliza(c);
+      if (!ok) { if (vivo()) { junta(c.div); c.div = null; c.el.classList.remove('c-viva'); devolve(t); } return; }
+      if (vivo() && c.ajuste) await ajusta(a, c, vivo);
+      if (vivo()) finaliza(c);
       return;
     }
     if (c.tipo === 'marca') {
@@ -335,7 +364,8 @@ export function enxame(barra) {
     const r = rectDoc(c.el);
     const px = r.x + r.w * rand(0.3, 0.7);
     const py = r.y + Math.min(r.h, innerHeight * 0.8) * rand(0.3, 0.7);
-    if (!(await vai(a, px, py)) || !vivo()) return;
+    if (!(await vai(a, px, py))) return devolve(t);
+    if (!vivo()) return;
     clique(a, palco);
     if (c.tipo === 'titulo') await acendeTitulo(c);
     else if (c.tipo === 'foto') await revelaFoto(c);
@@ -356,7 +386,7 @@ export function enxame(barra) {
     const p = { k: 0 };
     const ok = await anima(p, {
       k: 1,
-      duration: 0.32,
+      duration: 0.2,
       ease: 'power2.inOut',
       onUpdate() {
         const w = r.w * p.k, h = r.h * p.k;
@@ -368,12 +398,12 @@ export function enxame(barra) {
     modo(a, 'seta');
     if (!ok || !vivo()) return false;
     cx.el.classList.add('fixa');
-    if (!(await espera(0.25)) || !vivo()) return false;
+    if (!(await espera(0.1)) || !vivo()) return false;
     clique(a, palco);
     c.el.classList.add('c-pronta');
-    cx.some(false, 0.45);
+    cx.some(false, 0.3);
     c.caixa = null;
-    return espera(0.5);
+    return espera(0.16);
   }
 
   // teste de um componente pronto: o agente clica nos botões da sequência e, se mudou alguma coisa, volta ao
@@ -646,7 +676,7 @@ export function enxame(barra) {
           { opacity: 1, duration: 0.12 },
         ],
         ease: 'none',
-      }, i * 0.07 + Math.random() * 0.03);
+      }, i * 0.04 + Math.random() * 0.02);
     });
     return new Promise((res) => { tl.eventCallback('onComplete', () => res(true)); tl.eventCallback('onInterrupt', () => res(false)); });
   }
@@ -657,25 +687,25 @@ export function enxame(barra) {
     gsap.set(el, { opacity: 0, filter: 'grayscale(1) brightness(0.7) contrast(1.1)' });
     el.classList.add('c-viva');
     c.caixa?.digitando();
-    if (!(await anima(el, { opacity: 1, duration: 0.4, ease: 'power1.out' }))) return;
-    if (!(await espera(0.45))) return;
-    await anima(el, { filter: 'grayscale(0) brightness(1) contrast(1)', duration: 0.8, ease: 'power2.inOut' });
+    if (!(await anima(el, { opacity: 1, duration: 0.28, ease: 'power1.out' }))) return;
+    if (!(await espera(0.16))) return;
+    await anima(el, { filter: 'grayscale(0) brightness(1) contrast(1)', duration: 0.5, ease: 'power2.inOut' });
   }
 
   // fundo do hero: o cinza sai e o halo vermelho acende por baixo de tudo
   async function revelaQuadro(c) {
     c.el.classList.add('c-pronta');
-    c.caixa?.some(false, 1.1);
+    c.caixa?.some(false, 0.6);
     c.caixa = null;
-    await espera(1);
+    await espera(0.3);
   }
 
   async function revelaBloco(c) {
-    c.caixa?.some(false, 0.3);
+    c.caixa?.some(false, 0.22);
     c.caixa = null;
     if (c.casca) {
       c.el.classList.add('c-pronta'); // o fundo e a borda voltam pela transição do CSS
-      await espera(0.3);
+      await espera(0.16);
       return;
     }
     c.el.classList.add('c-viva');
@@ -866,7 +896,9 @@ export function enxame(barra) {
           document.fonts.load('600 40px "Caveat Variable"'),
           document.fonts.load('400 16px "Manrope Variable"'),
           document.fonts.load('800 16px "Manrope Variable"'),
-        ]).then(() => document.fonts.ready)
+        ])
+          // sem document.fonts.ready: ele espera TODAS as fontes da página (Anton, Caveat e Manrope em
+          // sete alfabetos), e a abertura só precisa das quatro que o hero usa
       : Promise.resolve();
     const imgs = [...document.querySelectorAll('.hero img')].map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()));
     return Promise.all([fontes, ...imgs]).catch(() => {});
@@ -910,8 +942,8 @@ export function enxame(barra) {
     };
     gsap.ticker.add(tick);
     const scan = { p: 0 };
-    gsap.to(scan, { p: 0.85, duration: 1.6, ease: 'power1.inOut', onUpdate: () => barra.scan(scan.p) });
-    await Promise.race([Promise.all([espera(1.8), carregado()]), espera(5)]);
+    gsap.to(scan, { p: 0.85, duration: 1, ease: 'power1.inOut', onUpdate: () => barra.scan(scan.p) });
+    await Promise.race([Promise.all([espera(0.9), carregado()]), espera(2.1)]);
     gsap.ticker.remove(tick);
     if (gen !== geracao) return;
     await anima(scan, { p: 1, duration: 0.2, onUpdate: () => barra.scan(scan.p) });
@@ -927,7 +959,7 @@ export function enxame(barra) {
     const porG = new Map(grupos.map((g) => [g.el, g]));
     ioEntra = new IntersectionObserver((es) => {
       for (const e of es) if (e.isIntersecting) { const g = porG.get(e.target); if (g) inicia(g); }
-    }, { rootMargin: '0px 0px -38% 0px' });
+    }, { rootMargin: '0px 0px 85% 0px' });
     ioSai = new IntersectionObserver((es) => {
       for (const e of es) if (!e.isIntersecting) { const g = porG.get(e.target); if (g?.estado === 'montando') conclui(g); }
     });
@@ -936,6 +968,7 @@ export function enxame(barra) {
 
   async function inicio() {
     const gen = geracao;
+    aplicaVel();
     montaGrupos();
     await intro(gen);
     if (gen !== geracao) return;
@@ -947,10 +980,15 @@ export function enxame(barra) {
 
   // ---------- rolagem do visitante, tamanho da janela ----------
   let rolagemPropria = false; // a volta ao topo do "montar de novo" não é o visitante rolando
+  let tParado = null;         // quanto falta para a rolagem ser considerada parada
   addEventListener('scroll', () => {
     if (testes.length && testeLivre()) avisa();
     if (emTour || rolagemPropria) return;
-    if ((introViva || grupos.some((g) => g.inicial && g.estado === 'montando')) && turbo === 1) { turbo = 5; aplicaVel(); }
+    if (introViva || grupos.some((g) => g.estado === 'montando')) {
+      if (turbo === 1) { turbo = introViva ? 3.4 : 2.4; aplicaVel(); }
+      clearTimeout(tParado);
+      tParado = setTimeout(() => { if (turbo !== 1) { turbo = 1; aplicaVel(); } }, 850);
+    }
   }, { passive: true });
 
   let largura = innerWidth;

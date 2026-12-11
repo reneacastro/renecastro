@@ -57,7 +57,7 @@ export function vai(a, x, y, o = {}) {
   const k = (Math.random() * 2 - 1) * (o.curva ?? 0.22) * d;
   const cx = x0 + dx / 2 - (dy / d) * k;
   const cy = y0 + dy / 2 + (dx / d) * k;
-  const dur = o.dur ?? Math.min(0.85, Math.max(0.26, 0.2 + d / 2100));
+  const dur = o.dur ?? Math.min(0.58, Math.max(0.17, 0.12 + d / 2900));
   const p = { t: 0 };
   a.mov?.kill();
   return new Promise((res) => {

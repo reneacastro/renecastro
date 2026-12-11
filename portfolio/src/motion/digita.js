@@ -44,7 +44,7 @@ export function junta(div) {
 // tempo de cada caractere: rótulo curto digita devagar o bastante para se ver; parágrafo vai em rajadas rápidas
 function tempos(unidades) {
   const n = unidades.length;
-  const cps = Math.min(100, Math.max(22, 18 + n * 0.9));
+  const cps = Math.min(140, Math.max(34, 26 + n * 1.3));
   const base = 1 / cps;
   let t = 0;
   return unidades.map((u) => {
