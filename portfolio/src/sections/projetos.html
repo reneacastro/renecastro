@@ -1,0 +1,178 @@
+<!-- 01 Soluções: cabeçalho, filtro em abas com busca, seis cards (tela, número, nome, frente) e a faixa das
+     ferramentas. Os cards montam em paralelo; depois um agente testa o filtro. -->
+<section class="secao projetos" id="projetos" data-montagem="projetos">
+  <div class="secao__dentro">
+    <div class="secao__topo">
+      <div>
+        <span class="secao__rotulo" data-camada="texto">01 / Soluções selecionadas</span>
+        <h2 class="titulo-grot" data-camada="texto" data-ajusta="64,0">Trabalho que roda sozinho<span class="pq">.</span></h2>
+      </div>
+      <a class="link-seta sel" href="#sobre" data-camada="texto"><span>Como eu trabalho</span> <svg class="ico" aria-hidden="true"><use href="#u-dir"/></svg></a>
+    </div>
+
+    <div class="projetos__barra">
+      <div class="abas filtro" role="group" aria-label="Filtrar soluções" data-teste="1,0">
+        <button class="aba" type="button" data-filtro="todos" aria-pressed="true" data-camada="texto">Todas</button>
+        <button class="aba" type="button" data-filtro="comercial" aria-pressed="false" data-camada="texto">Comercial</button>
+        <button class="aba" type="button" data-filtro="marketing" aria-pressed="false" data-camada="texto">Marketing</button>
+        <button class="aba" type="button" data-filtro="dados" aria-pressed="false" data-camada="texto">Dados</button>
+        <button class="aba" type="button" data-filtro="conteudo" aria-pressed="false" data-camada="texto">Conteúdo</button>
+      </div>
+      <label class="busca">
+        <svg class="ico" aria-hidden="true"><use href="#u-busca"/></svg>
+        <span class="busca__rotulo" data-camada="texto">Buscar</span>
+        <input class="busca__campo" type="search" placeholder="Nome ou frente" autocomplete="off" data-camada="bloco" />
+      </label>
+    </div>
+
+    <ul class="projetos__grade" data-duplica>
+      <li class="projeto" data-tipo="comercial" data-busca="motor de propostas comercial proposta orçamento catálogo pdf venda">
+        <a class="projeto__link" href="#bastidor">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-propostas.webp" width="1600" height="1000" alt="Tela do motor de propostas: catálogo à esquerda, proposta montada à direita e o botão de gerar PDF" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Comercial</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">01</strong>
+            <span class="projeto__nome" data-camada="texto">Motor de propostas</span>
+            <span class="projeto__meta" data-camada="texto">Do catálogo ao PDF assinado</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="projeto" data-tipo="comercial" data-busca="codificador de cotações comercial leitor gds terminal print tarifa leitura ia acerto conferência">
+        <a class="projeto__link" href="#contato">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-codificador.webp" width="1600" height="1000" alt="Tela do codificador: a tela de terminal colada à esquerda, a cotação lida ao lado e o acerto medido à direita" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Leitor</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">02</strong>
+            <span class="projeto__nome" data-camada="texto">Codificador de cotações</span>
+            <span class="projeto__meta" data-camada="texto">De 17% para 91% de acerto</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="projeto" data-tipo="marketing" data-busca="fábrica de campanhas marketing carrossel peça arte publicação redes">
+        <a class="projeto__link" href="#contato">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-campanhas.webp" width="1600" height="1000" alt="Tela da fábrica de campanhas: grade de peças geradas e a prévia do carrossel" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Marketing</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">03</strong>
+            <span class="projeto__nome" data-camada="texto">Fábrica de campanhas</span>
+            <span class="projeto__meta" data-camada="texto">Uma base, todas as peças</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="projeto" data-tipo="marketing" data-busca="disparos calendário marketing newsletter e-mail comunicado agenda automação">
+        <a class="projeto__link" href="#contato">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-disparos.webp" width="1600" height="1000" alt="Tela de disparos e calendário: semana de publicações e a fila de envios" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Automação</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">04</strong>
+            <span class="projeto__nome" data-camada="texto">Disparos &amp; calendário</span>
+            <span class="projeto__meta" data-camada="texto">A agenda publica no lugar de você</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="projeto" data-tipo="dados" data-busca="painel da operação dados faturamento meta ranking indicador bi">
+        <a class="projeto__link" href="#contato">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-painel.webp" width="1600" height="1000" alt="Painel da operação: faturamento do mês, meta e ranking por origem de venda" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Painel</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">05</strong>
+            <span class="projeto__nome" data-camada="texto">Painel da operação</span>
+            <span class="projeto__meta" data-camada="texto">O número antes da pergunta</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="projeto" data-tipo="conteudo" data-busca="base de conhecimento conteúdo guia roteiro biblioteca material texto">
+        <a class="projeto__link" href="#contato">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-base.webp" width="1600" height="1000" alt="Base de conhecimento: biblioteca de materiais e um guia montado a partir deles" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Conteúdo</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">06</strong>
+            <span class="projeto__nome" data-camada="texto">Base de conhecimento</span>
+            <span class="projeto__meta" data-camada="texto">O que a equipe sabe, em um lugar só</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="projeto" data-tipo="marketing" data-busca="motor de inbound marketing isca landing page lead nutrição funil captação">
+        <a class="projeto__link" href="#contato">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-inbound.webp" width="1600" height="1000" alt="Tela de inbound: iscas no ar, o funil do mês e a régua de nutrição" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Inbound</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">07</strong>
+            <span class="projeto__nome" data-camada="texto">Motor de inbound</span>
+            <span class="projeto__meta" data-camada="texto">Da isca ao lead qualificado</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="projeto" data-tipo="dados" data-busca="conector de ia mcp token escopo permissão ferramenta auditoria integração assistente">
+        <a class="projeto__link" href="#contato">
+          <span class="projeto__img" data-camada="foto"><img src="/img/sol-conector.webp" width="1600" height="1000" alt="Tela do conector: tokens pessoais, as ferramentas publicadas com a permissão que cada uma exige e o log de leituras" loading="lazy" decoding="async" /></span>
+          <span class="projeto__etiqueta" data-camada="texto">Integração</span>
+          <span class="projeto__pe" data-camada="bloco">
+            <strong class="projeto__num" data-camada="texto">08</strong>
+            <span class="projeto__nome" data-camada="texto">Conector de IA</span>
+            <span class="projeto__meta" data-camada="texto">O sistema vira ferramenta do assistente</span>
+            <svg class="ico projeto__seta" aria-hidden="true"><use href="#u-ne"/></svg>
+          </span>
+        </a>
+      </li>
+    </ul>
+    <p class="projetos__vazio" hidden>Nenhuma solução com esse nome. <button type="button" class="projetos__limpa">Limpar a busca</button></p>
+  </div>
+
+  <!-- ferramentas: faixa que corre sozinha (pausa, setas) e "ver todas" abre a grade com os nomes -->
+  <div class="secao__dentro ferramentas" data-montagem="ferramentas">
+    <div class="ferramentas__topo">
+      <p class="ferramentas__titulo"><span data-camada="texto">Feito com</span><strong data-camada="texto">As ferramentas de sempre.</strong></p>
+      <div class="ferramentas__ctl">
+        <button class="ferramentas__todas" type="button" aria-expanded="false" data-camada="texto"><span class="ferramentas__todas-t">Ver todas (8)</span> <svg class="ico" aria-hidden="true"><use href="#u-mais"/></svg></button>
+        <button class="ferramentas__btn ferramentas__pausa" type="button" aria-label="Pausar a faixa" aria-pressed="false" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-pausa"/></svg></button>
+        <button class="ferramentas__btn" type="button" aria-label="Voltar" data-passo="-1" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-esq-v"/></svg></button>
+        <button class="ferramentas__btn" type="button" aria-label="Avançar" data-passo="1" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-dir-v"/></svg></button>
+      </div>
+    </div>
+    <div class="ferramentas__janela">
+      <!-- PENDENTE: lista tirada do que já está nos repositórios do Renê. Confirmar e completar. -->
+      <ul class="ferramentas__trilho">
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-typescript"/></svg><span>TypeScript</span></li>
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-javascript"/></svg><span>JavaScript</span></li>
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-vite"/></svg><span>Vite</span></li>
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-firebase"/></svg><span>Firebase</span></li>
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-nodedotjs"/></svg><span>Node.js</span></li>
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-claude"/></svg><span>Claude</span></li>
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-vitest"/></svg><span>Vitest</span></li>
+        <li data-camada="bloco"><svg aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Bastidor: do rascunho ao ar. Comparador arrastável entre o wireframe e a tela final; depois de montado, um agente
+     pega a alça e arrasta de um lado para o outro. -->
+<section class="secao bastidor" id="bastidor" data-montagem="bastidor">
+  <div class="secao__dentro bastidor__grade">
+    <div class="bastidor__texto">
+      <span class="secao__rotulo" data-camada="texto">Por baixo do capô</span>
+      <h2 class="titulo-cond bastidor__titulo"><span data-camada="texto">Do rascunho<span class="pq">.</span></span> <span class="destaque" data-camada="texto">Ao ar.</span></h2>
+      <p class="bastidor__p" data-camada="texto">Uma tela, todas as decisões. Arraste para ver o rascunho em caixas cinza virar a tela que o time usa hoje para fechar uma proposta.</p>
+      <p class="bastidor__meta"><span data-camada="texto">Motor de propostas · frente comercial</span><span data-camada="texto">Catálogo · cálculo · PDF</span></p>
+    </div>
+    <div class="bastidor__peca">
+      <div class="comp" data-camada="foto" data-teste="arraste" data-ajusta="-70,44" style="--p: 50%">
+        <img class="comp__depois" src="/img/sol-propostas.webp" width="1600" height="1000" alt="Versão final da tela do motor de propostas" loading="lazy" decoding="async" />
+        <div class="comp__antes"><img src="/img/wire-propostas.webp" width="1600" height="1000" alt="Rascunho da mesma tela em caixas cinza" loading="lazy" decoding="async" /></div>
+        <span class="comp__etq comp__etq--antes">Rascunho</span>
+        <span class="comp__etq comp__etq--depois">No ar</span>
+        <span class="comp__alca" aria-hidden="true"><svg class="ico"><use href="#u-esq-v"/></svg><svg class="ico"><use href="#u-dir-v"/></svg></span>
+        <input class="comp__range" type="range" min="0" max="100" step="1" value="50" aria-label="Comparar o rascunho com a versão no ar" />
+      </div>
+      <p class="comp__legenda"><span data-camada="texto">Arraste para ver o processo</span><span data-camada="texto">Arraste / setas</span></p>
+    </div>
+  </div>
+</section>

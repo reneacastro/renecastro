@@ -1,0 +1,66 @@
+<!-- 04 Contato: o fecho. Título e chamada à esquerda, canais no meio, o card inclinado do replay à direita (o play monta
+     a página de novo; sem os agentes, SEM_AGENTES no index.html, o card fala do site sob medida e a seta leva às
+     soluções: os data-com-agentes saem e os data-sem-agentes entram, contato.css); embaixo, o formulário em sanfona e o
+     rodapé. Quando termina de montar (data-fecho), os agentes entram numa fila que passeia solta pela tela.
+     PENDENTE: WhatsApp, agenda e LinkedIn estão sem link. E-mail proposto: contato@renecastro.com.br. -->
+<section class="secao contato" id="contato" data-montagem="contato" data-fecho>
+  <div class="contato__quadro" data-camada="quadro" aria-hidden="true"></div>
+  <div class="secao__dentro">
+    <div class="contato__grade">
+      <div class="contato__chamada">
+        <span class="secao__rotulo" data-camada="texto">05 / Seu próximo sistema</span>
+        <h2 class="titulo-cond contato__titulo"><span data-camada="texto" data-ajusta="-52,0">Me conta o que</span><br /><span data-camada="texto">se repete<span class="pq">.</span></span></h2>
+        <p class="contato__texto" data-camada="texto">Respondo em até um dia útil com um diagnóstico: o que dá para automatizar, em quanto tempo e quanto custa.</p>
+        <a class="contato__cta" href="mailto:contato@renecastro.com.br?subject=Diagn%C3%B3stico">
+          <span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-ne"/></svg></span>
+          <span data-camada="texto">Começar uma conversa</span>
+        </a>
+      </div>
+
+      <ul class="contato__canais" data-duplica>
+        <li><a class="canal" href="mailto:contato@renecastro.com.br"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-email"/></svg></span><span class="canal__txt"><span data-camada="texto">E-mail</span><strong data-camada="texto">contato@renecastro.com.br</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
+        <li><a class="canal" href="https://wa.me/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-zap"/></svg></span><span class="canal__txt"><span data-camada="texto">WhatsApp</span><strong data-camada="texto">Mandar uma mensagem</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
+        <li><a class="canal" href="https://cal.com/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-agenda"/></svg></span><span class="canal__txt"><span data-camada="texto">Agenda</span><strong data-camada="texto">30 min de diagnóstico</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
+        <li><a class="canal" href="https://github.com/reneacastro" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-github"/></svg></span><span class="canal__txt"><span data-camada="texto">GitHub</span><strong data-camada="texto">reneacastro</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
+        <li><a class="canal" href="https://www.linkedin.com/" target="_blank" rel="noopener"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-linkedin"/></svg></span><span class="canal__txt"><span data-camada="texto">LinkedIn</span><strong data-camada="texto">[seu perfil]</strong></span><svg class="ico canal__seta" aria-hidden="true"><use href="#u-ne"/></svg></a></li>
+        <li><p class="canal"><span class="anel" data-camada="bloco" aria-hidden="true"><svg class="ico"><use href="#u-local"/></svg></span><span class="canal__txt"><span data-camada="texto">Onde</span><strong data-camada="texto">Remoto, o Brasil inteiro</strong></span></p></li>
+      </ul>
+
+      <figure class="replay" data-alvo>
+        <div class="replay__card" data-camada="bloco">
+          <span class="replay__marca" data-camada="texto">Renê Castro</span>
+          <span class="replay__tipo" data-camada="texto" data-com-agentes>Replay</span>
+          <span class="replay__tipo" data-sem-agentes>No ar</span>
+          <p class="replay__grande" data-com-agentes><span data-camada="texto">Montada</span><br /><span class="destaque" data-camada="texto">ao vivo.</span></p>
+          <p class="replay__grande" data-sem-agentes><span>Sob medida</span><br /><span class="destaque">e no ar.</span></p>
+          <button class="replay__play" type="button" aria-label="Montar a página de novo" data-camada="bloco" data-com-agentes><svg class="ico" aria-hidden="true"><use href="#u-play"/></svg></button>
+          <a class="replay__play" href="#projetos" aria-label="Ver as soluções" data-sem-agentes><svg class="ico" aria-hidden="true"><use href="#u-ne"/></svg></a>
+        </div>
+        <figcaption class="replay__legenda" data-camada="texto" data-com-agentes>Esta página · montada por agentes</figcaption>
+        <figcaption class="replay__legenda" data-sem-agentes>Esta página · feita sob medida</figcaption>
+      </figure>
+    </div>
+
+    <details class="form">
+      <summary class="form__cab"><span data-camada="texto">Me conta do seu projeto</span><i class="sanfona__sinal" aria-hidden="true"></i></summary>
+      <form class="form__corpo" action="mailto:contato@renecastro.com.br" method="post" enctype="text/plain">
+        <label><span>Nome</span><input name="nome" type="text" autocomplete="name" required /></label>
+        <label><span>E-mail</span><input name="email" type="email" autocomplete="email" required /></label>
+        <label class="form__largo"><span>O que se repete toda semana?</span><textarea name="tarefa" rows="3" required></textarea></label>
+        <button class="form__enviar" type="submit">Mandar <svg class="ico" aria-hidden="true"><use href="#u-dir"/></svg></button>
+      </form>
+    </details>
+  </div>
+
+  <footer class="rodape">
+    <a class="rodape__marca sel" href="#topo" data-camada="texto">RENÊ CASTRO<span class="pq">.</span></a>
+    <p class="rodape__texto" data-camada="texto">© 2026 Renê Castro · Sistema bom é o que a equipe esquece que está lá.</p>
+    <ul class="rodape__links">
+      <li><a class="sel" href="https://github.com/reneacastro" target="_blank" rel="noopener" aria-label="GitHub" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-github"/></svg></a></li>
+      <li><a class="sel" href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="LinkedIn" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-linkedin"/></svg></a></li>
+      <li><a class="sel" href="mailto:contato@renecastro.com.br" aria-label="E-mail" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-email"/></svg></a></li>
+      <li><a class="sel" href="#topo" aria-label="Voltar ao topo" data-camada="bloco"><svg class="ico" aria-hidden="true"><use href="#u-topo"/></svg></a></li>
+    </ul>
+  </footer>
+  <p class="sr-only" aria-live="polite" data-aviso></p>
+</section>

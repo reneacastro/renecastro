@@ -1,0 +1,561 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>telas</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0f0d; --sup:#121614; --sup2:#171c19; --linha:rgba(255,255,255,.08); --linha2:rgba(255,255,255,.14);
+  --txt:#e9e7e1; --txt2:#9aa096; --txt3:#6e746b;
+  --verde:#36684c; --verde-cl:#5fae82; --apricot:#eba36d; --azul:#5a86b8;
+}
+html,body{width:1600px;height:1000px;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:232px 1fr;height:1000px}
+/* rail */
+.rail{background:var(--sup);border-right:1px solid var(--linha);padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+.rail__marca{display:flex;align-items:center;gap:10px;padding:0 8px 22px}
+.rail__q{width:26px;height:26px;border-radius:7px;background:var(--verde);display:grid;place-items:center;flex:none}
+.rail__q i{display:block;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:11px solid #cfe3d6}
+.rail__nome{font-weight:650;letter-spacing:-.01em}
+.rail__sec{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--txt3);padding:16px 8px 6px}
+.rail a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--txt2);text-decoration:none;font-size:13.5px}
+.rail a.on{background:var(--sup2);color:var(--txt);box-shadow:inset 2px 0 0 var(--apricot)}
+.dot{width:7px;height:7px;border-radius:2px;background:currentColor;opacity:.5;flex:none}
+/* topo */
+.main{display:flex;flex-direction:column;min-width:0}
+.topo{height:64px;border-bottom:1px solid var(--linha);display:flex;align-items:center;gap:16px;padding:0 24px;flex:none}
+.topo h1{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.pill{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--linha2);color:var(--txt2)}
+.pill--ok{border-color:rgba(95,174,130,.45);color:var(--verde-cl)}
+.pill--at{border-color:rgba(235,163,109,.45);color:var(--apricot)}
+.cresce{flex:1}
+.btn{font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--linha2);color:var(--txt2);background:none}
+.btn--p{background:var(--verde);border-color:var(--verde);color:#eaf4ee;font-weight:600}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,var(--apricot),var(--verde));flex:none}
+.corpo{flex:1;min-height:0;padding:22px 24px;display:grid;gap:18px}
+/* pecas */
+.cx{background:var(--sup);border:1px solid var(--linha);border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.cx__cab{padding:14px 16px;border-bottom:1px solid var(--linha);display:flex;align-items:center;gap:10px;flex:none}
+.cx__cab h2{font-size:13px;font-weight:650;letter-spacing:.01em}
+.cx__c{padding:12px 16px;overflow:hidden;flex:1;min-height:0}
+.lin{display:flex;align-items:center;gap:12px;padding:11px 8px;border-bottom:1px solid var(--linha)}
+.lin:last-child{border-bottom:0}
+.lin--sel{background:var(--sup2);border-radius:8px;box-shadow:inset 0 0 0 1px var(--linha2)}
+.mini{font-size:12px;color:var(--txt3)}
+.num{font-variant-numeric:tabular-nums}
+.v{color:var(--verde-cl)} .a{color:var(--apricot)} .m{color:var(--txt2)}
+.sq{width:34px;height:34px;border-radius:8px;background:var(--sup2);border:1px solid var(--linha);flex:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:16px 18px}
+.kpi b{display:block;font-size:30px;font-weight:680;letter-spacing:-.02em;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.barras{display:flex;align-items:flex-end;gap:10px;height:100%;padding-top:8px}
+.barras i{flex:1;background:var(--verde);border-radius:4px 4px 0 0;display:block}
+.barras i:nth-child(3n){background:var(--verde-cl)}
+.barras i.pico{background:var(--apricot)}
+.tab{width:100%;border-collapse:collapse;font-size:13px}
+.tab th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--txt3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--linha)}
+.tab td{padding:10px;border-bottom:1px solid var(--linha);color:var(--txt2)}
+.tab td:first-child{color:var(--txt)}
+.tab td.num{text-align:right;font-variant-numeric:tabular-nums}
+.chat{display:flex;flex-direction:column;gap:12px}
+.bal{max-width:70%;padding:11px 14px;border-radius:14px;font-size:13.5px;line-height:1.5}
+.bal--e{background:var(--sup2);border:1px solid var(--linha);border-top-left-radius:4px}
+.bal--d{align-self:flex-end;background:var(--verde);color:#eaf4ee;border-top-right-radius:4px}
+.campo{margin-top:auto;display:flex;align-items:center;gap:10px;border:1px solid var(--linha2);border-radius:10px;padding:10px 12px;color:var(--txt3);font-size:13px}
+.grade3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.peca{border:1px solid var(--linha);border-radius:10px;overflow:hidden;background:var(--sup2)}
+.peca__img{height:188px;background:linear-gradient(135deg,#24402f,#16211b)}
+.peca:nth-child(2) .peca__img{background:linear-gradient(135deg,#3b2a1c,#201711)}
+.peca:nth-child(3) .peca__img{background:linear-gradient(135deg,#1d2c3a,#131b22)}
+.peca:nth-child(4) .peca__img{background:linear-gradient(135deg,#2e2438,#1a1520)}
+.peca:nth-child(5) .peca__img{background:linear-gradient(135deg,#3a2c2c,#1f1818)}
+.peca:nth-child(6) .peca__img{background:linear-gradient(135deg,#1e3733,#13211f)}
+.peca:nth-child(7) .peca__img{background:linear-gradient(135deg,#2b3a22,#191f14)}
+.peca:nth-child(8) .peca__img{background:linear-gradient(135deg,#3a3320,#201d13)}
+.peca:nth-child(9) .peca__img{background:linear-gradient(135deg,#223042,#141b24)}
+.peca__pe{padding:9px 11px;font-size:12px;display:flex;justify-content:space-between;color:var(--txt2)}
+.fone{width:214px;margin:0 auto;border:1px solid var(--linha2);border-radius:22px;padding:10px;background:var(--sup2)}
+.fone__t{height:392px;border-radius:14px;background:linear-gradient(150deg,#24402f,#141d18);display:flex;flex-direction:column;justify-content:flex-end;padding:14px;gap:6px}
+.sem{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:100%}
+.dia{border:1px solid var(--linha);border-radius:9px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden;align-content:flex-start}
+.dia__n{font-size:11px;color:var(--txt3);letter-spacing:.06em;text-transform:uppercase}
+.ev{font-size:11.5px;padding:6px 7px;border-radius:6px;background:rgba(54,104,76,.3);border-left:2px solid var(--verde-cl);color:#cfe0d5;line-height:1.3}
+.ev--a{background:rgba(235,163,109,.18);border-left-color:var(--apricot);color:#edd3bb}
+.ev--z{background:rgba(90,134,184,.18);border-left-color:var(--azul);color:#c6d6e8}
+.prog{height:5px;border-radius:3px;background:var(--sup2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--verde-cl)}
+.guia h3{font-size:19px;font-weight:680;letter-spacing:-.015em;margin-bottom:6px}
+.guia p{color:var(--txt2);font-size:13px;line-height:1.6;margin-bottom:12px}
+.guia .sec{border-left:2px solid var(--linha2);padding-left:14px;margin-bottom:14px}
+.tagl{display:flex;gap:7px;flex-wrap:wrap}
+.tagl span{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--linha2);color:var(--txt2)}
+/* ---- wireframe ---- */
+body.wire{--bg:#0e0f10;--sup:#151718;--sup2:#1b1e1f;--linha:rgba(255,255,255,.1);--linha2:rgba(255,255,255,.16)}
+body.wire .rail__q,body.wire .btn--p,body.wire .av{background:#333738!important;border-color:#333738!important}
+body.wire .rail__q i{border-bottom-color:#5a5f60}
+body.wire .barras i,body.wire .prog i{background:#3a3f40!important}
+body.wire .peca__img,body.wire .fone__t{background:#232627!important}
+body.wire .bal--d{background:#2a2e2f!important}
+body.wire .ev{background:#232627!important;border-left-color:#4a4f50!important}
+body.wire .rail a.on{box-shadow:inset 2px 0 0 #4a4f50}
+body.wire .pill{border-color:#3a3f40!important}
+.wbar{display:inline-block;height:.68em;border-radius:3px;background:#3a3f40;vertical-align:-.03em}
+</style></head><body>
+<div id="raiz"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const rail = (titulo, itens, sec) => `
+<aside class="rail">
+  <div class="rail__marca"><span class="rail__q"><i></i></span><span class="rail__nome">${titulo}</span></div>
+  ${sec.map(([t, lista]) => `<p class="rail__sec">${t}</p>` + lista.map(n =>
+     `<a class="${n === itens ? 'on' : ''}"><i class="dot"></i>${n}</a>`).join('')).join('')}
+</aside>`;
+
+const SEC = [['Operação', ['Visão geral','Propostas','Atendimento','Campanhas','Calendário','Inbound','Social','Codificador']],
+             ['Conteúdo', ['Biblioteca','Materiais']],
+             ['Ajustes',  ['Equipe','Integrações','Conector']]];
+
+const telas = {
+propostas: () => `
+<div class="app">${rail('Operação', 'Propostas', SEC)}
+<div class="main">
+  <div class="topo"><h1>Proposta 2041</h1><span class="pill pill--at">Rascunho</span><span class="cresce"></span>
+    <button class="btn">Pré-visualizar</button><button class="btn btn--p">Gerar PDF</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:1fr 1.25fr">
+    <div class="cx"><div class="cx__cab"><h2>Catálogo</h2><span class="cresce"></span><span class="mini">18 itens</span></div>
+      <div class="cx__c">
+        ${[['Plano Essencial','Mensal','R$ 1.280,00',1],['Plano Completo','Mensal','R$ 2.450,00',0],
+           ['Implantação','Única','R$ 3.900,00',1],['Treinamento da equipe','Por turma','R$ 980,00',0],
+           ['Integração extra','Por sistema','R$ 1.150,00',1],['Suporte estendido','Mensal','R$ 640,00',0],
+           ['Migração de dados','Única','R$ 2.100,00',0]].map(([n,c,v,s]) =>
+          `<div class="lin ${s?'lin--sel':''}"><span class="sq"></span><span class="cresce"><strong style="font-weight:600;display:block">${n}</strong><span class="mini">${c}</span></span><span class="num m">${v}</span></div>`).join('')}
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Proposta montada</h2><span class="cresce"></span><span class="pill pill--ok">Margem 34%</span></div>
+      <div class="cx__c" style="display:flex;flex-direction:column">
+        <table class="tab"><thead><tr><th>Item</th><th>Qtd.</th><th style="text-align:right">Unitário</th><th style="text-align:right">Total</th></tr></thead><tbody>
+        ${[['Plano Essencial','12','R$ 1.280,00','R$ 15.360,00'],['Implantação','1','R$ 3.900,00','R$ 3.900,00'],
+           ['Integração extra','2','R$ 1.150,00','R$ 2.300,00'],['Treinamento da equipe','2','R$ 980,00','R$ 1.960,00'],
+           ['Migração de dados','1','R$ 2.100,00','R$ 2.100,00'],['Suporte estendido','6','R$ 640,00','R$ 3.840,00']].map(r =>
+          `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num" style="color:var(--txt)">${r[3]}</td></tr>`).join('')}
+        </tbody></table>
+        <div style="margin-top:18px;border:1px dashed var(--linha2);border-radius:10px;padding:13px 14px">
+          <p class="mini" style="margin-bottom:5px">Observações da proposta</p>
+          <p style="font-size:13px;color:var(--txt2);line-height:1.55">Implantação em até 30 dias após o aceite. Treinamento presencial ou remoto, a combinar. Integrações cobradas por sistema conectado.</p>
+        </div>
+        <div style="margin-top:auto;border-top:1px solid var(--linha);padding-top:14px;display:grid;gap:7px">
+          <div class="lin" style="border:0;padding:2px 0"><span class="cresce mini">Subtotal</span><span class="num m">R$ 29.460,00</span></div>
+          <div class="lin" style="border:0;padding:2px 0"><span class="cresce mini">Desconto comercial</span><span class="num a">− R$ 2.460,00</span></div>
+          <div class="lin" style="border:0;padding:2px 0"><span class="cresce" style="font-weight:650">Total</span><span class="num" style="font-size:22px;font-weight:680">R$ 27.000,00</span></div>
+          <p class="mini" style="margin-top:4px">Validade de 15 dias · pagamento em até 3 parcelas</p>
+        </div>
+      </div></div>
+  </div></div></div>`,
+
+agente: () => `
+<div class="app">${rail('Operação', 'Atendimento', SEC)}
+<div class="main">
+  <div class="topo"><h1>Atendimento</h1><span class="pill pill--ok">Agente ativo</span><span class="cresce"></span>
+    <span class="mini">Tempo médio de resposta · 11 s</span><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:270px 1fr 300px">
+    <div class="cx"><div class="cx__cab"><h2>Conversas</h2><span class="cresce"></span><span class="pill">24</span></div>
+      <div class="cx__c">
+        ${[['Contato 1','Quer orçamento para 8 pessoas',1],['Contato 2','Pediu o prazo de entrega',0],
+           ['Contato 3','Confirmou o pagamento',0],['Contato 4','Dúvida sobre o plano',0],
+           ['Contato 5','Pediu para falar com alguém',0]].map(([n,t,s]) =>
+          `<div class="lin ${s?'lin--sel':''}"><span class="sq" style="border-radius:50%"></span><span class="cresce"><strong style="font-weight:600;display:block">${n}</strong><span class="mini">${t}</span></span></div>`).join('')}
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Contato 1</h2><span class="cresce"></span><span class="mini">hoje, 14:32</span></div>
+      <div class="cx__c" style="display:flex;flex-direction:column;gap:14px">
+        <div class="chat">
+          <div class="bal bal--e">Oi! Vocês atendem grupo de 8 pessoas? Precisava de um orçamento ainda hoje.</div>
+          <div class="bal bal--d">Atendemos sim. Para 8 pessoas o plano completo sai mais em conta. Posso montar a proposta agora — prefere parcelado ou à vista?</div>
+          <div class="bal bal--e">Parcelado, se der em 3×.</div>
+          <div class="bal bal--d">Fechado. Montei a proposta 2041 com 3× sem juros. Mando o PDF por aqui ou prefere por e-mail?</div>
+          <div class="bal bal--e">Por aqui mesmo. E o treinamento está incluso?</div>
+          <div class="bal bal--d">Duas turmas estão inclusas na proposta. Turmas extras entram por R$ 980 cada, e dá para marcar depois sem mexer no contrato.</div>
+          <div class="bal bal--e">Perfeito. Quanto tempo até estar rodando?</div>
+          <div class="bal bal--d">Até 30 dias depois do aceite. Na primeira semana já fica o comercial no ar; o resto entra por frente, sem parar o time.</div>
+          <div class="bal bal--e">Ótimo, pode mandar.</div>
+        </div>
+        <div class="campo"><span class="cresce">Escreva uma mensagem…</span><span class="pill pill--ok">Resposta sugerida</span></div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>O que o agente entendeu</h2></div>
+      <div class="cx__c" style="display:flex;flex-direction:column;gap:14px">
+        ${[['Pessoas','8'],['Interesse','Plano completo'],['Pagamento','3× sem juros'],['Etapa','Proposta enviada'],['Origem','WhatsApp']].map(([k,v]) =>
+          `<div><p class="mini">${k}</p><p style="font-weight:600;margin-top:2px">${v}</p></div>`).join('')}
+        <div style="border-top:1px solid var(--linha);padding-top:13px">
+          <p class="mini" style="margin-bottom:9px">O que o agente já fez</p>
+          ${[['Buscou o cadastro','14:32'],['Montou a proposta 2041','14:33'],['Aplicou 3× sem juros','14:33'],['Gerou o PDF','14:34'],['Agendou o retorno','14:34']].map(([n,h]) =>
+            `<div class="lin" style="padding:7px 0"><span class="cresce" style="font-size:12.5px">${n}</span><span class="mini num">${h}</span></div>`).join('')}
+        </div>
+        <div style="margin-top:auto;display:grid;gap:8px">
+          <p class="mini">Confiança do agente</p><div class="prog"><i style="width:86%"></i></div>
+          <button class="btn" style="width:100%;margin-top:6px">Passar para uma pessoa</button>
+        </div>
+      </div></div>
+  </div></div></div>`,
+
+campanhas: () => `
+<div class="app">${rail('Operação', 'Campanhas', SEC)}
+<div class="main">
+  <div class="topo"><h1>Campanhas</h1><span class="pill">Dezembro</span><span class="cresce"></span>
+    <button class="btn">Nova base</button><button class="btn btn--p">Gerar peças</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:1fr 300px">
+    <div class="cx"><div class="cx__cab"><h2>Peças geradas</h2><span class="cresce"></span><span class="pill pill--ok">9 de 9 prontas</span></div>
+      <div class="cx__c"><div class="grade3">
+        ${[['Carrossel · abertura','1080×1350'],['Carrossel · oferta','1080×1350'],['Story · lembrete','1080×1920'],
+           ['Post · prova social','1080×1080'],['Capa de e-mail','1200×600'],['Banner do site','1600×500'],
+           ['Story · bastidor','1080×1920'],['Post · encerramento','1080×1080'],['Capa do blog','1600×900']].map(([n,d]) =>
+          `<div class="peca"><div class="peca__img"></div><div class="peca__pe"><span>${n}</span><span class="mini">${d}</span></div></div>`).join('')}
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--linha)">
+        <span class="mini">Mesma base de texto e imagem · 9 formatos · 3 canais</span><span class="cresce"></span>
+        <span class="pill pill--at">Revisar legendas</span></div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Prévia</h2></div>
+      <div class="cx__c" style="display:flex;flex-direction:column;gap:14px">
+        <div class="fone"><div class="fone__t">
+          <div class="wline" style="height:9px;border-radius:4px;background:rgba(255,255,255,.5);width:72%"></div>
+          <div style="height:7px;border-radius:4px;background:rgba(255,255,255,.26);width:90%"></div>
+          <div style="height:7px;border-radius:4px;background:rgba(255,255,255,.26);width:54%"></div>
+        </div></div>
+        <div class="tagl"><span>Instagram</span><span>LinkedIn</span><span>E-mail</span></div>
+        <div style="border-top:1px solid var(--linha);padding-top:13px;display:grid;gap:9px">
+          <p class="mini">Legenda sugerida</p>
+          <p style="font-size:12.5px;color:var(--txt2);line-height:1.55">Três linhas que saem da mesma base de texto, ajustadas ao limite de cada canal.</p>
+          <div class="lin" style="border:0;padding:0"><span class="cresce mini">Caracteres</span><span class="num mini">1.840 / 2.200</span></div>
+          <div class="prog"><i style="width:84%"></i></div>
+        </div>
+        <button class="btn btn--p" style="width:100%;margin-top:auto">Agendar publicação</button>
+      </div></div>
+  </div></div></div>`,
+
+disparos: () => `
+<div class="app">${rail('Operação', 'Calendário', SEC)}
+<div class="main">
+  <div class="topo"><h1>Calendário &amp; disparos</h1><span class="pill">Semana 49</span><span class="cresce"></span>
+    <span class="pill pill--ok">Fila limpa</span><button class="btn btn--p">Novo disparo</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:1fr 320px">
+    <div style="display:grid;grid-template-rows:auto 1fr;gap:18px;min-height:0">
+    <div class="cx"><div class="cx__cab"><h2>Publicações da semana</h2><span class="cresce"></span><span class="mini">21 agendadas</span></div>
+      <div class="cx__c" style="height:396px"><div class="sem">
+        ${[['Seg',[['ev','Newsletter 08h'],['ev--a','Post 11h'],['ev--z','Lembrete 16h'],['ev','Story 19h']]],
+           ['Ter',[['ev--a','Carrossel 10h'],['ev--z','Lembrete 17h'],['ev','Resumo 20h']]],
+           ['Qua',[['ev','Post 09h'],['ev--z','E-mail 13h'],['ev--a','Story 18h'],['ev','Blog 21h']]],
+           ['Qui',[['ev--z','E-mail 08h'],['ev','Story 12h'],['ev--a','Resumo 18h']]],
+           ['Sex',[['ev','Post 09h'],['ev--a','Carrossel 15h'],['ev--z','Pesquisa 17h'],['ev','Story 20h']]],
+           ['Sáb',[['ev--z','Resumo 10h'],['ev','Post 16h']]],
+           ['Dom',[['ev--a','Prévia 18h']]]].map(([d,evs]) =>
+          `<div class="dia"><span class="dia__n">${d}</span>${evs.map(([c,t]) => `<span class="ev ${c}">${t}</span>`).join('')}</div>`).join('')}
+      </div></div></div>
+      <div class="cx"><div class="cx__cab"><h2>Automações ativas</h2><span class="cresce"></span><span class="pill pill--ok">7 rodando</span></div>
+        <div class="cx__c">
+          <table class="tab"><thead><tr><th>Quando</th><th>O sistema faz</th><th>Canal</th><th>Última vez</th><th style="text-align:right">Disparos no mês</th></tr></thead><tbody>
+          ${[['Proposta enviada há 3 dias','Cobra o retorno','WhatsApp','hoje, 09:12','184'],
+             ['Pedido fechado','Manda o kit de boas-vindas','E-mail','hoje, 08:40','37'],
+             ['Carrinho parado 24 h','Lembra com o link salvo','WhatsApp','ontem, 19:05','212'],
+             ['Aniversário do cadastro','Envia a oferta do mês','E-mail','ontem, 07:00','96'],
+             ['Sem contato há 90 dias','Entra na régua de retorno','E-mail','27/11','408'],
+             ['Avaliação recebida','Publica como prova social','Interno','27/11','54']].map(r =>
+            `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="num" style="color:var(--txt)">${r[4]}</td></tr>`).join('')}
+          </tbody></table>
+        </div></div>
+    </div>
+    <div class="cx"><div class="cx__cab"><h2>Fila de envio</h2></div>
+      <div class="cx__c">
+        ${[['Newsletter semanal','2.140 contatos','ok','Enviada'],['Lembrete de retorno','318 contatos','ok','Enviada'],
+           ['Convite do evento','1.025 contatos','at','Em envio'],['Resumo do mês','2.140 contatos','','Agendada'],
+           ['Pesquisa rápida','640 contatos','','Agendada']].map(([n,q,e,s]) =>
+          `<div class="lin"><span class="cresce"><strong style="font-weight:600;display:block">${n}</strong><span class="mini">${q}</span></span><span class="pill ${e?'pill--'+e:''}">${s}</span></div>`).join('')}
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha);display:grid;gap:7px">
+          <p class="mini">Entregues nos últimos 30 dias</p><div class="prog"><i style="width:94%"></i></div>
+          <p class="mini"><span class="v">94%</span> de entrega · 2 falhas reprocessadas sozinhas</p></div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--linha)">
+          <p class="mini" style="margin-bottom:10px">Envios por semana</p>
+          <div class="barras" style="height:118px">${[44,58,51,66,72,60,78,69,84,76,91,82].map(h => `<i style="height:${h}%"></i>`).join('')}</div>
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--linha);display:grid;gap:9px">
+          ${[['Aberturas','38,2%'],['Cliques','9,4%'],['Descadastros','0,3%']].map(([k,v]) =>
+            `<div class="lin" style="border:0;padding:0"><span class="cresce mini">${k}</span><span class="num" style="font-size:13px">${v}</span></div>`).join('')}
+        </div>
+      </div></div>
+  </div></div></div>`,
+
+painel: () => `
+<div class="app">${rail('Operação', 'Visão geral', SEC)}
+<div class="main">
+  <div class="topo"><h1>Visão geral</h1><span class="pill">Últimos 30 dias</span><span class="cresce"></span>
+    <button class="btn">Exportar</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-rows:auto 1fr auto">
+    <div class="kpis">
+      ${[['Faturamento','R$ 184.320','+12% vs. mês anterior','v'],['Propostas fechadas','37','+5 no mês','v'],
+         ['Ticket médio','R$ 4.981','−3% vs. mês anterior','a'],['Tempo até resposta','11 s','era 4 h em janeiro','v']].map(([t,v,d,c]) =>
+        `<div class="kpi"><p class="mini">${t}</p><b>${v}</b><p class="mini ${c}">${d}</p></div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;min-height:0">
+      <div class="cx"><div class="cx__cab"><h2>Faturamento por dia</h2><span class="cresce"></span><span class="mini">dez/2026</span></div>
+        <div class="cx__c"><div class="barras">
+          ${[38,44,30,52,61,47,55,72,49,58,66,81,59,70,77,64,88,73,92,68].map((h,i) =>
+            `<i class="${h>90?'pico':''}" style="height:${h}%"></i>`).join('')}
+        </div></div></div>
+      <div class="cx"><div class="cx__cab"><h2>Por origem</h2></div>
+        <div class="cx__c">
+          ${[['WhatsApp','R$ 72.480','52%'],['Indicação','R$ 44.210','24%'],['Site','R$ 38.900','15%'],
+             ['E-mail','R$ 18.730','6%'],['Outros','R$ 10.000','3%']].map(([n,v,p]) =>
+            `<div style="padding:9px 0;border-bottom:1px solid var(--linha)"><div class="lin" style="border:0;padding:0 0 6px"><span class="cresce">${n}</span><span class="num m">${v}</span><span class="num mini" style="width:38px;text-align:right">${p}</span></div><div class="prog"><i style="width:${p}"></i></div></div>`).join('')}
+        </div></div>
+    </div>
+    <div class="cx" style="max-height:214px"><div class="cx__cab"><h2>Últimas propostas</h2><span class="cresce"></span><span class="pill pill--ok">3 fechadas hoje</span></div>
+      <div class="cx__c" style="padding-top:0">
+        <table class="tab"><thead><tr><th>Proposta</th><th>Responsável</th><th>Origem</th><th>Etapa</th><th style="text-align:right">Valor</th></tr></thead><tbody>
+        ${[['2041','Equipe comercial','WhatsApp','Enviada','R$ 27.000,00'],['2040','Equipe comercial','Site','Fechada','R$ 12.480,00'],
+           ['2039','Equipe comercial','Indicação','Fechada','R$ 31.200,00']].map(r =>
+          `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="num" style="color:var(--txt)">${r[4]}</td></tr>`).join('')}
+        </tbody></table></div></div>
+  </div></div></div>`,
+
+base: () => `
+<div class="app">${rail('Conteúdo', 'Biblioteca', SEC)}
+<div class="main">
+  <div class="topo"><h1>Biblioteca</h1><span class="pill">312 materiais</span><span class="cresce"></span>
+    <button class="btn">Importar</button><button class="btn btn--p">Montar guia</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:286px 1fr 268px">
+    <div class="cx"><div class="cx__cab"><h2>Coleções</h2></div>
+      <div class="cx__c">
+        ${[['Processos internos','48',1],['Perguntas frequentes','126',0],['Fichas de produto','72',0],
+           ['Modelos de texto','41',0],['Checklists','25',0]].map(([n,q,s]) =>
+          `<div class="lin ${s?'lin--sel':''}"><span class="sq"></span><span class="cresce"><strong style="font-weight:600;display:block">${n}</strong><span class="mini">${q} itens</span></span></div>`).join('')}
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha)">
+          <p class="mini" style="margin-bottom:8px">Etiquetas</p>
+          <div class="tagl"><span>interno</span><span>cliente</span><span>revisado</span><span>rascunho</span></div></div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Guia montado</h2><span class="cresce"></span><span class="pill pill--ok">Fontes citadas</span></div>
+      <div class="cx__c guia" style="display:flex;flex-direction:column">
+        <h3>Como receber um pedido novo</h3>
+        <p>Montado a partir de 7 materiais da coleção <strong style="color:var(--txt2)">Processos internos</strong>, revisado pela equipe em 28/11.</p>
+        <div class="sec"><p class="mini a" style="margin-bottom:4px">01 · Antes de responder</p><p>Confira o cadastro, o histórico e se já existe proposta aberta para o mesmo contato.</p></div>
+        <div class="sec"><p class="mini a" style="margin-bottom:4px">02 · O que perguntar</p><p>Quantidade, prazo e forma de pagamento. Com essas três respostas a proposta já sai montada.</p></div>
+        <div class="sec"><p class="mini a" style="margin-bottom:4px">03 · Quando escalar</p><p>Desconto acima de 10%, prazo fora da tabela ou pedido com condição especial vai para uma pessoa.</p></div>
+        <div class="sec"><p class="mini a" style="margin-bottom:4px">04 · Como registrar</p><p>Cada pedido novo entra com origem, responsável e prazo combinado. Sem esses três campos a proposta não é gerada.</p></div>
+        <div class="sec"><p class="mini a" style="margin-bottom:4px">05 · O que mandar depois</p><p>Confirmação no mesmo canal da conversa, PDF da proposta e a data em que o retorno será cobrado.</p></div>
+        <div class="sec"><p class="mini a" style="margin-bottom:4px">06 · Erros que mais aparecem</p><p>Cadastro duplicado, desconto aplicado duas vezes e proposta enviada sem validade. Os três têm alerta automático.</p></div>
+        <div class="tagl" style="margin-top:4px"><span>interno</span><span>revisado</span><span>v3</span></div>
+        <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--linha);display:flex;align-items:center;gap:12px">
+          <span class="mini cresce">Última revisão em 28/11 · 3 pessoas editaram</span>
+          <span class="pill">Histórico</span><span class="pill pill--ok">Publicado</span>
+        </div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>De onde veio</h2></div>
+      <div class="cx__c">
+        ${[['Fluxo comercial','Processos internos'],['Tabela de prazos','Fichas de produto'],['Política de desconto','Processos internos'],
+           ['Respostas padrão','Modelos de texto'],['Checklist de pedido','Checklists']].map(([n,c]) =>
+          `<div class="lin"><span class="cresce"><strong style="font-weight:600;display:block;font-size:13px">${n}</strong><span class="mini">${c}</span></span></div>`).join('')}
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha);display:grid;gap:7px">
+          <p class="mini">Cobertura das perguntas frequentes</p><div class="prog"><i style="width:78%"></i></div>
+          <p class="mini"><span class="v">78%</span> respondidas direto pela base</p></div>
+      </div></div>
+  </div></div></div>`,
+inbound: () => `
+<div class="app">${rail('Operação', 'Inbound', SEC)}
+<div class="main">
+  <div class="topo"><h1>Inbound</h1><span class="pill">Últimos 30 dias</span><span class="cresce"></span>
+    <span class="pill pill--ok">3 réguas rodando</span><button class="btn btn--p">Nova isca</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:300px 1fr 320px">
+    <div class="cx"><div class="cx__cab"><h2>Iscas no ar</h2><span class="cresce"></span><span class="mini">9</span></div>
+      <div class="cx__c">
+        ${[['Guia de implantação','1.820 visitas','14,2%',1],['Planilha de custos','1.140 visitas','21,7%',0],
+           ['Webinar gravado','860 visitas','9,4%',0],['Checklist de processos','640 visitas','18,1%',0],
+           ['Diagnóstico rápido','510 visitas','26,3%',0]].map(([n,v,c,s]) =>
+          `<div class="lin ${s?'lin--sel':''}"><span class="cresce"><strong style="font-weight:600;display:block;font-size:13px">${n}</strong><span class="mini">${v}</span></span><span class="num v" style="font-size:13px">${c}</span></div>`).join('')}
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Funil do mês</h2><span class="cresce"></span><span class="mini">conversão de ponta a ponta 2,1%</span></div>
+      <div class="cx__c" style="display:flex;flex-direction:column;gap:18px">
+        ${[['Visitantes','18.420','100%',100],['Leads','2.310','12,5%',62],['Qualificados','740','4,0%',40],
+           ['Reuniões','268','1,5%',24],['Propostas','152','0,8%',15],['Fechados','47','0,3%',8]].map(([n,q,p,w]) =>
+          `<div><div class="lin" style="border:0;padding:0 0 7px"><span class="cresce" style="font-weight:600">${n}</span><span class="num m">${q}</span><span class="num mini" style="width:46px;text-align:right">${p}</span></div>
+           <div style="height:26px;border-radius:6px;background:linear-gradient(90deg,var(--verde),var(--verde-cl));width:${w}%"></div></div>`).join('')}
+        <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--linha);display:flex;gap:12px;align-items:center">
+          <span class="mini cresce">Origem que mais converte: <strong style="color:var(--txt)">Diagnóstico rápido</strong></span>
+          <span class="pill pill--at">2 etapas com queda</span></div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Régua de nutrição</h2></div>
+      <div class="cx__c">
+        ${[['D+0','Entrega do material','Aberto 71%'],['D+2','Caso de uso parecido','Aberto 54%'],
+           ['D+5','Convite para diagnóstico','Aberto 48%'],['D+9','Prova social','Aberto 39%'],
+           ['D+14','Última chamada','Aberto 31%']].map(([d,n,a2]) =>
+          `<div class="lin" style="align-items:flex-start"><span class="num a" style="width:34px;font-size:12px;padding-top:2px">${d}</span><span class="cresce"><strong style="font-weight:600;display:block;font-size:13px">${n}</strong><span class="mini">${a2}</span></span></div>`).join('')}
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha);display:grid;gap:7px">
+          <p class="mini">Leads que chegam qualificados</p><div class="prog"><i style="width:32%"></i></div>
+          <p class="mini"><span class="v">32%</span> sem passar por ninguém</p></div>
+      </div></div>
+  </div></div></div>`,
+
+social: () => `
+<div class="app">${rail('Operação', 'Social', SEC)}
+<div class="main">
+  <div class="topo"><h1>Social</h1><span class="pill">4 contas</span><span class="cresce"></span>
+    <span class="pill pill--ok">Caixa limpa</span><button class="btn btn--p">Responder tudo</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:260px 1fr 310px">
+    <div class="cx"><div class="cx__cab"><h2>Contas</h2></div>
+      <div class="cx__c">
+        ${[['Instagram','8.240 seguidores','12',1],['LinkedIn','5.610 seguidores','7',0],
+           ['YouTube','1.930 inscritos','3',0],['Blog','—','2',0]].map(([n,s,q,sel]) =>
+          `<div class="lin ${sel?'lin--sel':''}"><span class="sq" style="border-radius:50%"></span><span class="cresce"><strong style="font-weight:600;display:block;font-size:13px">${n}</strong><span class="mini">${s}</span></span><span class="pill">${q}</span></div>`).join('')}
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha)">
+          <p class="mini" style="margin-bottom:9px">Tempo até a primeira resposta</p>
+          <p style="font-size:26px;font-weight:680;letter-spacing:-.02em">6 min</p>
+          <p class="mini v">era 3 h antes da régua</p></div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Caixa de entrada</h2><span class="cresce"></span><span class="pill pill--at">24 abertos</span></div>
+      <div class="cx__c" style="display:flex;flex-direction:column;gap:12px">
+        ${[['Comentário · Instagram','Isso funciona pra loja pequena também?','Funciona sim — o plano essencial foi desenhado para equipes de até 5 pessoas.','ok'],
+           ['Mensagem · LinkedIn','Vocês atendem fora do estado?','Atendemos o Brasil inteiro, tudo remoto. Quer que eu monte uma proposta?','ok'],
+           ['Comentário · Instagram','Quanto custa a implantação?','Depende do tamanho da operação. Posso mandar a tabela por mensagem?','at'],
+           ['Menção · LinkedIn','Indicaram vocês aqui no meu post.','Obrigado pela indicação! Qualquer dúvida, é só chamar.','ok']].map(([o,p2,r,e]) =>
+          `<div style="border:1px solid var(--linha);border-radius:10px;padding:12px 14px;background:var(--sup2)">
+             <div class="lin" style="border:0;padding:0 0 6px"><span class="mini cresce">${o}</span><span class="pill ${e==='at'?'pill--at':'pill--ok'}">${e==='at'?'revisar':'resposta pronta'}</span></div>
+             <p style="font-size:13.5px;margin-bottom:8px">${p2}</p>
+             <p class="mini" style="padding-left:10px;border-left:2px solid var(--verde-cl);line-height:1.5">${r}</p>
+           </div>`).join('')}
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Semana</h2></div>
+      <div class="cx__c" style="display:flex;flex-direction:column;gap:16px">
+        ${[['Alcance','142.380','+18%'],['Interações','6.904','+11%'],['Salvos','1.237','+24%'],['Perfis novos','418','+6%']].map(([k,v,d]) =>
+          `<div><p class="mini">${k}</p><p style="font-size:24px;font-weight:680;letter-spacing:-.02em;margin:3px 0 1px">${v}</p><p class="mini v">${d} vs. semana anterior</p></div>`).join('')}
+        <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--linha)">
+          <p class="mini" style="margin-bottom:10px">Publicações por dia</p>
+          <div class="barras" style="height:96px">${[52,68,44,74,61,83,57].map(h => `<i style="height:${h}%"></i>`).join('')}</div>
+        </div>
+      </div></div>
+  </div></div></div>`,
+
+codificador: () => `
+<div class="app">${rail('Operação', 'Codificador', SEC)}
+<div class="main">
+  <div class="topo"><h1>Codificador de cotações</h1><span class="pill">Leitura #2.418</span><span class="cresce"></span>
+    <button class="btn">Corrigir à mão</button><button class="btn btn--p">Aplicar na cotação</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:1fr 1fr 300px">
+    <div class="cx"><div class="cx__cab"><h2>O que foi colado</h2><span class="cresce"></span><span class="pill">tela de terminal</span></div>
+      <div class="cx__c">
+        <pre style="font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--txt2);white-space:pre;overflow:hidden;margin:0">
+ 1  XX 2506Y 15SEP AAABBB HK1   0855  1105
+ 2  XX  704Y 15SEP BBBCCC HK1   1215  1345
+ 3  XX  711Y 22SEP CCCBBB HK1   1430  1600
+ 4  XX 2507Y 22SEP BBBAAA HK1   1705  1915
+
+BASE FARE     BRL      4820.00
+TAX           BRL       318.44 BR
+TAX           BRL       212.10 YQ
+TAX           BRL        96.00 XX
+TOTAL         BRL      5446.54
+
+FARE BASIS  YLOWBR    /  2PC
+LAST TKT DT 18SEP  -  NONREF
+        </pre>
+        <p class="mini" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha)">Também lê print da tela, confirmação de site e tabela de consolidadora.</p>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>O que o leitor entendeu</h2><span class="cresce"></span><span class="pill pill--ok">Contas da tela fecham</span></div>
+      <div class="cx__c" style="display:flex;flex-direction:column">
+        <table class="tab"><thead><tr><th>Trecho</th><th>Data</th><th>Classe</th><th style="text-align:right">Bagagem</th></tr></thead><tbody>
+        ${[['AAA → BBB','15/09','Y','2PC'],['BBB → CCC','15/09','Y','2PC'],['CCC → BBB','22/09','Y','2PC'],['BBB → AAA','22/09','Y','2PC']].map(r =>
+          `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="num">${r[3]}</td></tr>`).join('')}
+        </tbody></table>
+        <div style="margin-top:16px;display:grid;gap:7px">
+          ${[['Tarifa','R$ 4.820,00',''],['Taxas','R$ 626,54',''],['Total lido','R$ 5.446,54','forte']].map(([k,v,f]) =>
+            `<div class="lin" style="border:0;padding:2px 0"><span class="cresce ${f?'':'mini'}" ${f?'style="font-weight:650"':''}>${k}</span><span class="num ${f?'':'m'}" ${f?'style="font-size:20px;font-weight:680"':''}>${v}</span></div>`).join('')}
+        </div>
+        <div style="margin-top:16px;border:1px dashed var(--linha2);border-radius:10px;padding:12px 14px">
+          <p class="mini" style="margin-bottom:6px">Por que dá para confiar</p>
+          <p style="font-size:12.5px;color:var(--txt2);line-height:1.55">A tela escreve o mesmo dinheiro três vezes: tarifa, taxas e total. Ou as contas fecham sozinhas, ou a leitura entra marcada para conferência.</p>
+        </div>
+        <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--linha);display:flex;gap:10px;align-items:center">
+          <span class="mini cresce">Não declarado na tela: câmbio e prazo de emissão</span><span class="pill pill--at">2 campos à mão</span></div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Confiabilidade</h2></div>
+      <div class="cx__c" style="display:flex;flex-direction:column;gap:18px">
+        <div>
+          <p class="mini">Leitor local, sem IA</p>
+          <p style="font-size:30px;font-weight:680;letter-spacing:-.02em;margin:4px 0 6px">17%</p>
+          <div class="prog"><i style="width:17%;background:var(--apricot)"></i></div>
+        </div>
+        <div>
+          <p class="mini">Leitura por IA</p>
+          <p class="v" style="font-size:38px;font-weight:680;letter-spacing:-.02em;margin:4px 0 6px">91%</p>
+          <div class="prog"><i style="width:91%"></i></div>
+          <p class="mini" style="margin-top:6px">de tela de terminal conferível</p>
+        </div>
+        <div style="border-top:1px solid var(--linha);padding-top:14px">
+          <p class="mini" style="margin-bottom:10px">Acerto por origem</p>
+          ${[['Tela de terminal','91%'],['Print da tela','78%'],['Confirmação de site','84%'],['Tabela de consolidadora','69%']].map(([k,v]) =>
+            `<div class="lin" style="border:0;padding:5px 0"><span class="cresce mini">${k}</span><span class="num" style="font-size:13px">${v}</span></div>`).join('')}
+        </div>
+        <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--linha)">
+          <p class="mini">Consertadas à mão depois de aplicadas</p>
+          <p style="font-size:20px;font-weight:680;margin-top:3px">63 <span class="mini" style="font-weight:400">de 2.418</span></p>
+          <p class="mini">é esse número que diz onde o leitor ainda erra</p></div>
+      </div></div>
+  </div></div></div>`,
+
+conector: () => `
+<div class="app">${rail('Ajustes', 'Conector', SEC)}
+<div class="main">
+  <div class="topo"><h1>Conector de IA</h1><span class="pill pill--ok">2 tokens ativos</span><span class="cresce"></span>
+    <button class="btn">Revogar todos</button><button class="btn btn--p">Novo token</button><span class="av"></span></div>
+  <div class="corpo" style="grid-template-columns:320px 1fr 320px">
+    <div class="cx"><div class="cx__cab"><h2>Tokens pessoais</h2></div>
+      <div class="cx__c">
+        ${[['Notebook · trabalho','leitura + escrita','expira em 12 dias','ok',1],
+           ['Notebook · casa','somente leitura','expira em 3 dias','at',0],
+           ['Teste de integração','somente leitura','expirado','',0]].map(([n,e,p,c,s]) =>
+          `<div class="lin ${s?'lin--sel':''}" style="align-items:flex-start"><span class="cresce"><strong style="font-weight:600;display:block;font-size:13px">${n}</strong><span class="mini">${e}</span></span><span class="pill ${c?'pill--'+c:''}">${p}</span></div>`).join('')}
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--linha);display:grid;gap:8px">
+          <p class="mini">O token nunca passa do escopo de quem o criou</p>
+          <p style="font-size:12.5px;color:var(--txt2);line-height:1.55">Quem não enxerga cotações no sistema não enxerga cotações pelo conector. É a mesma tabela de permissão.</p>
+        </div>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Ferramentas publicadas</h2><span class="cresce"></span><span class="pill">53 no escopo deste token</span></div>
+      <div class="cx__c">
+        <table class="tab"><thead><tr><th>Ferramenta</th><th>O que faz</th><th>Permissão exigida</th><th style="text-align:right">Chamadas</th></tr></thead><tbody>
+        ${[['cotacoes_criar','Abre uma cotação nova','comercial.cotacao.criar','184'],
+           ['cotacoes_pdf','Gera o PDF da cotação','comercial.cotacao.exportar','126'],
+           ['roteiros_gerar','Monta roteiro do acervo','produto.roteiro.gerar','97'],
+           ['dicas_listar','Lista dicas por destino','conteudo.dica.ler','421'],
+           ['tarefas_criar','Cria tarefa para alguém','trabalho.tarefa.criar','338'],
+           ['dashboard_consultar','Lê indicadores do período','dados.painel.ler','212'],
+           ['imagens_buscar','Busca no banco de imagens','conteudo.imagem.ler','159'],
+           ['pessoas_buscar','Procura alguém da equipe','equipe.pessoa.ler','88']].map(r =>
+          `<tr><td style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px">${r[0]}</td><td>${r[1]}</td><td class="mini" style="font-family:ui-monospace,Menlo,monospace">${r[2]}</td><td class="num" style="color:var(--txt)">${r[3]}</td></tr>`).join('')}
+        </tbody></table>
+        <p class="mini" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha)">A lista muda por pessoa: a ferramenta só aparece se a permissão dela existir.</p>
+      </div></div>
+    <div class="cx"><div class="cx__cab"><h2>Leituras registradas</h2></div>
+      <div class="cx__c">
+        ${[['dicas_listar','hoje, 14:52','ok'],['cotacoes_criar','hoje, 14:41','ok'],['dashboard_consultar','hoje, 11:07','ok'],
+           ['usuarios_listar','ontem, 18:20','neg'],['tarefas_criar','ontem, 16:05','ok'],['roteiros_gerar','ontem, 09:48','ok']].map(([n,q,e]) =>
+          `<div class="lin"><span class="cresce" style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px">${n}</span><span class="mini">${q}</span><span class="pill ${e==='neg'?'pill--at':'pill--ok'}">${e==='neg'?'negado':'ok'}</span></div>`).join('')}
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha);display:grid;gap:7px">
+          <p class="mini">Toda chamada entra no log de auditoria</p>
+          <p style="font-size:12.5px;color:var(--txt2);line-height:1.5">Inclusive a que foi negada — negar em silêncio esconde justamente o que vale olhar.</p>
+        </div>
+      </div></div>
+  </div></div></div>`,
+};
+
+const t = P.get('t') || 'propostas';
+document.getElementById('raiz').innerHTML = telas[t]();
+
+if (P.get('w')) {
+  document.body.classList.add('wire');
+  const anda = (no) => {
+    for (const f of [...no.childNodes]) {
+      if (f.nodeType === 3) {
+        const s = f.nodeValue.trim();
+        if (!s) continue;
+        const b = document.createElement('span');
+        b.className = 'wbar';
+        b.style.width = Math.max(1.4, Math.min(s.length * 0.52, 26)) + 'em';
+        f.replaceWith(b);
+      } else if (f.nodeType === 1) anda(f);
+    }
+  };
+  anda(document.getElementById('raiz'));
+}
+document.title = 'pronto';
+</script></body></html>

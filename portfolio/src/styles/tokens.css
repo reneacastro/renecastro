@@ -1,0 +1,100 @@
+/* Tokens do portfólio. Nenhuma cor, fonte ou curva solta nas seções: tudo sai daqui. */
+:root {
+  /* página: o creme da marca (#F7F5F2), com grão fino por cima (base.css) */
+  --pagina: #f7f5f2;
+  --texto: #161a17;            /* quase preto com um fio de verde — 16:1 sobre o creme */
+  --branco: #fff;              /* letra branca sobre o verde (botões, play, alça) */
+  --texto-2: #4f554d;          /* parágrafos, 7:1 */
+  --texto-3: #696f66;          /* rótulos, legendas, 4,7:1 */
+  --fio: rgba(22, 26, 23, 0.11);
+  --fio-forte: rgba(22, 26, 23, 0.2);
+
+  /* marca: duas funções, nunca trocadas.
+     --marca (verde musgo) é SUPERFÍCIE: fundo de botão, card, anel cheio, sublinhado de aba.
+     --marca-forte (verde fundo) é MARCA SOBRE O CREME: números, palavras em destaque, ícones, pontos.
+     O apricot NÃO serve de texto sobre o creme (1,9:1). Ele só aparece em área grande — o PORTFÓLIO
+     do hero — ou como letra sobre o verde do card. */
+  --marca: #36684c;            /* verde musgo: blocos (branco por cima dá 6,5:1) */
+  --marca-forte: #2f5e45;      /* verde fundo: texto e sinais sobre o creme (7,2:1) */
+  --marca-brilho: rgba(47, 94, 69, 0.35);
+  --apricot: #eba36d;          /* só em área grande: PORTFÓLIO, letra sobre o verde */
+  /* o nome gigante do hero: apricot queimado que clareia para baixo, mas sem sumir — com o nome em duas
+     linhas o pé do degradê cai na segunda linha, e o antigo #ecd3b4 dava 1,3:1 sobre o creme (apagava
+     "CASTRO"). O novo pé dá 2,1:1, que é o mínimo aceitável para letra desse tamanho. */
+  --titulo-topo: #bd7637;
+  --titulo-pe: #d9a269;
+  --card-topo: #36684c;        /* card verde do Sobre */
+  --card-pe: #21432f;
+
+  /* superfícies */
+  --cartao: #efece5;
+  --cartao-borda: rgba(22, 26, 23, 0.12);
+
+  /* ferramenta dos agentes (seleção, etiqueta de medida, placeholder) */
+  --sel: #1b7fe0;
+  --sel-etiqueta: #1468c4;
+  --marcador: rgba(22, 26, 23, 0.11);            /* caixa pequena (texto, botão) */
+  --marcador-grande: rgba(22, 26, 23, 0.045);    /* caixa grande (foto, título, card): não suja a tela */
+  --marcador-quadro: rgba(22, 26, 23, 0.022);    /* o fundo de rascunho: só um tom abaixo do creme */
+
+  /* tipos (todos OFL, pelo Fontsource) */
+  --display: 'Anton', 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  --mao: 'Caveat Variable', 'Segoe Script', cursive;
+  --sans: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* escala de cena (hero): 1 = 1 px num quadro de 1440×900; acompanha a largura e a altura da tela, o que vier
+     primeiro, para o hero inteiro caber na primeira tela. Em tela larga e baixa (notebook de 768 de altura) não
+     encolhe abaixo de 80% do que a largura pede. */
+  --u: max(100vw / 1440 * 0.8, min(100vw / 1440, 100svh / 900));
+  --margem: calc(56 * var(--u));
+
+  /* escala de site (seções abaixo do hero): 1 px a partir de 1280, só encolhe abaixo; nunca cresce */
+  --su: min(1px, 100vw / 1280);
+  --s-h2: calc(64 * var(--su));
+  --s-h2-grot: calc(48 * var(--su));
+  --s-fecho: calc(80 * var(--su));
+  --s-h3: calc(22 * var(--su));
+  --s-corpo: calc(18 * var(--su));
+  --s-pequeno: calc(15 * var(--su));
+  --s-rotulo: 13px;
+  --s-numero: calc(44 * var(--su));
+  --s-folga: calc(120 * var(--su));
+  --s-titulo-conteudo: calc(48 * var(--su));
+  --s-largura: 1280px;
+  --s-margem: calc(48 * var(--su));
+
+  /* movimento */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-troca: cubic-bezier(0.77, 0, 0.175, 1);
+  --t-micro: 0.16s;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --u: calc(100vw / 390);
+    --margem: 20px;
+    --su: min(1px, 100vw / 390);
+    --s-h2: calc(40 * var(--su));
+    --s-h2-grot: calc(32 * var(--su));
+    --s-fecho: calc(46 * var(--su));
+    --s-h3: calc(20 * var(--su));
+    --s-corpo: calc(16 * var(--su));
+    --s-pequeno: calc(15 * var(--su));
+    --s-rotulo: 12px;
+    --s-numero: calc(32 * var(--su));
+    --s-folga: calc(88 * var(--su));
+    --s-titulo-conteudo: calc(32 * var(--su));
+    --s-margem: 20px;
+  }
+}
+
+/* ?reel (ou ?reel=0.75): gravar a tela com o celular. Numa página clara quem estoura é o fundo, então o creme
+   e o branco dos botões descem juntos; texto, verdes e as telas dos projetos ficam como estão.
+   --reel vem do script do index.html. */
+html.reel {
+  --pagina: rgb(calc(247 * var(--reel)) calc(245 * var(--reel)) calc(242 * var(--reel)));
+  --branco: rgb(calc(255 * var(--reel)) calc(255 * var(--reel)) calc(255 * var(--reel)));
+  --cartao: rgb(calc(239 * var(--reel)) calc(236 * var(--reel)) calc(229 * var(--reel)));
+  scrollbar-width: none;
+}
+html.reel::-webkit-scrollbar { display: none; }

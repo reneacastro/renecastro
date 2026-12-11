@@ -1,0 +1,9 @@
+node_modules
+dist
+
+# O repo é público (é o próprio GitHub Pages). As fotos de origem e os descartes do recorte
+# não precisam ir para o ar: o site usa public/img/retrato.webp, que está versionado.
+# Como regerar: fonte/LEIA.md.
+fonte/rene*.jpg
+fonte/rene*.jpeg
+fonte/rene*.png
