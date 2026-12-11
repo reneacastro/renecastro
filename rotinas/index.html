@@ -2,118 +2,220 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Rotinas</title>
+<meta name="theme-color" content="#f6f5f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rotinas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* Moldura neutra: quem tem identidade é cada relatório (Gestor PRIMETOUR / admin do Javari).
-     Aqui só a fonte comum às duas marcas (Poppins) e a cor de cada marca na lista. */
+  /* Moldura neutra (grafite + âmbar do ícone). Quem tem identidade é cada relatório (Gestor PRIMETOUR / admin do Javari);
+     aqui a cor de cada marca só aparece na aba e na marcação de "novo". */
   :root {
-    --bg: #f6f5f2; --panel: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --line: rgba(0,0,0,.08); --erro: #b91c1c;
+    --bg: #f6f5f2; --panel: #ffffff; --fg: #16171b; --muted: #6e6e73; --line: rgba(0,0,0,.08); --erro: #b91c1c;
+    --acento: #f0a830;
     --primetour: #242362; --primetour-suave: rgba(36,35,98,.08);
-    --javari: #4f1964; --javari-suave: #f3ebf6; --javari-preto: #0f0b12;
+    --javari: #4f1964; --javari-suave: #f3ebf6;
+    --outros: #16171b; --outros-suave: rgba(0,0,0,.06);
+    --topo: env(safe-area-inset-top, 0px); --base: env(safe-area-inset-bottom, 0px);
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
-  body { background: var(--bg); color: var(--fg); font: 14px/1.5 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
-  button { font: inherit; cursor: pointer; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.45 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
 
-  #entrar { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-  #entrar form { width: 100%; max-width: 320px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px 24px; }
-  #entrar h1 { font-size: 22px; font-weight: 600; margin: 0 0 2px; }
-  #entrar p { color: var(--muted); margin: 0 0 20px; font-size: 13px; }
-  #entrar .marcas { display: flex; gap: 6px; margin-bottom: 18px; }
-  #entrar .marcas span { height: 4px; flex: 1; border-radius: 2px; }
-  #entrar input[type=password] { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(0,0,0,.14); background: #fff; color: var(--fg); font: inherit; font-size: 16px; }
-  #entrar input[type=password]:focus { outline: 2px solid var(--primetour); outline-offset: 1px; }
-  #entrar label { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; margin: 12px 0 16px; }
-  #entrar button { width: 100%; padding: 11px; border-radius: 999px; border: 0; background: var(--fg); color: #fff; font-weight: 600; }
+  /* ---------- entrada ---------- */
+  #entrar { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: calc(24px + var(--topo)) 20px calc(24px + var(--base)); }
+  .cartao { width: 100%; max-width: 340px; text-align: center; }
+  .cartao img { width: 84px; height: 84px; border-radius: 20px; display: block; margin: 0 auto 18px; box-shadow: 0 8px 24px rgba(22,23,27,.18); }
+  .cartao h1 { font-size: 26px; font-weight: 600; margin: 0 0 2px; letter-spacing: -.01em; }
+  .cartao > p { color: var(--muted); margin: 0 0 26px; font-size: 13px; }
+  #form input[type=password] { width: 100%; padding: 13px 16px; border-radius: 12px; border: 1px solid rgba(0,0,0,.14); background: #fff; color: var(--fg); font: inherit; font-size: 16px; }
+  #form input[type=password]:focus { outline: 2px solid var(--fg); outline-offset: 1px; }
+  #form label { display: flex; gap: 8px; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+  .botao { width: 100%; padding: 13px; border-radius: 999px; border: 0; background: var(--fg); color: #fff; font-weight: 600; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .botao.claro { background: #fff; color: var(--fg); border: 1px solid rgba(0,0,0,.14); }
+  .link { background: none; border: 0; color: var(--muted); font-size: 13px; margin-top: 16px; text-decoration: underline; text-underline-offset: 3px; }
   #msg { color: var(--erro); min-height: 20px; margin-top: 12px; font-size: 13px; }
+  .bio-ic { width: 20px; height: 20px; }
 
-  #app { display: none; height: 100%; }
-  #app.on { display: grid; grid-template-columns: 300px 1fr; }
-  nav { background: var(--bg); border-right: 1px solid var(--line); overflow-y: auto; padding: 18px 14px 40px; }
-  nav header { display: flex; justify-content: space-between; align-items: baseline; margin: 0 6px 16px; }
-  nav header b { font-size: 17px; font-weight: 600; }
-  nav header button { background: none; border: 0; color: var(--muted); font-size: 12px; padding: 0; }
+  /* ---------- app: celular (padrão) ---------- */
+  #app { display: none; }
+  #app.on { display: block; }
+  nav { padding: calc(14px + var(--topo)) 16px calc(96px + var(--base)); max-width: 640px; margin: 0 auto; }
+  nav header { display: flex; justify-content: space-between; align-items: flex-start; margin: 6px 4px 18px; }
+  nav header h1 { font-size: 30px; font-weight: 600; margin: 0; letter-spacing: -.02em; line-height: 1.1; }
+  nav header small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  #menu { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(0,0,0,.06); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #menu svg { width: 20px; height: 20px; }
+  #offline { background: #fff6e3; color: #7a5300; border: 1px solid #f3dca8; border-radius: 12px; padding: 9px 12px; font-size: 13px; margin: 0 0 14px; }
 
-  .marca { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 14px; overflow: hidden; }
-  .marca > h2 { margin: 0; padding: 10px 14px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
-  .marca.primetour > h2 { background: var(--primetour); }
-  .marca.javari > h2 { background: var(--javari-preto); color: #c89dd8; }
-  .marca.outros > h2 { background: transparent; color: var(--muted); border-bottom: 1px solid var(--line); }
-  .grupo { padding: 8px 6px 6px; }
-  .grupo + .grupo { border-top: 1px solid var(--line); }
-  .grupo h3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 2px 8px 4px; }
-  .item { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--fg); padding: 7px 8px; border-radius: 8px; }
-  .item small { display: block; color: var(--muted); font-size: 11px; }
-  .item:hover { background: rgba(0,0,0,.04); }
-  .primetour .item.atual { background: var(--primetour-suave); color: var(--primetour); font-weight: 500; }
-  .javari .item.atual { background: var(--javari-suave); color: var(--javari); font-weight: 500; }
-  .outros .item.atual { background: rgba(0,0,0,.06); font-weight: 500; }
-  .mais { background: none; border: 0; color: var(--muted); font-size: 12px; padding: 4px 8px; text-decoration: underline; }
-  main { position: relative; min-width: 0; background: #fff; }
-  main iframe { border: 0; width: 100%; height: 100%; display: block; background: #fff; }
-  main iframe[hidden], #vazio[hidden] { display: none; }
-  #vazio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); padding: 24px; text-align: center; background: var(--bg); }
-  #voltar { display: none; }
+  .grupo { margin-bottom: 22px; }
+  .grupo h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 6px 7px; }
+  .caixa { background: var(--panel); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+  .item { display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; background: none; border: 0; padding: 12px 14px; min-height: 56px; position: relative; }
+  .item + .item::before { content: ""; position: absolute; top: 0; left: 34px; right: 0; border-top: 1px solid var(--line); }
+  .item .ponto { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: transparent; }
+  .item.novo .ponto { background: var(--cor); }
+  .item .txt { flex: 1; min-width: 0; }
+  .item b { display: block; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.novo b { font-weight: 600; }
+  .item small { display: block; color: var(--muted); font-size: 12px; }
+  .item .seta { color: rgba(0,0,0,.25); font-size: 20px; line-height: 1; }
+  .item:active { background: rgba(0,0,0,.04); }
+  .item.atual { background: var(--suave); }
+  .mais { display: block; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 11px 14px; text-align: left; }
+  .vazia { color: var(--muted); text-align: center; padding: 40px 0; }
 
-  @media (max-width: 760px) {
-    #app.on { display: block; }
-    #app.lendo nav { display: none; }
-    #app:not(.lendo) main { display: none; }
-    main { height: 100%; display: flex; flex-direction: column; }
-    main iframe { flex: 1; }
-    #voltar { display: block; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); color: var(--fg); font-weight: 500; text-align: left; }
-    nav { border-right: 0; padding: 18px 14px 40px; }
+  .primetour { --cor: var(--primetour); --suave: var(--primetour-suave); }
+  .javari { --cor: var(--javari); --suave: var(--javari-suave); }
+  .outros { --cor: var(--outros); --suave: var(--outros-suave); }
+
+  /* abas: barra fixa embaixo no celular */
+  #abas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: 6px; padding: 8px 12px calc(8px + var(--base)); background: rgba(246,245,242,.88); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--line); justify-content: center; }
+  .aba { flex: 1; max-width: 200px; border: 0; background: none; border-radius: 12px; padding: 9px 6px; font-weight: 500; font-size: 14px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .aba.on { background: var(--suave); color: var(--cor); font-weight: 600; }
+  .aba i { font-style: normal; min-width: 19px; height: 19px; padding: 0 6px; border-radius: 10px; background: var(--cor); color: #fff; font-size: 11px; font-weight: 600; line-height: 19px; }
+
+  /* leitor: tela cheia por cima da lista */
+  main { position: fixed; inset: 0; z-index: 10; background: #fff; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); visibility: hidden; box-shadow: -8px 0 24px rgba(0,0,0,.08); }
+  #app.lendo main { transform: none; visibility: visible; }
+  main.arrastando { transition: none; }
+  .barra { display: flex; align-items: center; gap: 4px; padding: calc(6px + var(--topo)) 8px 6px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); min-height: 50px; }
+  #voltar { border: 0; background: none; color: var(--cor, var(--fg)); font-weight: 500; padding: 8px 8px; display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  #voltar span { font-size: 24px; line-height: 1; margin-top: -3px; }
+  .barra .titulo { flex: 1; min-width: 0; text-align: center; padding-right: 64px; }
+  .barra .titulo b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barra .titulo small { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quadro { flex: 1; position: relative; min-height: 0; }
+  .quadro iframe { position: absolute; inset: 0; border: 0; width: 100%; height: 100%; display: block; background: #fff; }
+  #vazio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); padding: 24px; text-align: center; background: #fff; }
+  #borda { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; z-index: 2; }
+
+  /* folha (menu, Face ID, avisos) */
+  #veu { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.32); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #veu.on { opacity: 1; pointer-events: auto; }
+  #folha { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--bg); border-radius: 20px 20px 0 0; padding: 10px 16px calc(18px + var(--base)); transform: translateY(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1); max-width: 520px; margin: 0 auto; max-height: 88%; overflow-y: auto; }
+  #folha.on { transform: none; }
+  #folha::before { content: ""; display: block; width: 36px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.18); margin: 0 auto 14px; }
+  #folha h3 { font-size: 18px; font-weight: 600; margin: 4px 4px 6px; }
+  #folha p { color: var(--muted); font-size: 14px; margin: 0 4px 14px; }
+  #folha .caixa { margin-bottom: 12px; }
+  .op { display: flex; width: 100%; align-items: center; gap: 12px; background: none; border: 0; padding: 14px; text-align: left; position: relative; }
+  .op + .op::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--line); }
+  .op .txt { flex: 1; }
+  .op small { display: block; color: var(--muted); font-size: 12px; }
+  .op em { font-style: normal; font-size: 13px; color: var(--muted); }
+  .op.perigo { color: var(--erro); }
+  #folha textarea { width: 100%; height: 92px; font: 12px/1.4 ui-monospace, Menlo, monospace; border-radius: 12px; border: 1px solid rgba(0,0,0,.14); padding: 10px; resize: none; background: #fff; color: var(--fg); }
+  .passos { margin: 0 4px 14px; padding-left: 20px; color: var(--fg); font-size: 14px; }
+
+  /* ---------- computador ---------- */
+  @media (min-width: 761px) {
+    #app.on { display: grid; grid-template-columns: 330px 1fr; height: 100%; }
+    nav { overflow-y: auto; border-right: 1px solid var(--line); padding: 18px 14px 40px; max-width: none; margin: 0; }
+    nav header h1 { font-size: 22px; }
+    #abas { position: static; background: rgba(0,0,0,.05); border: 0; padding: 3px; border-radius: 12px; margin: 0 4px 18px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .aba { padding: 6px; font-size: 13px; border-radius: 9px; }
+    .aba.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    main { position: relative; inset: auto; transform: none; visibility: visible; box-shadow: none; z-index: auto; }
+    #voltar, #borda { display: none; }
+    .barra .titulo { text-align: left; padding: 4px 10px; }
+    .item { min-height: 50px; padding: 10px 12px; }
+    #folha { bottom: auto; top: 50%; left: 50%; right: auto; width: 420px; border-radius: 20px; transform: translate(-50%, -46%); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; padding-bottom: 18px; }
+    #folha.on { transform: translate(-50%, -50%); opacity: 1; pointer-events: auto; }
+    #folha::before { display: none; }
   }
 </style>
 </head>
 <body>
 
 <section id="entrar">
-  <form id="form" autocomplete="on">
-    <div class="marcas"><span style="background:#242362"></span><span style="background:#4f1964"></span></div>
+  <div class="cartao">
+    <img src="icone.svg" alt="">
     <h1>Rotinas</h1>
     <p>PRIMETOUR e Javari · relatórios protegidos</p>
-    <input type="text" name="username" value="rotinas" autocomplete="username" hidden>
-    <input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required autofocus>
-    <label><input id="lembrar" type="checkbox" checked> Lembrar neste aparelho</label>
-    <button type="submit">Entrar</button>
+    <div id="bio" hidden>
+      <button class="botao" id="bioEntrar" type="button"></button>
+      <button class="link" id="usarSenha" type="button">Usar a senha</button>
+    </div>
+    <form id="form" autocomplete="on">
+      <input type="text" name="username" value="rotinas" autocomplete="username" hidden>
+      <input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+      <label id="lembrarL" hidden><input id="lembrar" type="checkbox" checked> Lembrar neste aparelho</label>
+      <button class="botao" type="submit">Entrar</button>
+    </form>
     <div id="msg"></div>
-  </form>
+  </div>
 </section>
 
 <section id="app">
   <nav>
-    <header><b>Rotinas</b><button id="sair" type="button">Sair</button></header>
+    <header>
+      <div><h1>Rotinas</h1><small id="hoje"></small></div>
+      <button id="menu" type="button" aria-label="Opções"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    </header>
+    <div id="offline" hidden>Sem internet · mostrando o que já está guardado no aparelho.</div>
+    <div id="abas" role="tablist"></div>
     <div id="lista"></div>
   </nav>
   <main>
-    <button id="voltar" type="button">← Relatórios</button>
-    <div id="vazio">Escolha um relatório</div>
-    <iframe id="quadro" title="Relatório" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+    <div class="barra">
+      <button id="voltar" type="button"><span>‹</span>Voltar</button>
+      <div class="titulo"><b id="tTitulo"></b><small id="tGrupo"></small></div>
+    </div>
+    <div class="quadro">
+      <div id="borda"></div>
+      <div id="vazio">Escolha um relatório</div>
+      <iframe id="quadro" title="Relatório" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+    </div>
   </main>
 </section>
 
+<div id="veu"></div>
+<div id="folha" role="dialog" aria-modal="true"></div>
+
 <script>
 (() => {
-  const LS = 'rotinas.chave';
+  const VAPID = 'BCwyjQ4lhx8n1oUKGBvU5sndUojxPqzS8P-EOlPzXjy-ctCU_80HfwTmTBnmz2Fef551hdC4-ss3miukSg3mwF8';
+  const LS = 'rotinas.chave', BIO = 'rotinas.bio', LIDOS = 'rotinas.lidos', ABA = 'rotinas.aba', RECUSOU = 'rotinas.bio.recusado';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const tob64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+  const b64url = s => b64(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
   const $ = id => document.getElementById(id);
-  let chave = null, manifesto = [];
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  let chave = null, bitsAtuais = null, manifesto = [], aba = null, atual = null, semRede = false;
 
   const ler = (k) => { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch { return null; } };
   const gravar = (k, v, longo) => { try { (longo ? localStorage : sessionStorage).setItem(k, v); } catch {} };
   const apagar = (k) => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} };
 
+  const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ehMac = !ehIOS && /Mac/.test(navigator.platform);
+  const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const celular = () => matchMedia('(max-width: 760px)').matches;
+  const NOME_BIO = ehIOS ? 'Face ID' : ehMac ? 'Touch ID' : 'biometria';
+  const IC_BIO = '<svg class="bio-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16c1.5 1 3.5 1 5 0"/></svg>';
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // ---------- rede (o service worker guarda cópia cifrada para ler sem internet) ----------
   async function baixar(caminho) {
-    const r = await fetch(caminho + '?v=' + Date.now(), { cache: 'no-store' });
+    const fresco = !caminho.startsWith('r/'); // relatórios nunca mudam de conteúdo (id novo a cada publicação)
+    const r = await fetch(fresco ? caminho + '?v=' + Date.now() : caminho, fresco ? { cache: 'no-store' } : {});
     if (!r.ok) throw new Error('não encontrado: ' + caminho);
+    if (fresco) semRede = r.headers.get('x-rotinas-guardado') === '1';
+    linha();
     return r.json();
   }
   async function abrir(pacote, k = chave) {
@@ -122,19 +224,82 @@
   }
   async function derivar(senha, cfg) {
     const base = await crypto.subtle.importKey('raw', enc.encode(senha), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(cfg.salt), iterations: cfg.iter }, base, 256);
-    return bits;
+    return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(cfg.salt), iterations: cfg.iter }, base, 256);
   }
   const importar = bits => crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
 
   async function entrarCom(bits) {
     const k = await importar(bits);
     const cfg = await baixar('chave.json');
-    if (await abrir(cfg.check, k) !== 'rotinas-ok') throw new Error('senha');
-    chave = k;
+    try { if (await abrir(cfg.check, k) !== 'rotinas-ok') throw 0; } catch { throw new Error('senha'); }
+    chave = k; bitsAtuais = bits;
     manifesto = JSON.parse(await abrir(await baixar('manifesto.json')));
+    gravar(LS, tob64(bits), false); // vale até fechar o app
     mostrarApp();
   }
+
+  // ---------- Face ID / Touch ID: chave de acesso (passkey) com PRF tranca a chave dos relatórios ----------
+  // A senha nunca fica no aparelho. Fica a chave dos relatórios cifrada por um segredo que só a passkey,
+  // com o seu rosto/dedo, devolve. Sem a biometria, o que está guardado não abre nada.
+  let bioPossivel = false;
+  const bioPronta = (async () => {
+    try { bioPossivel = !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { bioPossivel = false; }
+  })();
+  async function segredoPRF(idBytes, salt) {
+    const a = await navigator.credentials.get({ publicKey: {
+      challenge: rand(32), allowCredentials: [{ type: 'public-key', id: idBytes }], userVerification: 'required', timeout: 60000,
+      extensions: { prf: { eval: { first: salt } } } } });
+    const r = a.getClientExtensionResults().prf?.results?.first;
+    if (!r) throw new Error('sem-prf');
+    return r;
+  }
+  async function chaveDoSegredo(seg) {
+    const base = await crypto.subtle.importKey('raw', seg, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('rotinas-bio'), info: enc.encode('chave-dos-relatorios') },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function ativarBio() {
+    const salt = rand(32);
+    const cred = await navigator.credentials.create({ publicKey: {
+      rp: { name: 'Rotinas' }, user: { id: rand(16), name: 'rotinas', displayName: 'Rotinas' },
+      challenge: rand(32), pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
+      timeout: 60000, extensions: { prf: { eval: { first: salt } } } } });
+    const ext = cred.getClientExtensionResults().prf || {};
+    if (!ext.enabled && !ext.results) throw new Error('sem-prf');
+    const seg = ext.results?.first || await segredoPRF(cred.rawId, salt);
+    const k = await chaveDoSegredo(seg);
+    const iv = rand(12);
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, bitsAtuais);
+    localStorage.setItem(BIO, JSON.stringify({ id: tob64(cred.rawId), salt: tob64(salt), iv: tob64(iv), ct: tob64(ct) }));
+    apagar(RECUSOU);
+    try { localStorage.removeItem(LS); } catch {} // a chave lembrada em aberto (versão antiga) sai do aparelho
+  }
+  async function entrarBio() {
+    const b = JSON.parse(localStorage.getItem(BIO));
+    $('msg').textContent = '';
+    let bits;
+    try {
+      const k = await chaveDoSegredo(await segredoPRF(b64(b.id), b64(b.salt)));
+      bits = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(b.iv) }, k, b64(b.ct));
+    } catch (err) {
+      if (err.name === 'NotAllowedError' || err.name === 'AbortError') return; // cancelou
+      $('msg').textContent = `Não deu para usar o ${NOME_BIO}. Entre com a senha.`;
+      return telaSenha();
+    }
+    $('msg').textContent = 'Abrindo…';
+    try { await entrarCom(bits); $('msg').textContent = ''; }
+    catch (err) {
+      if (err.message === 'senha') { localStorage.removeItem(BIO); $('msg').textContent = 'A senha dos relatórios mudou. Entre com a nova senha.'; telaSenha(); }
+      else $('msg').textContent = 'Não deu para abrir: ' + err.message;
+    }
+  }
+
+  // ---------- tela de entrada ----------
+  function telaSenha() { $('bio').hidden = true; $('form').hidden = false; setTimeout(() => $('senha').focus(), 50); }
+  function telaBio() { $('form').hidden = true; $('bio').hidden = false; $('bioEntrar').innerHTML = IC_BIO + ' Entrar com ' + NOME_BIO; }
+  $('bioEntrar').addEventListener('click', entrarBio);
+  $('usarSenha').addEventListener('click', telaSenha);
 
   $('form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -143,76 +308,119 @@
       const cfg = await baixar('chave.json');
       const bits = await derivar($('senha').value, cfg);
       await entrarCom(bits);
-      gravar(LS, tob64(bits), $('lembrar').checked);
+      $('senha').value = '';
+      if (!bioPossivel && $('lembrar').checked) gravar(LS, tob64(bits), true);
       $('msg').textContent = '';
+      if (bioPossivel && !localStorage.getItem(BIO) && !localStorage.getItem(RECUSOU)) setTimeout(oferecerBio, 400);
     } catch (err) {
-      $('msg').textContent = err.message === 'senha' || err.name === 'OperationError' ? 'Senha incorreta' : 'Não deu para abrir: ' + err.message;
+      $('msg').textContent = err.message === 'senha' ? 'Senha incorreta' : 'Não deu para abrir: ' + err.message;
     }
   });
 
-  $('sair').addEventListener('click', () => { apagar(LS); location.hash = ''; location.reload(); });
-  $('voltar').addEventListener('click', () => { $('app').classList.remove('lendo'); history.replaceState(null, '', location.pathname); });
+  // ---------- lista ----------
+  const MARCAS = [
+    { cls: 'primetour', nome: 'PRIMETOUR', re: /prime ?tour/i },
+    { cls: 'javari', nome: 'Javari', re: /javari/i },
+    { cls: 'outros', nome: 'Geral', re: /.*/ },
+  ];
+  const marcaDe = g => MARCAS.find(m => m.re.test(g));
+  const subgrupo = (g, m) => g.replace(m.re, '').replace(/^\s*·\s*/, '') || g;
 
-  function fmtData(iso) {
-    const d = new Date(iso);
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  function lidos() { try { return new Set(JSON.parse(localStorage.getItem(LIDOS))); } catch { return null; } }
+  function marcarLido(id) { const s = lidos() || new Set(); s.add(id); localStorage.setItem(LIDOS, JSON.stringify([...s].filter(x => manifesto.some(r => r.id === x)))); }
+  function naoLidos() { const s = lidos() || new Set(); return manifesto.filter(r => !s.has(r.id)); }
+
+  function quando(iso) {
+    const d = new Date(iso), hoje = new Date();
+    const dias = Math.round((new Date(hoje.toDateString()) - new Date(d.toDateString())) / 864e5);
+    const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    if (dias === 0) return 'Hoje, ' + h;
+    if (dias === 1) return 'Ontem, ' + h;
+    if (dias < 7) return d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace(/-feira/, '') + ', ' + h;
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
   function mostrarApp() {
     $('entrar').style.display = 'none';
     $('app').classList.add('on');
-    const grupos = new Map();
-    [...manifesto].sort((a, b) => b.data.localeCompare(a.data)).forEach(r => {
-      if (!grupos.has(r.grupo)) grupos.set(r.grupo, []);
-      grupos.get(r.grupo).push(r);
-    });
-    const lista = $('lista');
-    lista.replaceChildren();
-    if (!grupos.size) lista.textContent = 'Nenhum relatório ainda.';
-    // marca → grupos ("PrimeTour · Vendas" vai para PRIMETOUR, com o subtítulo "Vendas")
-    const MARCAS = [['primetour', 'PRIMETOUR', /prime ?tour/i], ['javari', 'Javari', /javari/i], ['outros', 'Geral', /.*/]];
-    for (const [cls, nome, re] of MARCAS) {
-      const meus = [...grupos].filter(([grupo]) => re.test(grupo) && !MARCAS.slice(0, MARCAS.findIndex(m => m[0] === cls)).some(m => m[2].test(grupo)));
-      if (!meus.length) continue;
-      const bloco = document.createElement('div'); bloco.className = 'marca ' + cls;
-      const hm = document.createElement('h2'); hm.textContent = nome; bloco.append(hm);
-      for (const [grupo, itens] of meus) {
-        const g = document.createElement('div'); g.className = 'grupo';
-        const h = document.createElement('h3'); h.textContent = grupo.replace(re, '').replace(/^\s*·\s*/, '') || grupo; g.append(h);
-        itens.forEach((r, i) => {
-          const b = document.createElement('button');
-          b.className = 'item'; b.dataset.id = r.id; b.type = 'button';
-          b.textContent = r.titulo;
-          const s = document.createElement('small'); s.textContent = fmtData(r.data); b.append(s);
-          if (i >= 4) b.hidden = true;
-          b.addEventListener('click', () => mostrar(r.id));
-          g.append(b);
-        });
-        if (itens.length > 4) {
-          const m = document.createElement('button'); m.className = 'mais'; m.type = 'button';
-          m.textContent = `Ver anteriores (${itens.length - 4})`;
-          m.addEventListener('click', () => { g.querySelectorAll('.item[hidden]').forEach(x => x.hidden = false); m.remove(); });
-          g.append(m);
-        }
-        bloco.append(g);
-      }
-      lista.append(bloco);
-    }
+    const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('hoje').textContent = hoje.charAt(0).toUpperCase() + hoje.slice(1);
+    // 1ª vez neste aparelho: só o que saiu nas últimas 36 h aparece como novo
+    if (!lidos()) localStorage.setItem(LIDOS, JSON.stringify(manifesto.filter(r => Date.now() - new Date(r.data) > 36 * 36e5).map(r => r.id)));
     const alvo = location.hash.slice(1);
-    if (alvo && manifesto.some(r => r.id === alvo)) mostrar(alvo);
+    const rAlvo = manifesto.find(r => r.id === alvo);
+    const marcasComItens = MARCAS.filter(m => manifesto.some(r => marcaDe(r.grupo) === m));
+    const salva = marcasComItens.find(m => m.cls === localStorage.getItem(ABA));
+    aba = rAlvo ? marcaDe(rAlvo.grupo) : salva || marcasComItens[0] || MARCAS[0];
+    desenhar();
+    if (rAlvo) mostrar(rAlvo.id, false);
+    else if (!celular() && manifesto.length) { const p = [...manifesto].filter(r => marcaDe(r.grupo) === aba).sort((a, b) => b.data.localeCompare(a.data))[0]; if (p) mostrar(p.id, false); }
+    guardarTudo();
   }
 
-  async function mostrar(id) {
+  function desenhar() {
+    const nl = naoLidos();
+    const abas = $('abas'); abas.replaceChildren();
+    const marcasComItens = MARCAS.filter(m => manifesto.some(r => marcaDe(r.grupo) === m));
+    abas.hidden = marcasComItens.length < 2;
+    for (const m of marcasComItens) {
+      const b = el('button', 'aba ' + m.cls + (m === aba ? ' on' : ''), m.nome);
+      b.type = 'button'; b.setAttribute('role', 'tab');
+      const n = nl.filter(r => marcaDe(r.grupo) === m).length;
+      if (n) b.append(el('i', null, String(n)));
+      b.addEventListener('click', () => { aba = m; localStorage.setItem(ABA, m.cls); desenhar(); scrollTo(0, 0); });
+      abas.append(b);
+    }
+    const lista = $('lista'); lista.replaceChildren(); lista.className = aba.cls;
+    const meus = [...manifesto].filter(r => marcaDe(r.grupo) === aba).sort((a, b) => b.data.localeCompare(a.data));
+    if (!meus.length) { lista.append(el('div', 'vazia', 'Nenhum relatório ainda.')); }
+    const grupos = new Map();
+    for (const r of meus) { if (!grupos.has(r.grupo)) grupos.set(r.grupo, []); grupos.get(r.grupo).push(r); }
+    const ids = new Set(nl.map(r => r.id));
+    for (const [grupo, itens] of grupos) {
+      const g = el('section', 'grupo');
+      g.append(el('h2', null, subgrupo(grupo, aba)));
+      const cx = el('div', 'caixa');
+      itens.forEach((r, i) => {
+        const b = el('button', 'item' + (ids.has(r.id) ? ' novo' : '') + (r.id === atual ? ' atual' : ''));
+        b.type = 'button'; b.dataset.id = r.id;
+        const t = el('span', 'txt'); t.append(el('b', null, r.titulo), el('small', null, quando(r.data) + (ids.has(r.id) ? ' · novo' : '')));
+        b.append(el('span', 'ponto'), t, el('span', 'seta', '›'));
+        if (i >= 4) b.hidden = true;
+        b.addEventListener('click', () => mostrar(r.id, true));
+        cx.append(b);
+      });
+      if (itens.length > 4) {
+        const m = el('button', 'mais', `Ver anteriores (${itens.length - 4})`); m.type = 'button';
+        m.addEventListener('click', () => { cx.querySelectorAll('.item[hidden]').forEach(x => x.hidden = false); m.remove(); });
+        cx.append(m);
+      }
+      g.append(cx); lista.append(g);
+    }
+    contador(nl.length);
+  }
+
+  function contador(n) {
+    try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
+    navigator.serviceWorker?.controller?.postMessage({ tipo: 'contador', n });
+  }
+
+  // ---------- leitor ----------
+  async function mostrar(id, novoHistorico) {
     const r = manifesto.find(x => x.id === id);
     if (!r) return;
-    document.querySelectorAll('.item').forEach(b => b.classList.toggle('atual', b.dataset.id === id));
-    $('vazio').textContent = 'Abrindo…'; $('vazio').hidden = false;
+    atual = id;
+    const m = marcaDe(r.grupo);
+    $('app').querySelector('main').className = m.cls;
+    $('tTitulo').textContent = r.titulo; $('tGrupo').textContent = r.grupo;
+    $('vazio').textContent = 'Abrindo…'; $('vazio').hidden = false; $('quadro').hidden = true;
     $('app').classList.add('lendo');
-    history.replaceState(null, '', '#' + id);
+    if (celular() && novoHistorico) history.pushState({ id }, '', '#' + id); else history.replaceState({ id }, '', '#' + id);
+    marcarLido(id); desenhar();
     try {
       const html = await abrir(await baixar(r.arquivo));
-      // um quadro NOVO a cada relatório, já com o conteúdo: reaproveitar o mesmo iframe (esconder → trocar srcdoc → mostrar)
-      // às vezes deixava a página em branco
+      if (atual !== id) return;
+      // um quadro NOVO a cada relatório: reaproveitar o mesmo iframe às vezes deixava a página em branco
       const novo = document.createElement('iframe');
       novo.id = 'quadro'; novo.title = r.titulo;
       novo.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
@@ -220,12 +428,136 @@
       $('quadro').replaceWith(novo);
       $('vazio').hidden = true;
     } catch (err) {
-      $('vazio').textContent = 'Não deu para abrir este relatório.';
+      $('vazio').textContent = navigator.onLine ? 'Não deu para abrir este relatório.' : 'Este relatório ainda não foi guardado no aparelho. Abra com internet uma vez.';
     }
   }
+  function fecharLeitor() {
+    $('app').classList.remove('lendo');
+    atual = null;
+    desenhar();
+  }
+  $('voltar').addEventListener('click', () => { if (history.state?.id && celular()) history.back(); else { fecharLeitor(); history.replaceState(null, '', location.pathname); } });
+  addEventListener('popstate', () => { if (!location.hash) fecharLeitor(); else if (manifesto.some(r => r.id === location.hash.slice(1))) mostrar(location.hash.slice(1), false); });
 
-  const salvo = ler(LS);
-  if (salvo) entrarCom(b64(salvo)).catch(() => apagar(LS));
+  // arrastar da borda esquerda para voltar (o relatório fica num quadro isolado, então a faixa da borda recebe o toque)
+  (() => {
+    const main = document.querySelector('main'); let x0 = null, dx = 0, t0 = 0;
+    $('borda').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; dx = 0; t0 = Date.now(); main.classList.add('arrastando'); }, { passive: true });
+    $('borda').addEventListener('touchmove', e => { if (x0 == null) return; dx = Math.max(0, e.touches[0].clientX - x0); main.style.transform = `translateX(${dx}px)`; }, { passive: true });
+    $('borda').addEventListener('touchend', () => {
+      main.classList.remove('arrastando'); main.style.transform = '';
+      if (dx > innerWidth * 0.3 || (dx > 40 && dx / (Date.now() - t0) > 0.5)) $('voltar').click();
+      x0 = null;
+    });
+  })();
+
+  // ---------- sem internet ----------
+  function guardarTudo() {
+    // baixa todos os relatórios (cifrados) para o service worker guardar; apaga do aparelho o que saiu do site
+    if (!navigator.serviceWorker) return;
+    navigator.serviceWorker.ready.then(async (reg) => {
+      if (!navigator.onLine || !navigator.serviceWorker.controller) return;
+      for (const r of manifesto) { try { await fetch(r.arquivo); } catch {} }
+      reg.active?.postMessage({ tipo: 'manter', arquivos: manifesto.map(r => r.arquivo) });
+    });
+  }
+  function linha() { const o = $('offline'); if (o) o.hidden = navigator.onLine && !semRede; }
+  addEventListener('online', () => { semRede = false; linha(); }); addEventListener('offline', linha); linha();
+
+  // ---------- folha: menu, Face ID, avisos ----------
+  function abrirFolha(montar) {
+    const f = $('folha'); f.replaceChildren(); montar(f);
+    $('veu').classList.add('on'); f.classList.add('on');
+  }
+  function fecharFolha() { $('veu').classList.remove('on'); $('folha').classList.remove('on'); }
+  $('veu').addEventListener('click', fecharFolha);
+  const op = (titulo, sub, fn, extra = '') => {
+    const b = el('button', 'op ' + extra); b.type = 'button';
+    const t = el('span', 'txt', titulo); if (sub) t.append(el('small', null, sub));
+    b.append(t); if (fn) b.addEventListener('click', fn); return b;
+  };
+
+  function oferecerBio() {
+    abrirFolha(f => {
+      f.append(el('h3', null, `Entrar com ${NOME_BIO}?`),
+        el('p', null, `Da próxima vez, o app abre com o ${NOME_BIO} em vez da senha. A senha não fica guardada: fica uma chave trancada que só abre com o ${NOME_BIO} deste aparelho.`));
+      const sim = el('button', 'botao'); sim.innerHTML = IC_BIO + ' Usar ' + NOME_BIO;
+      const msg = el('p'); msg.style.cssText = 'color:var(--erro);margin-top:10px';
+      sim.addEventListener('click', async () => {
+        try { await ativarBio(); fecharFolha(); }
+        catch (err) {
+          if (err.name === 'NotAllowedError' || err.name === 'AbortError') return;
+          msg.textContent = err.message === 'sem-prf' ? `Este aparelho não oferece o ${NOME_BIO} para isso (precisa de iOS 18 ou mais novo).` : 'Não deu: ' + err.message;
+        }
+      });
+      const nao = el('button', 'link', 'Agora não'); nao.type = 'button';
+      nao.addEventListener('click', () => { localStorage.setItem(RECUSOU, '1'); fecharFolha(); });
+      f.append(sim, msg, nao);
+    });
+  }
+
+  async function assinaturaAtual() {
+    try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch { return null; }
+  }
+  const codigoDe = sub => btoa(JSON.stringify(sub.toJSON())).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  async function ativarAvisos() {
+    abrirFolha(async f => {
+      f.append(el('h3', null, 'Avisos de relatório novo'));
+      if (ehIOS && !instalado()) {
+        f.append(el('p', null, 'No iPhone, os avisos só funcionam com o app instalado na tela de início:'));
+        const ol = el('ol', 'passos');
+        ol.append(el('li', null, 'Toque em Compartilhar (o quadrado com a seta) no Safari.'), el('li', null, 'Escolha "Adicionar à Tela de Início".'), el('li', null, 'Abra o Rotinas pelo ícone e volte aqui.'));
+        f.append(ol); return;
+      }
+      if (!('PushManager' in window) || !navigator.serviceWorker) { f.append(el('p', null, 'Este navegador não recebe avisos.')); return; }
+      const msg = el('p'); f.append(msg);
+      try {
+        msg.textContent = 'Pedindo permissão…';
+        if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') { msg.textContent = 'Os avisos ficaram bloqueados. Libere em Ajustes → Notificações → Rotinas e tente de novo.'; return; }
+        msg.textContent = 'Ativando os avisos…';
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64url(VAPID) });
+        localStorage.setItem('rotinas.avisos', '1');
+        msg.textContent = 'Falta um passo, só uma vez: copie o código abaixo e mande para o Claude. É ele que liga o envio no Mac.';
+        const ta = el('textarea'); ta.readOnly = true; ta.value = codigoDe(sub);
+        const cp = el('button', 'botao', 'Copiar código'); cp.type = 'button';
+        cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(ta.value); cp.textContent = 'Copiado ✓'; } catch { ta.select(); } });
+        f.append(ta, cp);
+      } catch (err) { msg.textContent = 'Não deu para ativar: ' + err.message; }
+    });
+  }
+
+  $('menu').addEventListener('click', async () => {
+    const sub = await assinaturaAtual();
+    abrirFolha(f => {
+      f.append(el('h3', null, 'Rotinas'));
+      const cx = el('div', 'caixa');
+      cx.append(op(sub ? 'Avisos ligados' : 'Ativar avisos', sub ? 'Ver o código de novo' : 'Notificação quando sair relatório novo', ativarAvisos));
+      if (bioPossivel) {
+        const tem = !!localStorage.getItem(BIO);
+        cx.append(op(tem ? `${NOME_BIO} ligado` : `Entrar com ${NOME_BIO}`, tem ? 'Toque para desligar e voltar a usar a senha' : 'Em vez de digitar a senha', () => {
+          if (tem) { localStorage.removeItem(BIO); localStorage.setItem(RECUSOU, '1'); fecharFolha(); } else oferecerBio();
+        }));
+      }
+      if (ehIOS && !instalado()) cx.append(op('Instalar no iPhone', 'Compartilhar → Adicionar à Tela de Início', null));
+      const cx2 = el('div', 'caixa');
+      cx2.append(op('Trancar', localStorage.getItem(BIO) ? `Pede o ${NOME_BIO} de novo` : 'Pede a senha de novo', () => { apagar(LS); location.replace(location.pathname); }));
+      cx2.append(op('Sair deste aparelho', `Apaga a senha lembrada e o ${NOME_BIO} deste aparelho`, () => {
+        [LS, BIO, LIDOS, ABA, RECUSOU].forEach(apagar); location.replace(location.pathname);
+      }, 'perigo'));
+      f.append(cx, cx2);
+    });
+  });
+
+  // ---------- início ----------
+  (async () => {
+    await bioPronta;
+    $('lembrarL').hidden = bioPossivel;
+    const salvo = ler(LS);
+    if (salvo) { try { await entrarCom(b64(salvo)); if (bioPossivel && !localStorage.getItem(BIO) && !localStorage.getItem(RECUSOU)) setTimeout(oferecerBio, 600); return; } catch { apagar(LS); } }
+    if (localStorage.getItem(BIO)) telaBio(); else telaSenha();
+  })();
 })();
 </script>
 </body>
