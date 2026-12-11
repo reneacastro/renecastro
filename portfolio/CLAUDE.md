@@ -36,7 +36,6 @@ A prévia do link (WhatsApp, LinkedIn) é `public/og.jpg`, 1200×630, gerada por
 partir de `fonte/og.html` — mesma marca do hero, mas sem a foto por cima do nome, para ler em
 miniatura. JPG de propósito: alguns previews ainda tropeçam em WebP. Se o hero mudar de texto, regerar.
 
-
 ## O que é do Renê (não é mais a demo)
 
 - **Posicionamento:** sistemas sob medida que tocam a operação inteira, em quatro frentes —
@@ -181,15 +180,15 @@ Estão marcadas no HTML com `PENDENTE:` ou `[entre colchetes]`:
 
 - uma **foto do hero em resolução maior** (as duas de hoje têm o rosto em menos de 220 px);
 - **um vídeo** para dar movimento ao site — ele existe, mas está no Mac Mini, não nesta máquina;
-- a **lista editorial de verdade** — e isto agora está **público**: a seção `publicado` está
-  inteira com `[colchetes]` no ar (24 marcadores), e o mesmo vale para a coluna da esquerda da
-  `trajetoria` (18) e a formação do `sobre` (4). Enquanto não houver conteúdo, a escolha é do
-  Renê: preencher ou tirar as partes do ar — livros (título,
-  editora, ano, se é autor/co-autor/organizador), revistas (nome, papel, período) e matérias (título,
-  veículo, ano, link). Cada item vira `<a class="pub sel" href>` com seta quando houver link; sem link,
-  continua `<p class="pub">`, para não deixar link morto;
+- **o que está em `[colchetes]` no ar** — desde 10/12/2026 isto é público, não mais rascunho:
+  `publicado` inteira (24 marcadores), a coluna da esquerda da `trajetoria` (18) e a formação do
+  `sobre` (4). Ou preencher, ou tirar as partes do ar; é escolha do Renê. O que falta:
+  - **editorial**: livros (título, editora, ano, se é autor/co-autor/organizador), revistas (nome,
+    papel, período) e matérias (título, veículo, ano, link), mais a frase de abertura da seção.
+    Com link, o item vira `<a class="pub sel" href>` com seta; sem link, segue `<p class="pub">`;
+  - **trajetória**: período, cargo, onde e uma frase por etapa;
+  - **formação**: curso, instituição, anos e a linha de foco;
 
-- formação, e a trajetória inteira (período, cargo, onde, uma frase por etapa);
 - **links de WhatsApp, agenda e LinkedIn** — os três estavam apontando para a home do serviço
   (`wa.me/`, `cal.com/`, `linkedin.com/`), que é link morto, e o LinkedIn ainda mostrava
   "[seu perfil]" na página. Saíram do ar em 10/12/2026 e o HTML ficou comentado em
