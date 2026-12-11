@@ -100,7 +100,13 @@ export function enxame(barra) {
   const avisa = () => { const s = sinal; novidade = new Promise((r) => (sinal = r)); s(); };
   // o ritmo de fábrica da montagem: o botão da barra multiplica em cima disto (1×, 2×, 4×)
   const RITMO = 1.6;
-  const aplicaVel = () => gsap.globalTimeline.timeScale(RITMO * base * turbo);
+  const carga = () => {
+    let faltam = 0;
+    for (const g of grupos) if (g.estado === 'montando') faltam += g.camadas.filter((c) => c.estado !== 'pronta').length;
+    const cada = faltam / ags.length; // o que pesa é quanto sobra para cada agente, e no celular são 4
+    return cada > 12 ? 1.8 : cada > 7.5 ? 1.5 : cada > 5 ? 1.25 : 1;
+  };
+  const aplicaVel = () => gsap.globalTimeline.timeScale(RITMO * carga() * base * turbo);
 
   // ---------- montagens ----------
   function montaGrupos() {
@@ -118,6 +124,7 @@ export function enxame(barra) {
     if (g.estado !== 'espera') return;
     g.estado = 'montando';
     g.inicial = primeiraLeva;
+    aplicaVel();
     barra.estado('montando');
     relogioLiga();
     chegam(g);
@@ -163,6 +170,7 @@ export function enxame(barra) {
   function fimDoGrupo(g) {
     g.teto?.kill();
     g.estado = 'pronta';
+    aplicaVel();
     fila = fila.filter((t) => t.g !== g);
     if (turbo !== 1 && !introViva && !grupos.some((x) => x.estado === 'montando')) { turbo = 1; aplicaVel(); }
     if (!g.forcado) {
@@ -959,7 +967,7 @@ export function enxame(barra) {
     const porG = new Map(grupos.map((g) => [g.el, g]));
     ioEntra = new IntersectionObserver((es) => {
       for (const e of es) if (e.isIntersecting) { const g = porG.get(e.target); if (g) inicia(g); }
-    }, { rootMargin: '0px 0px 85% 0px' });
+    }, { rootMargin: '0px 0px -22% 0px' });
     ioSai = new IntersectionObserver((es) => {
       for (const e of es) if (!e.isIntersecting) { const g = porG.get(e.target); if (g?.estado === 'montando') conclui(g); }
     });
@@ -985,7 +993,7 @@ export function enxame(barra) {
     if (testes.length && testeLivre()) avisa();
     if (emTour || rolagemPropria) return;
     if (introViva || grupos.some((g) => g.estado === 'montando')) {
-      if (turbo === 1) { turbo = introViva ? 3.4 : 2.4; aplicaVel(); }
+      if (turbo === 1) { turbo = introViva ? 3.4 : 1.5; aplicaVel(); }
       clearTimeout(tParado);
       tParado = setTimeout(() => { if (turbo !== 1) { turbo = 1; aplicaVel(); } }, 850);
     }

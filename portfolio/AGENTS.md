@@ -122,8 +122,12 @@ texto (`color: var(--pagina)`), senão herdaria o quase-preto do tema.
 
 ### Ritmo da montagem (10/12/2026)
 
-O Renê reclamou de esperar as setas. Medido com Chrome headless, o site inteiro pedia **76 s** de
-espera somando as seções; hoje pede **23 s**, sem tirar nenhum cursor. O que mudou:
+**A medida certa não é "quando a seção fica pronta", é "quanto da montagem acontece na frente de quem
+visita".** Em 10/12/2026 o Renê pediu mais agilidade; a primeira tentativa adiantou as seções para
+antes de elas aparecerem e ele respondeu: *"agora o efeito praticamente só aparece no header. Perdeu o
+sentido"*. Montar antes da hora não é ganho, é o efeito deixando de existir. O alvo é **a pessoa chegar
+na seção e vê-la nascer em 2–3 s**. Hoje: 79–100% de cada seção monta com ela à vista, em 0,4–3,5 s
+(desktop) e até 4 s (celular). Antes do trabalho eram os mesmos 100%, mas em 8–14 s.
 
 - `RITMO = 1.6` no `enxame.js` é o ritmo de fábrica; o botão da barra (1×, 2×, 4×) multiplica em cima
   dele. **`aplicaVel()` tem de ser chamado no `inicio()`** — antes só rodava quando alguém rolava ou
@@ -131,12 +135,16 @@ espera somando as seções; hoje pede **23 s**, sem tirar nenhum cursor. O que m
 - **Tarefa interrompida volta para a fila** (`devolve`). O agente que perdia o movimento no meio do
   caminho largava a camada, que só entrava quando o teto da seção estourava. Era a causa das paradas
   de três, quatro segundos com tudo quase pronto.
-- **A seção começa a montar quase uma tela antes de aparecer** (`rootMargin: '0px 0px 85% 0px'`, era
-  `-38%`, ou seja, só depois de entrar 38% na tela).
-- **Quem está na tela tem prioridade** (`pega`): como a seção de baixo começa cedo, sem isso os
-  agentes iam adiantá-la e deixavam pela metade a que a pessoa está olhando.
-- **Rolar acelera** qualquer seção montando (2,4×, e 3,4× durante a abertura), e o ritmo volta ao
-  normal 850 ms depois de a rolagem parar — quem rola quer chegar, quem para quer ver.
+- **O ritmo acompanha o peso da seção** (`carga`): com o número de cursores fixo por escolha do Renê,
+  quem se ajusta é a velocidade — quanto mais camadas por agente faltam, mais rápido o enxame trabalha.
+  Sem isso o Sobre (54 camadas) levava o dobro do Publicado (29) e virava espera.
+- **A seção começa quando desponta na tela** (`rootMargin: '0px 0px -22% 0px'`; era `-38%`). Não
+  adiantar mais que isso: foi o erro que matou o efeito.
+- **Quem está na tela tem prioridade** (`pega`), senão os agentes vão adiantar a seção de baixo e
+  deixam pela metade a que a pessoa está olhando.
+- **Rolar acelera** a seção em montagem (1,5×, e 3,4× durante a abertura), e o ritmo volta ao normal
+  850 ms depois de a rolagem parar — quem rola quer chegar, quem para quer ver. Não aumentar: acima
+  disso a montagem queima enquanto a pessoa desce.
 - **Teto de 15 s por seção**: o que faltar entra de uma vez. É rede de segurança, não deve disparar.
 - Tempos mortos menores: o vão entre medir a caixa e escrever caiu de 0,3–0,9 s para 0,09–0,26 s; o
   quadro do hero prendia o agente 1 s parado e a foto quase 2 s; a digitação subiu de 22 para 34
@@ -145,8 +153,9 @@ espera somando as seções; hoje pede **23 s**, sem tirar nenhum cursor. O que m
   Manrope), só as quatro fontes que o hero usa.
 
 **Como medir de novo:** o painel do app oculto congela o rAF, então só vale por CDP. Os scripts estão
-no scratchpad da sessão (`secoes.mjs` cronometra seção a seção, `diag.mjs` mostra o que falta segundo
-a segundo). Contar camadas por seção exige filtrar `closest('[data-montagem]') === g`: as montagens se
+no scratchpad da sessão: `efeito.mjs` é o que importa (desce o site rolando como gente e diz, por
+seção, quanto faltava montar quando a pessoa chegou e em quanto tempo terminou); `secoes.mjs`
+cronometra seção a seção e `diag.mjs` mostra o que falta segundo a segundo. Contar camadas por seção exige filtrar `closest('[data-montagem]') === g`: as montagens se
 aninham (a faixa de ferramentas mora dentro da seção dos projetos) e contar descendentes mistura as
 duas. Medir uma seção mais alta que a tela sem rolar também engana: o que está abaixo da dobra não
 monta de propósito.
