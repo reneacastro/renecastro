@@ -1,7 +1,7 @@
 // Service worker do app Rotinas.
 // Guarda a moldura do app e os relatórios CIFRADOS (os mesmos arquivos do site) para ler sem internet,
 // e mostra os avisos de relatório novo que o Mac manda ao publicar.
-const VERSAO = 'rotinas-app-v1';
+const VERSAO = 'rotinas-app-v2';
 const DADOS = 'rotinas-dados', FONTES = 'rotinas-fontes', META = 'rotinas-meta';
 const BASE = new URL('./', self.location).href;
 const MOLDURA = ['./', 'manifest.webmanifest', 'icone.svg', 'icone-180.png', 'icone-192.png', 'icone-512.png'];

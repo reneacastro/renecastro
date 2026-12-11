@@ -175,7 +175,7 @@
     <div class="quadro">
       <div id="borda"></div>
       <div id="vazio">Escolha um relatório</div>
-      <iframe id="quadro" title="Relatório" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+      <iframe id="quadro" title="Relatório" sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden></iframe>
     </div>
   </main>
 </section>
@@ -328,7 +328,9 @@
 
   function lidos() { try { return new Set(JSON.parse(localStorage.getItem(LIDOS))); } catch { return null; } }
   function marcarLido(id) { const s = lidos() || new Set(); s.add(id); localStorage.setItem(LIDOS, JSON.stringify([...s].filter(x => manifesto.some(r => r.id === x)))); }
-  function naoLidos() { const s = lidos() || new Set(); return manifesto.filter(r => !s.has(r.id)); }
+  // anexo = página de detalhes de um relatório: fora da lista e da contagem; abre pelo link "Detalhes" dentro do relatório
+  const naLista = () => manifesto.filter(r => !r.anexo);
+  function naoLidos() { const s = lidos() || new Set(); return naLista().filter(r => !s.has(r.id)); }
 
   function quando(iso) {
     const d = new Date(iso), hoje = new Date();
@@ -349,19 +351,19 @@
     if (!lidos()) localStorage.setItem(LIDOS, JSON.stringify(manifesto.filter(r => Date.now() - new Date(r.data) > 36 * 36e5).map(r => r.id)));
     const alvo = location.hash.slice(1);
     const rAlvo = manifesto.find(r => r.id === alvo);
-    const marcasComItens = MARCAS.filter(m => manifesto.some(r => marcaDe(r.grupo) === m));
+    const marcasComItens = MARCAS.filter(m => naLista().some(r => marcaDe(r.grupo) === m));
     const salva = marcasComItens.find(m => m.cls === localStorage.getItem(ABA));
     aba = rAlvo ? marcaDe(rAlvo.grupo) : salva || marcasComItens[0] || MARCAS[0];
     desenhar();
     if (rAlvo) mostrar(rAlvo.id, false);
-    else if (!celular() && manifesto.length) { const p = [...manifesto].filter(r => marcaDe(r.grupo) === aba).sort((a, b) => b.data.localeCompare(a.data))[0]; if (p) mostrar(p.id, false); }
+    else if (!celular() && manifesto.length) { const p = naLista().filter(r => marcaDe(r.grupo) === aba).sort((a, b) => b.data.localeCompare(a.data))[0]; if (p) mostrar(p.id, false); }
     guardarTudo();
   }
 
   function desenhar() {
     const nl = naoLidos();
     const abas = $('abas'); abas.replaceChildren();
-    const marcasComItens = MARCAS.filter(m => manifesto.some(r => marcaDe(r.grupo) === m));
+    const marcasComItens = MARCAS.filter(m => naLista().some(r => marcaDe(r.grupo) === m));
     abas.hidden = marcasComItens.length < 2;
     for (const m of marcasComItens) {
       const b = el('button', 'aba ' + m.cls + (m === aba ? ' on' : ''), m.nome);
@@ -372,7 +374,7 @@
       abas.append(b);
     }
     const lista = $('lista'); lista.replaceChildren(); lista.className = aba.cls;
-    const meus = [...manifesto].filter(r => marcaDe(r.grupo) === aba).sort((a, b) => b.data.localeCompare(a.data));
+    const meus = naLista().filter(r => marcaDe(r.grupo) === aba).sort((a, b) => b.data.localeCompare(a.data));
     if (!meus.length) { lista.append(el('div', 'vazia', 'Nenhum relatório ainda.')); }
     const grupos = new Map();
     for (const r of meus) { if (!grupos.has(r.grupo)) grupos.set(r.grupo, []); grupos.get(r.grupo).push(r); }
@@ -423,7 +425,7 @@
       // um quadro NOVO a cada relatório: reaproveitar o mesmo iframe às vezes deixava a página em branco
       const novo = document.createElement('iframe');
       novo.id = 'quadro'; novo.title = r.titulo;
-      novo.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+      novo.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
       novo.srcdoc = html;
       $('quadro').replaceWith(novo);
       $('vazio').hidden = true;
