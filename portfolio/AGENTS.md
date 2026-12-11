@@ -14,6 +14,29 @@ componentes. O conteúdo é HTML de verdade desde o início; o enxame só lê os
 `?pronto` abre a página já montada. `?reel` esconde a barra de rolagem para gravar a tela.
 `SEM_AGENTES = true` no `<head>` do `index.html` desliga o enxame (abre montado, sem a barra do pé).
 
+## Publicar
+
+O site é a **raiz** do renecastro.com.br, e o repo é o próprio GitHub Pages
+(`reneacastro/renecastro` · branch `main` · path `/`). O build sai de `portfolio/` e vai para a raiz
+do repo, ao lado de `japao/`, `mostar/`, `rotinas/`, `trem/`, `reveillon26-27/` e `shared/`.
+
+    sh portfolio/publica.sh     # build + troca só os caminhos que o dist produz na raiz
+    git add -A && git commit    # como Renê Castro <rene.affonso@gmail.com>
+    GH_TOKEN="$(gh auth token --hostname github.com --user reneacastro)" git push origin main
+
+O push usa um token com escopo de um comando só: a conta `gh` ativa nesta máquina é a `primetour`,
+que leva 403, e trocar a conta global atrapalha as outras sessões. Antes de empurrar, `git fetch` —
+`rotinas/` recebe commits automáticos e o clone local atrasa rápido.
+
+O Pages leva ~1 min para publicar (`gh api repos/reneacastro/renecastro/pages/builds/latest`).
+**O painel do app oculto congela o rAF**, então conferir a montagem ali não vale: use Chrome headless
+por CDP (foi assim que o hero foi medido).
+
+A prévia do link (WhatsApp, LinkedIn) é `public/og.jpg`, 1200×630, gerada por `sh fonte/og.sh` a
+partir de `fonte/og.html` — mesma marca do hero, mas sem a foto por cima do nome, para ler em
+miniatura. JPG de propósito: alguns previews ainda tropeçam em WebP. Se o hero mudar de texto, regerar.
+
+
 ## O que é do Renê (não é mais a demo)
 
 - **Posicionamento:** sistemas sob medida que tocam a operação inteira, em quatro frentes —
@@ -158,12 +181,19 @@ Estão marcadas no HTML com `PENDENTE:` ou `[entre colchetes]`:
 
 - uma **foto do hero em resolução maior** (as duas de hoje têm o rosto em menos de 220 px);
 - **um vídeo** para dar movimento ao site — ele existe, mas está no Mac Mini, não nesta máquina;
-- a **lista editorial de verdade**: a seção `publicado` está inteira com `[colchetes]` — livros (título,
+- a **lista editorial de verdade** — e isto agora está **público**: a seção `publicado` está
+  inteira com `[colchetes]` no ar (24 marcadores), e o mesmo vale para a coluna da esquerda da
+  `trajetoria` (18) e a formação do `sobre` (4). Enquanto não houver conteúdo, a escolha é do
+  Renê: preencher ou tirar as partes do ar — livros (título,
   editora, ano, se é autor/co-autor/organizador), revistas (nome, papel, período) e matérias (título,
   veículo, ano, link). Cada item vira `<a class="pub sel" href>` com seta quando houver link; sem link,
   continua `<p class="pub">`, para não deixar link morto;
 
 - formação, e a trajetória inteira (período, cargo, onde, uma frase por etapa);
-- links de WhatsApp, agenda e LinkedIn; confirmar `contato@renecastro.com.br`;
+- **links de WhatsApp, agenda e LinkedIn** — os três estavam apontando para a home do serviço
+  (`wa.me/`, `cal.com/`, `linkedin.com/`), que é link morto, e o LinkedIn ainda mostrava
+  "[seu perfil]" na página. Saíram do ar em 10/12/2026 e o HTML ficou comentado em
+  `src/sections/contato.html` (canais e rodapé): é só repor o `href` e descomentar.
+  No ar hoje só `contato@renecastro.com.br` (confirmar) e `github.com/reneacastro`;
 - confirmar e completar a lista de ferramentas (hoje sai do que está nos repositórios dele);
 - prints de verdade no lugar das telas-conceito, quando houver.
