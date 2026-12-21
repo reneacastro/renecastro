@@ -85,6 +85,21 @@
   .aba.on { background: var(--suave); color: var(--cor); font-weight: 600; }
   .aba i { font-style: normal; min-width: 19px; height: 19px; padding: 0 6px; border-radius: 10px; background: var(--cor); color: #fff; font-size: 11px; font-weight: 600; line-height: 19px; }
 
+  /* selecionar relatórios para fundir numa análise só */
+  .acoes-topo { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  #selecionar { height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: rgba(0,0,0,.06); font-size: 13px; font-weight: 500; }
+  .grupo h2.com-todos { display: flex; justify-content: space-between; align-items: center; }
+  .todos { border: 0; background: none; padding: 6px 0 6px 12px; margin: -6px 0; font-size: 13px; font-weight: 500; color: var(--cor); text-transform: none; letter-spacing: 0; }
+  .item .marca { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.28); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: transparent; font-size: 13px; line-height: 1; }
+  .item[aria-checked=true] .marca { background: var(--cor); border-color: var(--cor); color: #fff; }
+  .item[aria-checked=true] { background: var(--suave); }
+  #fusao { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + var(--base)); background: var(--bg); border-top: 1px solid var(--line); }
+  #fusao span { flex: 1; font-size: 13px; color: var(--muted); }
+  #fusao .botao { width: auto; margin: 0; padding: 11px 22px; }
+  .botao:disabled { opacity: .35; cursor: default; }
+  #folha .campo { display: block; font-size: 13px; font-weight: 500; margin: 0 4px 12px; }
+  #folha .campo input, #folha .campo textarea { display: block; width: 100%; margin-top: 5px; border-radius: 12px; border: 1px solid rgba(0,0,0,.14); padding: 11px 12px; background: #fff; color: var(--fg); font: inherit; font-size: 16px; font-weight: 400; height: auto; }
+
   /* leitor: tela cheia por cima da lista */
   main { position: fixed; inset: 0; z-index: 10; background: #fff; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); visibility: hidden; box-shadow: -8px 0 24px rgba(0,0,0,.08); }
   #app.lendo main { transform: none; visibility: visible; }
@@ -128,6 +143,7 @@
     .aba.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
     main { position: relative; inset: auto; transform: none; visibility: visible; box-shadow: none; z-index: auto; }
     #voltar, #borda { display: none; }
+    #fusao { right: auto; width: 330px; border-right: 1px solid var(--line); }
     .barra .titulo { text-align: left; padding: 4px 10px; }
     .item { min-height: 50px; padding: 10px 12px; }
     #folha { bottom: auto; top: 50%; left: 50%; right: auto; width: 420px; border-radius: 20px; transform: translate(-50%, -46%); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; padding-bottom: 18px; }
@@ -161,11 +177,12 @@
   <nav>
     <header>
       <div><h1>Rotinas</h1><small id="hoje"></small></div>
-      <button id="menu" type="button" aria-label="Opções"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="acoes-topo"><button id="selecionar" type="button">Selecionar</button><button id="menu" type="button" aria-label="Opções"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
     </header>
     <div id="offline" hidden>Sem internet · mostrando o que já está guardado no aparelho.</div>
     <div id="abas" role="tablist"></div>
     <div id="lista"></div>
+    <div id="fusao" hidden><span id="fusaoN" aria-live="polite"></span><button class="botao" id="fundir" type="button">Fundir</button></div>
   </nav>
   <main>
     <div class="barra">
@@ -194,7 +211,7 @@
   const rand = n => crypto.getRandomValues(new Uint8Array(n));
   const $ = id => document.getElementById(id);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  let chave = null, bitsAtuais = null, manifesto = [], aba = null, atual = null, semRede = false;
+  let chave = null, bitsAtuais = null, manifesto = [], aba = null, atual = null, semRede = false, escolha = null; // escolha = ids marcados para fundir (null: fora do modo)
 
   const ler = (k) => { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch { return null; } };
   const gravar = (k, v, longo) => { try { (longo ? localStorage : sessionStorage).setItem(k, v); } catch {} };
@@ -382,7 +399,8 @@
     const nl = naoLidos();
     const abas = $('abas'); abas.replaceChildren();
     const marcasComItens = MARCAS.filter(m => naLista().some(r => marcaDe(r.grupo) === m));
-    abas.hidden = marcasComItens.length < 2;
+    abas.hidden = marcasComItens.length < 2 || !!escolha;
+    barraFusao();
     for (const m of marcasComItens) {
       const b = el('button', 'aba ' + m.cls + (m === aba ? ' on' : ''), m.nome);
       b.type = 'button'; b.setAttribute('role', 'tab');
@@ -399,15 +417,31 @@
     const ids = new Set(nl.map(r => r.id));
     for (const [grupo, itens] of grupos) {
       const g = el('section', 'grupo');
-      g.append(el('h2', null, subgrupo(grupo, aba)));
+      const h2 = el('h2', null, subgrupo(grupo, aba));
+      g.append(h2);
       const cx = el('div', 'caixa');
+      if (escolha && itens.length > 1) {
+        const td = el('button', 'todos', 'Todos'); td.type = 'button'; h2.className = 'com-todos';
+        td.addEventListener('click', () => {
+          const tudo = itens.every(r => escolha.has(r.id));
+          itens.forEach(r => tudo ? escolha.delete(r.id) : escolha.add(r.id));
+          cx.querySelectorAll('.item').forEach(x => { x.hidden = false; x.setAttribute('aria-checked', !tudo); });
+          cx.querySelector('.mais')?.remove(); barraFusao();
+        });
+        h2.append(td);
+      }
       itens.forEach((r, i) => {
         const b = el('button', 'item' + (ids.has(r.id) ? ' novo' : '') + (r.id === atual ? ' atual' : ''));
         b.type = 'button'; b.dataset.id = r.id;
         const t = el('span', 'txt'); t.append(el('b', null, r.titulo), el('small', null, quando(r.data) + (ids.has(r.id) ? ' · novo' : '')));
-        b.append(el('span', 'ponto'), t, el('span', 'seta', '›'));
+        if (escolha) { b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', escolha.has(r.id)); b.append(el('span', 'marca', '✓'), t); }
+        else b.append(el('span', 'ponto'), t, el('span', 'seta', '›'));
         if (i >= 4) b.hidden = true;
-        b.addEventListener('click', () => mostrar(r.id, true));
+        b.addEventListener('click', () => {
+          if (!escolha) return mostrar(r.id, true);
+          escolha.has(r.id) ? escolha.delete(r.id) : escolha.add(r.id);
+          b.setAttribute('aria-checked', escolha.has(r.id)); barraFusao();
+        });
         cx.append(b);
       });
       if (itens.length > 4) {
@@ -419,6 +453,35 @@
     }
     contador(nl.length);
   }
+
+  // ---------- fundir: o app só monta o pedido; quem lê os originais e escreve o relatório único é o Claude no Mac ----------
+  function barraFusao() {
+    $('selecionar').textContent = escolha ? 'Cancelar' : 'Selecionar';
+    $('selecionar').hidden = !escolha && naLista().filter(r => marcaDe(r.grupo) === aba).length < 2;
+    $('fusao').hidden = !escolha; $('fusao').className = aba.cls;
+    const n = escolha ? escolha.size : 0;
+    $('fusaoN').textContent = n < 2 ? 'Marque 2 ou mais relatórios' : `${n} relatórios marcados`;
+    $('fundir').disabled = n < 2;
+  }
+  $('selecionar').addEventListener('click', () => { escolha = escolha ? null : new Set(); desenhar(); });
+  $('fundir').addEventListener('click', () => {
+    const rs = naLista().filter(r => escolha?.has(r.id)).sort((a, b) => a.data.localeCompare(b.data));
+    if (rs.length < 2) return;
+    abrirFolha(f => {
+      f.append(el('h3', null, `Fundir ${rs.length} relatórios`), el('p', null, 'Copie o pedido e cole numa conversa do Claude no Mac, na pasta Rotinas. O relatório único aparece aqui quando ficar pronto. Os originais continuam no app.'));
+      const campo = (rotulo, tag, dica) => { const l = el('label', 'campo', rotulo), i = el(tag); i.placeholder = dica; if (tag === 'textarea') i.rows = 2; l.append(i); f.append(l); return i; };
+      const tema = campo('Tema (opcional)', 'input', 'Ex.: Virtuoso no Brasil');
+      const foco = campo('O que você quer saber (opcional)', 'textarea', 'Ex.: o que mudou de uma semana para a outra');
+      const pedido = () => ['Fundir relatórios do app Rotinas (siga ~/Rotinas/prompts/fundir.md).', ...(tema.value.trim() ? ['Tema: ' + tema.value.trim()] : []), ...(foco.value.trim() ? ['Quero saber: ' + foco.value.trim()] : []), 'Relatórios:', ...rs.map(r => `- ${r.id} · ${r.grupo} · ${r.titulo}`)].join('\n');
+      const cp = el('button', 'botao', 'Copiar pedido'); cp.type = 'button';
+      cp.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(pedido()); cp.textContent = 'Copiado ✓'; escolha = null; desenhar(); }
+        catch { let ta = f.querySelector('.manual'); if (!ta) { ta = el('textarea', 'manual'); ta.readOnly = true; f.append(el('p', null, 'Não deu para copiar sozinho. Selecione e copie o texto:'), ta); } ta.value = pedido(); ta.select(); }
+      });
+      for (const i of [tema, foco]) i.addEventListener('input', () => { cp.textContent = 'Copiar pedido'; });
+      f.append(cp);
+    });
+  });
 
   function contador(n) {
     try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
