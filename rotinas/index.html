@@ -574,6 +574,43 @@
   }
 
   // ---------- leitor ----------
+  // Filtro por fonte (Concorrentes, Mercado e Análises): cada cartão e cada item curto ganha o tipo das fontes dele,
+  // pelo ícone dos chips (Instagram, newsletter, site, mídia). O quadro não roda script: o filtro é só CSS (:has).
+  const TIPOS = [['instagram', 'Instagram', 'ic-instagram'], ['newsletter', 'Newsletter', 'ic-email'], ['site', 'Sites', 'ic-globo'], ['midia', 'Mídia', 'ic-noticia']];
+  function comFiltro(html, r) {
+    if (!/Concorrentes|Mercado|Análises/.test(r.grupo)) return html;
+    const d = new DOMParser().parseFromString(html, 'text/html'), conta = {};
+    const itens = [...d.querySelectorAll('article.mov, .curtas > li')];
+    for (const it of itens) {
+      const ts = new Set();
+      for (const i of it.querySelectorAll('.fonte .ic')) { const t = TIPOS.find(x => i.classList.contains(x[2])); if (t) ts.add(t[0]); }
+      if (!ts.size) continue;
+      it.dataset.f = [...ts].join(' ');
+      for (const t of ts) conta[t] = (conta[t] || 0) + 1;
+    }
+    const usados = TIPOS.filter(t => conta[t[0]]);
+    if (usados.length < 2) return html;
+    const barra = d.createElement('div');
+    barra.className = 'filtro'; barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', 'Filtrar por fonte');
+    barra.innerHTML = `<input type="radio" name="filtro" id="f-tudo" checked><label for="f-tudo">Tudo</label>` +
+      usados.map(([k, nome, ic]) => `<input type="radio" name="filtro" id="f-${k}"><label for="f-${k}"><i class="ic ${ic}"></i>${nome} <small>${conta[k]}</small></label>`).join('');
+    const primeiro = itens.find(x => x.dataset.f);
+    const ancora = primeiro.closest('.movs, section') || primeiro;
+    ancora.before(barra);
+    const css = d.createElement('style');
+    css.textContent = `.filtro{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;padding:10px 0;margin:4px 0 8px;background:var(--fundo);scrollbar-width:none}
+.filtro::-webkit-scrollbar{display:none}
+.filtro input{position:absolute;opacity:0;pointer-events:none}
+.filtro label{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;border:1px solid var(--linha);background:var(--cartao);color:var(--marca);font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer;user-select:none}
+.filtro label .ic{width:14px;height:14px}
+.filtro label small{font-size:12px;opacity:.65}
+.filtro input:checked+label{background:var(--marca);border-color:var(--marca);color:var(--sobre-marca,#fff)}
+.filtro input:focus-visible+label{outline:2px solid var(--marca);outline-offset:2px}
+` + usados.map(([k]) => `body:has(#f-${k}:checked) [data-f]:not([data-f~="${k}"]),body:has(#f-${k}:checked) :is(.movs,section,.curtas):has([data-f]):not(:has([data-f~="${k}"])){display:none}`).join('\n');
+    d.head.append(css);
+    return '<!DOCTYPE html>' + d.documentElement.outerHTML;
+  }
+
   async function mostrar(id, novoHistorico) {
     const r = manifesto.find(x => x.id === id);
     if (!r) return;
@@ -592,7 +629,7 @@
       const novo = document.createElement('iframe');
       novo.id = 'quadro'; novo.title = r.titulo;
       novo.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
-      novo.srcdoc = html;
+      novo.srcdoc = comFiltro(html, r);
       $('quadro').replaceWith(novo);
       $('vazio').hidden = true;
     } catch (err) {
