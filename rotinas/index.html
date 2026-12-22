@@ -96,6 +96,11 @@
   #fusao { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + var(--base)); background: var(--bg); border-top: 1px solid var(--line); }
   #fusao span { flex: 1; font-size: 13px; color: var(--muted); }
   #fusao .botao { width: auto; margin: 0; padding: 11px 22px; }
+  .andamento .gira { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--cor); flex-shrink: 0; animation: gira 1s linear infinite; }
+  .andamento .item small { white-space: normal; }
+  .andamento .erro .ponto { background: var(--erro); }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .andamento .gira { animation: none; } }
   .botao:disabled { opacity: .35; cursor: default; }
   #folha .campo { display: block; font-size: 13px; font-weight: 500; margin: 0 4px 12px; }
   #folha .campo input, #folha .campo textarea { display: block; width: 100%; margin-top: 5px; border-radius: 12px; border: 1px solid rgba(0,0,0,.14); padding: 11px 12px; background: #fff; color: var(--fg); font: inherit; font-size: 16px; font-weight: 400; height: auto; }
@@ -393,6 +398,7 @@
     if (rAlvo) mostrar(rAlvo.id, false);
     else if (!celular() && manifesto.length) { const p = naLista().filter(r => marcaDe(r.grupo) === aba).sort((a, b) => b.data.localeCompare(a.data))[0]; if (p) mostrar(p.id, false); }
     guardarTudo();
+    acompanhar();
   }
 
   function desenhar() {
@@ -451,10 +457,11 @@
       }
       g.append(cx); lista.append(g);
     }
+    linhasFusao(lista);
     contador(nl.length);
   }
 
-  // ---------- fundir: o app só monta o pedido; quem lê os originais e escreve o relatório único é o Claude no Mac ----------
+  // ---------- fundir: o app manda o pedido; o Mac (bin/fundir-auto.mjs) lê os originais, escreve o relatório único e publica ----------
   function barraFusao() {
     $('selecionar').textContent = escolha ? 'Cancelar' : 'Selecionar';
     $('selecionar').hidden = !escolha && naLista().filter(r => marcaDe(r.grupo) === aba).length < 2;
@@ -464,24 +471,102 @@
     $('fundir').disabled = n < 2;
   }
   $('selecionar').addEventListener('click', () => { escolha = escolha ? null : new Set(); desenhar(); });
+  // O pedido vira uma issue, cifrada com a chave dos relatórios, num repositório privado; o Mac troca o corpo dela pelo andamento.
+  // A chave de acesso (só issues desse repositório) vem cifrada em carteiro.json e nunca é gravada no aparelho.
+  const FUSOES = 'rotinas.fusoes', PRAZO = 7 * 864e5;
+  let carteiro = null;
+  async function gh(caminho, o = {}) {
+    if (!carteiro) carteiro = (async () => { const c = await baixar('carteiro.json'); return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(c.iv), additionalData: enc.encode('rotinas-carteiro-v1') }, chave, b64(c.ct)))); })().catch(e => { carteiro = null; throw e; });
+    const c = await carteiro;
+    const r = await fetch(c.api + caminho, { cache: 'no-store', ...o, headers: { Authorization: 'Bearer ' + c.chave, Accept: 'application/vnd.github+json' } });
+    if (r.status === 401) carteiro = null; // chave renovada: lê de novo na próxima
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  const chaveRecado = () => crypto.subtle.importKey('raw', bitsAtuais, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const fusoes = () => { try { return JSON.parse(localStorage.getItem(FUSOES)) || []; } catch { return []; } };
+  const gravarFusoes = l => { try { localStorage.setItem(FUSOES, JSON.stringify(l)); } catch {} };
+  async function pedirFusao(ids, tema, saber) {
+    const p = crypto.randomUUID ? crypto.randomUUID() : [...rand(16)].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join('');
+    const iv = rand(12), quando = Date.now();
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode('rotinas-pedido-v1') }, await chaveRecado(), enc.encode(JSON.stringify({ v: 1, tipo: 'fundir', p, quando, ids, tema, saber })));
+    const i = await gh('/issues', { method: 'POST', body: JSON.stringify({ title: p, body: JSON.stringify({ iv: tob64(iv), ct: tob64(ct) }) }) });
+    gravarFusoes([...fusoes(), { p, i: i.number, quando, n: ids.length, cls: aba.cls, e: 'enviado' }]); // só andamento: nada do conteúdo
+  }
   $('fundir').addEventListener('click', () => {
     const rs = naLista().filter(r => escolha?.has(r.id)).sort((a, b) => a.data.localeCompare(b.data));
     if (rs.length < 2) return;
     abrirFolha(f => {
-      f.append(el('h3', null, `Fundir ${rs.length} relatórios`), el('p', null, 'Copie o pedido e cole numa conversa do Claude no Mac, na pasta Rotinas. O relatório único aparece aqui quando ficar pronto. Os originais continuam no app.'));
-      const campo = (rotulo, tag, dica) => { const l = el('label', 'campo', rotulo), i = el(tag); i.placeholder = dica; if (tag === 'textarea') i.rows = 2; l.append(i); f.append(l); return i; };
-      const tema = campo('Tema (opcional)', 'input', 'Ex.: Virtuoso no Brasil');
-      const foco = campo('O que você quer saber (opcional)', 'textarea', 'Ex.: o que mudou de uma semana para a outra');
-      const pedido = () => ['Fundir relatórios do app Rotinas (siga ~/Rotinas/prompts/fundir.md).', ...(tema.value.trim() ? ['Tema: ' + tema.value.trim()] : []), ...(foco.value.trim() ? ['Quero saber: ' + foco.value.trim()] : []), 'Relatórios:', ...rs.map(r => `- ${r.id} · ${r.grupo} · ${r.titulo}`)].join('\n');
-      const cp = el('button', 'botao', 'Copiar pedido'); cp.type = 'button';
-      cp.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(pedido()); cp.textContent = 'Copiado ✓'; escolha = null; desenhar(); }
-        catch { let ta = f.querySelector('.manual'); if (!ta) { ta = el('textarea', 'manual'); ta.readOnly = true; f.append(el('p', null, 'Não deu para copiar sozinho. Selecione e copie o texto:'), ta); } ta.value = pedido(); ta.select(); }
+      const muitos = rs.length > 30;
+      f.append(el('h3', null, `Fundir ${rs.length} relatórios`), el('p', null, muitos ? 'O máximo são 30 relatórios por vez.' : 'O relatório único aparece aqui em alguns minutos, com aviso no celular. Os originais continuam no app.'));
+      if (muitos) return;
+      const campo = (rotulo, tag, dica, max) => { const l = el('label', 'campo', rotulo), i = el(tag); i.placeholder = dica; i.maxLength = max; if (tag === 'textarea') i.rows = 2; l.append(i); f.append(l); return i; };
+      const tema = campo('Tema (opcional)', 'input', 'Ex.: Virtuoso no Brasil', 120);
+      const foco = campo('O que você quer saber (opcional)', 'textarea', 'Ex.: o que mudou de uma semana para a outra', 500);
+      const ok = el('button', 'botao', 'Fundir agora'); ok.type = 'button';
+      const msg = el('p'); msg.style.cssText = 'color:var(--erro);margin:10px 4px 0'; msg.setAttribute('role', 'alert');
+      ok.addEventListener('click', async () => {
+        ok.disabled = true; ok.textContent = 'Enviando…'; msg.textContent = '';
+        try { await pedirFusao(rs.map(r => r.id), tema.value.trim(), foco.value.trim()); escolha = null; fecharFolha(); desenhar(); scrollTo(0, 0); acompanhar(); }
+        catch { ok.disabled = false; ok.textContent = 'Tentar de novo'; msg.textContent = 'O pedido não saiu. Confira a internet e tente de novo.'; }
       });
-      for (const i of [tema, foco]) i.addEventListener('input', () => { cp.textContent = 'Copiar pedido'; });
-      f.append(cp);
+      f.append(ok, msg);
     });
   });
+
+  const TEXTO = {
+    enviado: x => Date.now() - x.quando < 60e3 ? 'Enviado para o Mac…' : 'O Mac ainda não respondeu. Começa sozinho quando ele voltar.',
+    recebido: x => x.na_frente ? `Na fila do Mac, atrás de ${x.na_frente}` : 'O Mac recebeu', escrevendo: () => 'Lendo os originais e escrevendo…',
+    publicando: () => 'Publicando…', pronto: () => 'Pronto. Chegando ao app…', falhou: x => x.motivo || 'Não saiu.', vencido: () => 'O Mac não terminou este pedido. Peça de novo.',
+  };
+  function linhasFusao(lista) {
+    const meus = fusoes().filter(x => x.cls === aba.cls);
+    if (!meus.length || escolha) return;
+    const cx = el('div', 'caixa andamento');
+    for (const x of meus) {
+      const fim = x.e === 'falhou' || x.e === 'vencido', d = el('div', 'item' + (fim ? ' erro' : ''));
+      const t = el('span', 'txt'); t.append(el('b', null, fim ? 'A fusão não saiu' : `Fundindo ${x.n} relatórios`), el('small', null, TEXTO[x.e](x)));
+      d.append(el('span', fim ? 'ponto' : 'gira'), t);
+      if (fim) { const b = el('button', 'todos', 'Fechar'); b.type = 'button'; b.addEventListener('click', () => { gravarFusoes(fusoes().filter(y => y.p !== x.p)); desenhar(); }); d.append(b); }
+      cx.append(d);
+    }
+    cx.setAttribute('role', 'status'); const g = el('section', 'grupo'); g.append(cx); lista.prepend(g);
+  }
+  const ORDEM = ['enviado', 'recebido', 'escrevendo', 'publicando', 'pronto', 'falhou'];
+  let vigia = null;
+  async function acompanhar() {
+    clearTimeout(vigia);
+    if (!chave || document.hidden) return;
+    let l = fusoes().filter(x => x.e !== 'falhou' && x.e !== 'vencido');
+    if (!l.length) return;
+    try {
+      const k = await chaveRecado(), lidas = [];
+      for (const x of l) try {
+        const c = JSON.parse((await gh('/issues/' + x.i)).body);
+        lidas.push(JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(c.iv), additionalData: enc.encode('rotinas-estado-v1') }, k, b64(c.ct)))));
+      } catch {} // ainda é o pedido: o Mac não respondeu
+      const todas = fusoes();
+      for (const e of lidas) {
+        const x = todas.find(y => y.p === e.p);
+        if (x && ORDEM.indexOf(e.e) > ORDEM.indexOf(x.e)) Object.assign(x, { e: e.e, motivo: e.motivo, id: e.id, na_frente: e.na_frente });
+      }
+      for (const x of todas) if (x.e !== 'falhou' && Date.now() - x.quando > PRAZO) x.e = 'vencido';
+      let resta = todas;
+      // "pronto" ou parado há muito tempo: vê se já chegou ao site
+      if (todas.some(x => x.e === 'pronto')) {
+        manifesto = JSON.parse(await abrir(await baixar('manifesto.json')));
+        resta = todas.filter(x => !(x.e === 'pronto' && manifesto.some(r => r.id === x.id)) && !(x.e === 'pronto' && Date.now() - x.quando > 864e5));
+      }
+      const mudou = JSON.stringify(resta) !== localStorage.getItem(FUSOES) || resta.some(x => x.e === 'enviado');
+      // não apaga um pedido feito enquanto esta consulta rodava
+      const novos = fusoes().filter(x => !todas.some(y => y.p === x.p));
+      gravarFusoes([...resta, ...novos]);
+      if (mudou && !escolha) desenhar();
+      if (resta.length < todas.length) guardarTudo();
+    } catch {}
+    if (fusoes().some(x => x.e !== 'falhou' && x.e !== 'vencido')) vigia = setTimeout(acompanhar, 8000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) acompanhar(); });
 
   function contador(n) {
     try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
@@ -633,7 +718,7 @@
       const cx2 = el('div', 'caixa');
       cx2.append(op('Trancar', localStorage.getItem(BIO) ? `Pede o ${NOME_BIO} de novo` : 'Pede a senha de novo', () => { apagar(LS); location.replace(location.pathname); }));
       cx2.append(op('Sair deste aparelho', `Apaga a senha lembrada e o ${NOME_BIO} deste aparelho`, () => {
-        [LS, BIO, LIDOS, ABA, RECUSOU].forEach(apagar); location.replace(location.pathname);
+        [LS, BIO, LIDOS, ABA, RECUSOU, FUSOES].forEach(apagar); location.replace(location.pathname);
       }, 'perigo'));
       f.append(cx, cx2);
     });
