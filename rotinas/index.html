@@ -592,8 +592,9 @@
     if (usados.length < 2) return html;
     const barra = d.createElement('div');
     barra.className = 'filtro'; barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', 'Filtrar por fonte');
-    barra.innerHTML = `<input type="radio" name="filtro" id="f-tudo" checked><label for="f-tudo">Tudo</label>` +
-      usados.map(([k, nome, ic]) => `<input type="radio" name="filtro" id="f-${k}"><label for="f-${k}"><i class="ic ${ic}"></i>${nome} <small>${conta[k]}</small></label>`).join('');
+    const lig = usados.some(t => t[0] === filtroAtual) ? filtroAtual : 'tudo';
+    barra.innerHTML = `<input type="radio" name="filtro" id="f-tudo"${lig === 'tudo' ? ' checked' : ''}><label for="f-tudo">Tudo</label>` +
+      usados.map(([k, nome, ic]) => `<input type="radio" name="filtro" id="f-${k}"${lig === k ? ' checked' : ''}><label for="f-${k}"><i class="ic ${ic}"></i>${nome} <small>${conta[k]}</small></label>`).join('');
     const primeiro = itens.find(x => x.dataset.f);
     const ancora = primeiro.closest('.movs, section') || primeiro;
     ancora.before(barra);
@@ -619,13 +620,15 @@
   const MARCAS_LS = 'rotinas.marcas', FILA_M = 'rotinas.marcas.fila';
   const lerJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const ROT_M = { feito: 'Feito', nao: 'Não vou fazer', util: 'Útil', inutil: 'Não útil' };
-  let htmlAtual = null, blobAtual = null, redesenhar = null;
+  let htmlAtual = null, blobAtual = null, redesenhar = null, filtroAtual = null;
   function comMarcas(html, r) {
     const d = new DOMParser().parseFromString(html, 'text/html');
     const acoes = [...d.querySelectorAll('ol.acoes > li')], cards = [...d.querySelectorAll('article.mov')];
     if (!acoes.length && !cards.length) return html;
     const est = lerJ(MARCAS_LS, {}), base = location.origin + location.pathname + '#m:' + r.id + ':';
-    const lk = (item, v, rot, cls = '') => `<a class="mk ${cls}" target="_top" href="${base}${item}:${v}">${rot}</a>`;
+    const filtros = [...d.querySelectorAll('.filtro input[name=filtro]')].map(i => i.id.slice(2));
+    const lk1 = (item, v, rot, cls, f) => `<a class="mk ${cls}" target="_top" href="${base}${item}:${v}${f ? ':' + f : ''}">${rot}</a>`;
+    const lk = (item, v, rot, cls = '') => filtros.length ? filtros.map(f => lk1(item, v, rot, cls + ' fx fx-' + f, f)).join('') : lk1(item, v, rot, cls);
     const caixa = (item, opcoes, pergunta) => {
       const v = est[r.id + ':' + item]?.valor;
       const el = d.createElement('div'); el.className = 'marcas' + (v ? ' marcado ' + v : '');
@@ -634,7 +637,7 @@
       return el;
     };
     acoes.forEach((li, i) => { const it = 'a' + (i + 1); li.id = 'm-' + it; li.append(caixa(it, [['feito', '✓ Feito'], ['nao', 'Não vou fazer']])); });
-    cards.forEach((c, i) => { const it = 'c' + (i + 1); c.id = 'm-' + it; (c.querySelector('.corpo') || c).append(caixa(it, [['util', 'Sim'], ['inutil', 'Não']], 'Útil?')); });
+    cards.forEach((c, i) => { const it = 'c' + (i + 1); const cx = caixa(it, [['util', 'Sim'], ['inutil', 'Não']], 'Útil?'); cx.id = 'm-' + it; (c.querySelector('.corpo') || c).append(cx); }); // cartão alto (foto): volta na linha da marca
     const css = d.createElement('style');
     css.textContent = `.marcas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px}
 ol.acoes .marcas{grid-column:2;margin:0 0 2px}
@@ -646,7 +649,10 @@ ol.acoes .marcas{grid-column:2;margin:0 0 2px}
 .mk-desfazer{background:none;padding:4px 2px;text-decoration:underline;color:var(--apagado,#64748B)}
 ol.acoes > li:has(.marcas.feito),ol.acoes > li:has(.marcas.nao){opacity:.6}
 :target{scroll-margin-top:30vh;animation:mk-pisca 1.4s ease-out}
-@keyframes mk-pisca{from{box-shadow:0 0 0 3px var(--marca,#242362)}to{box-shadow:0 0 0 0 transparent}}`;
+@keyframes mk-pisca{from{box-shadow:0 0 0 3px var(--marca,#242362)}to{box-shadow:0 0 0 0 transparent}}
+.marcas:target{border-radius:999px}
+.mk.fx{display:none}
+${filtros.map(f => `body:has(#f-${f}:checked) .mk.fx-${f}{display:inline-flex}`).join('\n')}`;
     d.head.append(css);
     return '<!DOCTYPE html>' + d.documentElement.outerHTML;
   }
@@ -695,7 +701,7 @@ ol.acoes > li:has(.marcas.feito),ol.acoes > li:has(.marcas.nao){opacity:.6}
   async function mostrar(id, novoHistorico) {
     const r = manifesto.find(x => x.id === id);
     if (!r) return;
-    atual = id;
+    atual = id; filtroAtual = null;
     const m = marcaDe(r.grupo);
     $('app').querySelector('main').className = m.cls;
     $('tTitulo').textContent = r.titulo; $('tGrupo').textContent = r.grupo;
@@ -721,9 +727,9 @@ ol.acoes > li:has(.marcas.feito),ol.acoes > li:has(.marcas.nao){opacity:.6}
   }
   $('voltar').addEventListener('click', () => { if (history.state?.id && celular()) history.back(); else { fecharLeitor(); history.replaceState(null, '', location.pathname); } });
   addEventListener('popstate', () => {
-    const mm = location.hash.match(/^#m:([0-9a-f]{16}):([ac]\d{1,2}):(\w*)$/);
+    const mm = location.hash.match(/^#m:([0-9a-f]{16}):([ac]\d{1,2}):(\w*)(?::([a-z]+))?$/);
     if (mm) { // toque num botão de marca dentro do relatório
-      if (mm[1] === atual) { marcar(mm[1], mm[2], mm[3]); redesenhar = mm[2]; history.back(); }
+      if (mm[1] === atual) { marcar(mm[1], mm[2], mm[3]); redesenhar = mm[2]; filtroAtual = mm[4] || null; history.back(); }
       else history.replaceState(null, '', atual ? '#' + atual : location.pathname);
       return;
     }
