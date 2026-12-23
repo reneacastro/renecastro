@@ -611,6 +611,87 @@
     return '<!DOCTYPE html>' + d.documentElement.outerHTML;
   }
 
+
+  // ---------- marcas: ação feita / não vou fazer; card útil / não útil ----------
+  // O quadro não roda script: cada botão é um link para o próprio app (#m:<relatório>:<item>:<valor>, só com toque).
+  // O app guarda a marca, redesenha o relatório no mesmo ponto e manda as marcas cifradas ao Mac (mesmo carteiro da fusão);
+  // as rotinas leem em dados/marcas.json para não repetir o que foi feito e cobrar o que ficou parado.
+  const MARCAS_LS = 'rotinas.marcas', FILA_M = 'rotinas.marcas.fila';
+  const lerJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const ROT_M = { feito: 'Feito', nao: 'Não vou fazer', util: 'Útil', inutil: 'Não útil' };
+  let htmlAtual = null, blobAtual = null, redesenhar = null;
+  function comMarcas(html, r) {
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    const acoes = [...d.querySelectorAll('ol.acoes > li')], cards = [...d.querySelectorAll('article.mov')];
+    if (!acoes.length && !cards.length) return html;
+    const est = lerJ(MARCAS_LS, {}), base = location.origin + location.pathname + '#m:' + r.id + ':';
+    const lk = (item, v, rot, cls = '') => `<a class="mk ${cls}" target="_top" href="${base}${item}:${v}">${rot}</a>`;
+    const caixa = (item, opcoes, pergunta) => {
+      const v = est[r.id + ':' + item]?.valor;
+      const el = d.createElement('div'); el.className = 'marcas' + (v ? ' marcado ' + v : '');
+      el.innerHTML = v ? `<span class="mk-estado">${ROT_M[v]}</span>${lk(item, '', 'desfazer', 'mk-desfazer')}`
+        : (pergunta ? `<span class="mk-pergunta">${pergunta}</span>` : '') + opcoes.map(([val, rot]) => lk(item, val, rot)).join('');
+      return el;
+    };
+    acoes.forEach((li, i) => { const it = 'a' + (i + 1); li.id = 'm-' + it; li.append(caixa(it, [['feito', '✓ Feito'], ['nao', 'Não vou fazer']])); });
+    cards.forEach((c, i) => { const it = 'c' + (i + 1); c.id = 'm-' + it; (c.querySelector('.corpo') || c).append(caixa(it, [['util', 'Sim'], ['inutil', 'Não']], 'Útil?')); });
+    const css = d.createElement('style');
+    css.textContent = `.marcas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px}
+ol.acoes .marcas{grid-column:2;margin:0 0 2px}
+.mk{white-space:nowrap;display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:var(--neutra-suave,#F1F5F9);color:var(--texto-2,#475569);text-decoration:none;font-weight:400;line-height:1.4}
+.mk-pergunta{color:var(--apagado,#64748B);margin-right:2px}
+.mk-estado{padding:4px 10px;border-radius:999px;font-weight:500}
+.feito .mk-estado,.util .mk-estado{background:var(--ok-suave,rgba(34,197,94,.1));color:var(--ok,#15803D)}
+.nao .mk-estado,.inutil .mk-estado{background:var(--neutra-suave,#F1F5F9);color:var(--apagado,#64748B)}
+.mk-desfazer{background:none;padding:4px 2px;text-decoration:underline;color:var(--apagado,#64748B)}
+ol.acoes > li:has(.marcas.feito),ol.acoes > li:has(.marcas.nao){opacity:.6}
+:target{scroll-margin-top:30vh;animation:mk-pisca 1.4s ease-out}
+@keyframes mk-pisca{from{box-shadow:0 0 0 3px var(--marca,#242362)}to{box-shadow:0 0 0 0 transparent}}`;
+    d.head.append(css);
+    return '<!DOCTYPE html>' + d.documentElement.outerHTML;
+  }
+  function textoDoItem(html, item) {
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    const el = item[0] === 'a' ? d.querySelectorAll('ol.acoes > li')[+item.slice(1) - 1] : d.querySelectorAll('article.mov')[+item.slice(1) - 1];
+    if (!el) return '';
+    return (item[0] === 'c' ? (el.querySelector('h3')?.textContent || el.textContent) : el.textContent).replace(/\s+/g, ' ').trim().slice(0, 600);
+  }
+  function marcar(rid, item, valor) {
+    const r = manifesto.find(x => x.id === rid); if (!r) return;
+    const est = lerJ(MARCAS_LS, {}), k = rid + ':' + item;
+    if (valor) est[k] = { valor, em: Date.now() }; else delete est[k];
+    localStorage.setItem(MARCAS_LS, JSON.stringify(est));
+    const fila = lerJ(FILA_M, []).filter(m => !(m.rid === rid && m.item === item));
+    fila.push({ rid, item, valor, em: Date.now(), grupo: r.grupo, titulo: r.titulo, texto: rid === atual && htmlAtual ? textoDoItem(htmlAtual, item) : '' });
+    localStorage.setItem(FILA_M, JSON.stringify(fila));
+    clearTimeout(marcar.t); marcar.t = setTimeout(enviarMarcas, 3000);
+  }
+  async function enviarMarcas() {
+    const fila = lerJ(FILA_M, []);
+    if (!fila.length || !navigator.onLine || !chave) return;
+    try {
+      const p = crypto.randomUUID(), iv = rand(12), quando = Date.now();
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode('rotinas-pedido-v1') }, await chaveRecado(), enc.encode(JSON.stringify({ v: 1, tipo: 'marcas', p, quando, marcas: fila })));
+      await gh('/issues', { method: 'POST', body: JSON.stringify({ title: p, body: JSON.stringify({ iv: tob64(iv), ct: tob64(ct) }) }) });
+      const enviadas = new Set(fila.map(m => m.rid + m.item + m.em));
+      localStorage.setItem(FILA_M, JSON.stringify(lerJ(FILA_M, []).filter(m => !enviadas.has(m.rid + m.item + m.em))));
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) enviarMarcas(); });
+  addEventListener('online', () => enviarMarcas());
+  function trocarQuadro(r, alvo) {
+    const novo = document.createElement('iframe');
+    novo.id = 'quadro'; novo.title = r.titulo;
+    novo.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
+    const html = comMarcas(comFiltro(htmlAtual, r), r);
+    if (alvo) { // redesenho depois de uma marca: volta ao mesmo ponto pelo fragmento
+      if (blobAtual) URL.revokeObjectURL(blobAtual);
+      blobAtual = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      novo.src = blobAtual + '#m-' + alvo;
+    } else novo.srcdoc = html;
+    $('quadro').replaceWith(novo);
+  }
+
   async function mostrar(id, novoHistorico) {
     const r = manifesto.find(x => x.id === id);
     if (!r) return;
@@ -626,11 +707,8 @@
       const html = await abrir(await baixar(r.arquivo));
       if (atual !== id) return;
       // um quadro NOVO a cada relatório: reaproveitar o mesmo iframe às vezes deixava a página em branco
-      const novo = document.createElement('iframe');
-      novo.id = 'quadro'; novo.title = r.titulo;
-      novo.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
-      novo.srcdoc = comFiltro(html, r);
-      $('quadro').replaceWith(novo);
+      htmlAtual = html;
+      trocarQuadro(r);
       $('vazio').hidden = true;
     } catch (err) {
       $('vazio').textContent = navigator.onLine ? 'Não deu para abrir este relatório.' : 'Este relatório ainda não foi guardado no aparelho. Abra com internet uma vez.';
@@ -643,6 +721,13 @@
   }
   $('voltar').addEventListener('click', () => { if (history.state?.id && celular()) history.back(); else { fecharLeitor(); history.replaceState(null, '', location.pathname); } });
   addEventListener('popstate', () => {
+    const mm = location.hash.match(/^#m:([0-9a-f]{16}):([ac]\d{1,2}):(\w*)$/);
+    if (mm) { // toque num botão de marca dentro do relatório
+      if (mm[1] === atual) { marcar(mm[1], mm[2], mm[3]); redesenhar = mm[2]; history.back(); }
+      else history.replaceState(null, '', atual ? '#' + atual : location.pathname);
+      return;
+    }
+    if (redesenhar && atual && location.hash === '#' + atual) { const r = manifesto.find(x => x.id === atual); trocarQuadro(r, redesenhar); redesenhar = null; return; }
     if (!location.hash) return fecharLeitor();
     if (!chave) return;
     const { r, m } = resolverLink(location.hash.slice(1));
