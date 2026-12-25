@@ -634,9 +634,16 @@ window.Contas = (function () {
   $('#dv-cancelar').addEventListener('click', function () {
     var id = vendo.id, base = vendo.base;
     A.comigo(function () {
-      var a = dados.despesas[id], n = Object.assign({}, a, { cancelada: !a.cancelada, hist: (a.hist || []).concat({ em: Date.now(), t: a.cancelada ? 'reativou a compra' : 'cancelou a compra' }).slice(-30) });
-      $('#dlg-ver').close();
-      A.recado(salvar('despesas', id, n, base, { por: a.por }) ? (n.cancelada ? 'Compra cancelada. Ela continua no histórico' : 'Compra reativada') : 'Esta compra mudou. Abra de novo');
+      var a = dados.despesas[id], n = a.fotos.length, fs = n === 1 ? 'a foto' : 'as ' + n + ' fotos';
+      function gravar() {
+        var junto = {}, some = !a.cancelada && n;   // cancelar apaga as fotos; reativar traz a compra, não as fotos
+        if (some) a.fotos.forEach(function (x) { junto['fotos/' + x.id] = null; });
+        var d = Object.assign({}, a, { cancelada: !a.cancelada, fotos: some ? [] : a.fotos, hist: a.hist.concat({ em: Date.now(), t: a.cancelada ? 'reativou a compra' : 'cancelou a compra' + (some ? ' e apagou ' + fs + ' da nota' : '') }).slice(-30) });
+        if ($('#dlg-ver').open) $('#dlg-ver').close();
+        A.recado(salvar('despesas', id, d, base, { por: a.por }, junto) ? (d.cancelada ? 'Compra cancelada' + (some ? ' e ' + (n === 1 ? 'foto apagada' : 'fotos apagadas') : '') + '. Ela continua no histórico' : 'Compra reativada') : 'Esta compra mudou. Abra de novo');
+      }
+      if (a.cancelada || !n) return gravar();
+      A.menu('Cancelar ' + a.nome + '?', 'Dá para reativar a compra depois, mas ' + fs + ' da nota ' + (n === 1 ? 'é apagada' : 'são apagadas') + ' de vez.', [['Cancelar e apagar ' + fs, '', gravar]]);
     });
   });
 
