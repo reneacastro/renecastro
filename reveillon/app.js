@@ -91,7 +91,7 @@
     if (pref.ver !== 'oca') meta.push(junta(ids.map(function (id) { return nomeOca(oca(dados.itens[id])); }).filter(function (x, k, l) { return l.indexOf(x) === k; })));
     if (pref.ver === 'oca') meta.push(nomeCat(cat(i)));
     ids.forEach(function (id) { if (dados.itens[id].obs) meta.push(dados.itens[id].obs); });
-    var q = ids.map(function (id) { return dados.itens[id].qtd; }).filter(Boolean).join(' + ');
+    var q = somaQtd(ids.map(function (id) { return dados.itens[id].qtd; }).filter(Boolean));
     return '<li class="item' + (i.ok ? ' feito' : '') + '"><label class="marca"><input type="checkbox" data-ok="' + n + '"' + (i.ok ? ' checked' : '') + ' aria-label="' + esc(i.nome) + ', comprado"></label>' +
       '<button type="button" class="abre" data-abre="' + n + '"><span class="nome">' + esc(i.nome) + '</span>' + (q ? '<span class="qtd">' + esc(q) + '</span>' : '') +
       '<span class="meta">' + esc(meta.join('. ')) + '</span></button>' +
@@ -233,6 +233,20 @@
     });
   }
 
+  /* ---------- quantidade: guardada como texto ("2 kg", "1,5 litro", "6 unidades") ---------- */
+  function lerQtd(t) {
+    var m = /^(\d{1,4}(?:[.,]\d{1,3})?) ?(un|unidades?|kg|l|litros?)$/i.exec((t || '').trim());
+    return m && +m[1].replace(',', '.') ? { n: Math.round(+m[1].replace(',', '.') * 1000), m: /^u/i.test(m[2]) ? 'un' : /^k/i.test(m[2]) ? 'kg' : 'l' } : null;
+  }
+  function textoQtd(n, m) { return String(n / 1000).replace('.', ',') + ' ' + (m === 'kg' ? 'kg' : (m === 'l' ? 'litro' : 'unidade') + (n >= 2000 ? 's' : '')); }
+  function qtdDe(f) { var q = lerQtd(f.qn.value + ' ' + f.qm.value); return q ? textoQtd(q.n, q.m) : ''; }
+  // o mesmo item em várias ocasiões: soma o que tem a mesma medida
+  function somaQtd(l) {
+    var t = {}, solto = [];
+    l.forEach(function (x) { var q = lerQtd(x); if (q) t[q.m] = (t[q.m] || 0) + q.n; else solto.push(x); });
+    return Object.keys(t).map(function (m) { return textoQtd(t[m], m); }).concat(solto).join(' + ');
+  }
+
   /* ---------- adicionar vários em sequência ---------- */
   var PISTAS = [
     ['bebidas', /\b(sucos?|agua|refri\w*|coca|guarana|cervejas?|vinhos?|espumantes?|champ\w*|gin|vodka|cachaca|energetico|cha|tonica|whisky|licor)\b/],
@@ -253,7 +267,7 @@
   }
   function abrirNovo(ocaPadrao, catPadrao) {
     var f = $('#form-novo').elements, o = ocaPadrao != null ? ocaPadrao : pref.oca;
-    f.nome.value = ''; f.oca.innerHTML = opcoesOca(dados.ocasioes[o] ? o : ''); f.cat.innerHTML = opcoesCat('outros'); escolher(f.cat, catPadrao || 'outros', nomeCat(catPadrao)); f.oca._antes = f.oca.value;
+    f.nome.value = ''; f.qn.value = ''; f.qm.value = 'un'; f.oca.innerHTML = opcoesOca(dados.ocasioes[o] ? o : ''); f.cat.innerHTML = opcoesCat('outros'); escolher(f.cat, catPadrao || 'outros', nomeCat(catPadrao)); f.oca._antes = f.oca.value;
     catManual = catFixa = !!catPadrao; $('#dn-ja').textContent = '';
     $('#dlg-novo').showModal(); f.nome.focus();
   }
@@ -261,15 +275,15 @@
   $('#form-novo').elements.cat.addEventListener('change', function () { catManual = true; if (this.value !== '+') catFixa = false; });
   $('#form-novo').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var f = this.elements, nome = f.nome.value.trim(), m = {};
+    var f = this.elements, nome = f.nome.value.trim(), qtd = qtdDe(f), m = {};
     f.nome.focus();
     if (!nome) { $('#dn-ja').textContent = 'Escreva o nome do item.'; return; }
     var igual = Object.keys(dados.itens).some(function (id) { return oca(dados.itens[id]) === f.oca.value && plano(dados.itens[id].nome) === plano(nome); });
     if (igual) { $('#dn-ja').textContent = nome + ' já está em ' + nomeOca(f.oca.value) + '.'; return; }
-    m['itens/' + novoId()] = { nome: nome, qtd: '', cat: f.cat.value, oca: f.oca.value, resp: pref.de === 'meus' ? pref.eu : '', obs: '', em: Date.now() };
+    m['itens/' + novoId()] = { nome: nome, qtd: qtd, cat: f.cat.value, oca: f.oca.value, resp: pref.de === 'meus' ? pref.eu : '', obs: '', em: Date.now() };
     pref.oca = f.oca.value; guardar(); Banco.mudar(m);
-    $('#dn-ja').textContent = nome + ' entrou em ' + nomeOca(f.oca.value) + ', ' + nomeCat(f.cat.value) + '. Pode escrever o próximo.';
-    f.nome.value = ''; catManual = catFixa;
+    $('#dn-ja').textContent = nome + (qtd ? ', ' + qtd + ',' : '') + ' entrou em ' + nomeOca(f.oca.value) + ', ' + nomeCat(f.cat.value) + '. Pode escrever o próximo.';
+    f.nome.value = ''; f.qn.value = ''; f.qm.value = 'un'; catManual = catFixa;
   });
 
   /* ---------- item ---------- */
@@ -278,14 +292,14 @@
     if (!i) return;
     editando = { id: id, antes: i };
     $('#di-t').textContent = i.nome;
-    f.nome.value = i.nome; f.qtd.value = i.qtd || ''; f.obs.value = i.obs || '';
+    f.nome.value = i.nome; var q = lerQtd(i.qtd); f.qn.value = q ? String(q.n / 1000).replace('.', ',') : ''; f.qm.value = q ? q.m : 'un'; f.obs.value = i.obs || '';
     f.cat.innerHTML = opcoesCat(cat(i)); f.oca.innerHTML = opcoesOca(oca(i)); f.cat._antes = f.cat.value; f.oca._antes = f.oca.value;
     fichas($('#di-gente'), gente(i));
     $('#dlg-item').showModal(); $('#dlg-item').scrollTop = 0;
   }
   function lerItem() {
     var f = $('#form-item').elements;
-    return { nome: f.nome.value.trim(), qtd: f.qtd.value.trim(), cat: f.cat.value, oca: f.oca.value, resp: marcados($('#di-gente')), obs: f.obs.value.trim() };
+    return { nome: f.nome.value.trim(), qtd: qtdDe(f) || (lerQtd(editando.antes.qtd) ? '' : editando.antes.qtd || ''), cat: f.cat.value, oca: f.oca.value, resp: marcados($('#di-gente')), obs: f.obs.value.trim() };
   }
   // só os campos mexidos: duas pessoas editando o mesmo item não se atropelam
   function mexidos() {
