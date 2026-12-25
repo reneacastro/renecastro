@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" crossorigin>
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <header class="ceu">
@@ -62,16 +62,14 @@
 
 <section class="wrap so-contas" aria-label="Contas">
   <div id="c-fechada" hidden>
-    <h2 id="dl-t"></h2>
-    <p class="g-nota" id="dl-ajuda"></p>
+    <h2>Entre nas contas</h2>
+    <p class="g-nota">A senha é a mesma para todos e está na mensagem do grupo. Você digita uma vez neste celular.</p>
     <form id="form-login" novalidate>
-      <label class="campo">Quem é você<select name="quem" autocomplete="username"></select></label>
-      <label class="campo" id="dl-codigo">Código do grupo<input name="codigo" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
-      <label class="campo"><span id="dl-senha"></span><input name="senha" type="password" maxlength="60"></label>
+      <label class="campo">Quem é você<select name="quem"></select></label>
+      <label class="campo">Senha do grupo<input name="senha" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40"></label>
       <p class="erro" id="dl-erro" role="alert"></p>
-      <button type="submit" class="btn cheio largo" id="dl-ir"></button>
+      <button type="submit" class="btn cheio largo" id="dl-ir">Entrar</button>
     </form>
-    <button type="button" class="link" id="dl-troca"></button>
   </div>
   <div id="c-aberta" hidden><p id="c-aviso" class="aviso" role="status" hidden></p><div id="c-corpo"></div></div>
 </section>
@@ -225,9 +223,9 @@
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=4"></script>
-<script src="banco.js?v=4"></script>
-<script src="app.js?v=4"></script>
-<script src="contas.js?v=4"></script>
+<script src="dados.js?v=5"></script>
+<script src="banco.js?v=5"></script>
+<script src="app.js?v=5"></script>
+<script src="contas.js?v=5"></script>
 </body>
 </html>

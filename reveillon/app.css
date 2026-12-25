@@ -192,3 +192,10 @@ dialog h2:focus-visible{outline:0}
 #c-fechada .g-nota{margin-bottom:18px}
 [hidden]{display:none!important}
 body:has(#c-aberta[hidden]) .rodape.so-contas{display:none!important}
+.c-zoom{display:block;width:100%;padding:0;border:0;background:none;color:var(--azul);font-weight:600;margin-bottom:8px}
+.c-foto{display:block;max-height:300px;overflow:hidden;border-radius:12px;background:#f3f5fc}
+#dv-foto .c-foto img{margin:0;border-radius:0}
+.c-dizer{display:flex;align-items:center;justify-content:center;min-height:44px}
+.c-zoom[aria-pressed=true] .c-foto{max-height:62vh;overflow:auto}
+#dv-foto .c-zoom[aria-pressed=true] img{width:190%;max-width:none;max-height:none}
+.rodape.so-contas .btn{padding-left:10px;padding-right:10px}
