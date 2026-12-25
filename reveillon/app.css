@@ -35,7 +35,7 @@ h1{margin:0;font-size:clamp(29px,8vw,50px);line-height:1;font-weight:800;letter-
 
 /* controles */
 .controles{position:sticky;top:0;z-index:5;background:#fff;padding:10px 0 6px;box-shadow:0 1px 0 var(--linha)}
-.abas{display:grid;grid-template-columns:repeat(3,1fr);background:var(--azul-claro);border-radius:14px;padding:3px}
+.abas{display:grid;grid-template-columns:repeat(4,auto);background:var(--azul-claro);border-radius:14px;padding:3px}
 .abas button{border:0;background:none;min-height:44px;padding:0 4px;border-radius:11px;font-weight:600;font-size:16px;color:#2a3a80}
 .abas button[aria-pressed=true]{background:var(--azul);color:#fff}
 .filtros{display:flex;gap:6px;margin-top:2px}
@@ -44,12 +44,13 @@ h1{margin:0;font-size:clamp(29px,8vw,50px);line-height:1;font-weight:800;letter-
 .filtros button[aria-pressed=true]{color:#fff;font-weight:600}
 .filtros button[aria-pressed=true]::before{background:var(--texto);border-color:var(--texto)}
 @media (max-width:375px){.filtros button{padding:0 9px;font-size:14px}.abas button{font-size:14px;padding:0}}
+@media (max-width:430px){.abas button{font-size:14px;padding:0 2px}}
 
 .aviso{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:#fff2cc;color:#573d00;font-size:15px}
 
 /* lista */
 .grupo{padding-top:16px;scroll-margin-top:var(--topo-fixo)}
-@media (min-width:860px){#lista{columns:2;column-gap:48px}.grupo{break-inside:avoid}}
+@media (min-width:860px){#lista{columns:2;column-gap:48px}.grupo{break-inside:avoid}#lista:has(.unica){columns:auto}.unica .itens{columns:2;column-gap:48px}.unica .item{break-inside:avoid}}
 .g-topo{display:flex;align-items:center;gap:10px;min-height:44px}
 .g-topo>svg{width:34px;height:34px;flex:none;overflow:visible}
 .g-topo .foto{width:38px;height:38px}
@@ -226,3 +227,5 @@ body:has(#c-aberta[hidden]) .rodape.so-contas{display:none!important}
 .n-erro{margin:0;padding:4px 16px;text-align:center}
 .n-erro:empty{display:none}
 @media (max-width:350px){.filtros{gap:4px}.filtros button{padding:0 7px;font-size:13px}}
+
+@media (max-width:350px){.abas button{font-size:13px;padding:0;letter-spacing:-.01em}}
