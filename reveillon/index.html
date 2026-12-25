@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" crossorigin media="print" onload="this.media='all'">
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 <header class="ceu">
@@ -181,7 +181,10 @@
       <label class="campo">Total (R$)<input name="total" inputmode="decimal" placeholder="480,00" autocomplete="off"></label>
     </div>
     <datalist id="dd-ideias"><option>Mercado</option><option>Açougue</option><option>Bebidas</option><option>Hortifrúti</option><option>Aluguel da casa</option><option>Combustível</option></datalist>
-    <label class="campo">Quem pagou<select name="pagou"></select></label>
+    <label class="campo"><span id="dd-pagou-t">Quem pagou</span><select name="pagou"></select></label>
+    <div id="dd-pagaram"></div>
+    <p class="previa" id="dd-quanto" role="status"></p>
+    <button type="button" class="link separar" id="dd-mais">Mais alguém pagou</button>
     <fieldset class="campo"><legend id="dd-divide">Divide entre</legend><div class="gente" id="dd-gente"></div><button type="button" class="link" id="dd-todos">Marcar ou desmarcar todos</button></fieldset>
     <div id="dd-partes"></div>
     <button type="button" class="link separar" id="dd-separar">Separar uma parte só de alguns</button>
@@ -223,9 +226,9 @@
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=6"></script>
-<script src="banco.js?v=6"></script>
-<script src="app.js?v=6"></script>
-<script src="contas.js?v=6"></script>
+<script src="dados.js?v=7"></script>
+<script src="banco.js?v=7"></script>
+<script src="app.js?v=7"></script>
+<script src="contas.js?v=7"></script>
 </body>
 </html>

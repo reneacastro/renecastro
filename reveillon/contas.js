@@ -22,13 +22,15 @@ window.Contas = (function () {
     d.partes.forEach(function (p, k) { var x = dividir(p.valor, p.quem, semente(id) + k); Object.keys(x).forEach(function (q) { r[q] = (r[q] || 0) + x[q]; }); });
     return r;
   }
+  // quem pagou e quanto; com um pagador só, a despesa guarda apenas o nome
+  function pagos(d) { return d.pagadores || [{ p: d.pagou, valor: d.total }]; }
   function saldos(despesas, acertos) {
     var s = {};
     ORDEM.forEach(function (p) { s[p] = { pagou: 0, parte: 0, enviou: 0, recebeu: 0, saldo: 0 }; });
     Object.keys(despesas).forEach(function (id) {
       var d = despesas[id];
       if (d.cancelada) return;
-      s[d.pagou].pagou += d.total;
+      pagos(d).forEach(function (x) { s[x.p].pagou += x.valor; });
       var c = cotas(id, d);
       Object.keys(c).forEach(function (p) { s[p].parte += c[p]; });
     });
@@ -97,17 +99,19 @@ window.Contas = (function () {
       if (tipo === 'pix') return gente(id) && ['celular', 'cpf', 'email', 'aleatoria'].indexOf(o.tipo) >= 0 && normalizarPix(o.tipo, String(o.chave)) ? { tipo: o.tipo, chave: normalizarPix(o.tipo, String(o.chave)), em: Number.isFinite(o.em) ? o.em : 0, trocada: r.v > 1 } : null;
       if (!Number.isFinite(o.em)) return null;
       if (tipo === 'acertos') return gente(r.de) && gente(r.para) && r.de !== r.para && cent(o.valor, 1) && ['pago', 'confirmado', 'cancelado'].indexOf(o.status) >= 0 ? { de: r.de, para: r.para, valor: o.valor, status: o.status, em: o.em } : null;
-      if (!gente(r.por) || !gente(o.pagou) || typeof o.nome !== 'string' || !cent(o.total, 1) || !Array.isArray(o.partes) || !o.partes.length) return null;
+      var pg = Array.isArray(o.pagadores) ? o.pagadores.map(function (x) { return { p: x.p, valor: x.valor }; }) : [{ p: o.pagou, valor: o.total }];
+      if (!pg.length || !pg.every(function (x, k) { return gente(x.p) && cent(x.valor, 1) && pg.findIndex(function (y) { return y.p === x.p; }) === k; }) || soma(pg.map(function (x) { return x.valor; })) !== o.total) return null;
+      if (!gente(r.por) || typeof o.nome !== 'string' || !cent(o.total, 1) || !Array.isArray(o.partes) || !o.partes.length) return null;
       if (!o.partes.every(function (p) { return cent(p.valor, 0) && Array.isArray(p.quem) && p.quem.every(gente) && (!p.valor || p.quem.length); })) return null;
       if (soma(o.partes.map(function (p) { return p.valor; })) !== o.total) return null;
-      return { nome: o.nome.slice(0, 60), total: o.total, pagou: o.pagou, por: r.por, em: o.em, cancelada: o.cancelada === true,
+      return { nome: o.nome.slice(0, 60), total: o.total, pagadores: pg, por: r.por, em: o.em, cancelada: o.cancelada === true,
         partes: o.partes.map(function (p) { return { nome: String(p.nome || '').slice(0, 40), valor: p.valor, quem: p.quem }; }),
         itens: Array.isArray(o.itens) ? o.itens.map(String) : [], foto: /^[\w-]{1,40}$/.test(o.foto) ? o.foto : '',
         mini: /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.mini) ? o.mini : '',
         hist: Array.isArray(o.hist) ? o.hist.filter(function (h) { return h && Number.isFinite(h.em); }).map(function (h) { return { em: h.em, t: String(h.t).slice(0, 120) }; }) : [] };
     } catch (e) { return null; }
   }
-  return { dividir: dividir, cotas: cotas, saldos: saldos, acerto: acerto, lerValor: lerValor, pix: pix, normalizarPix: normalizarPix, valida: valida, soma: soma, ORDEM: ORDEM };
+  return { pagos: pagos, dividir: dividir, cotas: cotas, saldos: saldos, acerto: acerto, lerValor: lerValor, pix: pix, normalizarPix: normalizarPix, valida: valida, soma: soma, ORDEM: ORDEM };
 })();
 
 (function () {
@@ -125,6 +129,11 @@ window.Contas = (function () {
   function dia(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
   function nome(p) { return p === A.eu() ? 'você' : GENTE[p]; }
   function Nome(p) { return p === A.eu() ? 'Você' : GENTE[p]; }
+  function quemPagou(d) {
+    var l = C.pagos(d).map(function (x) { return x.p; }).sort(function (a, b) { return (b === A.eu()) - (a === A.eu()); });
+    return A.junta(l.map(function (p, k) { return k ? nome(p) : Nome(p); })) + (l.length > 1 ? ' pagaram' : ' pagou');
+  }
+  function mesmos(a, b) { var f = function (l) { return l.map(function (x) { return x.p + x.valor; }).sort().join(); }; return f(a) === f(b); }
   function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
   /* ---------- entrada ---------- */
@@ -331,7 +340,7 @@ window.Contas = (function () {
 
     h += '<section class="c-sec"><h2>Compras</h2>' + (ids.length ? '<ul class="itens">' + ids.map(function (id) {
       var d = dados.despesas[id], c = C.cotas(id, d), q = Object.keys(c).filter(function (p) { return c[p]; }).length;
-      return '<li><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + foto(d.pagou) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(Nome(d.pagou)) + ' pagou, ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.foto ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
+      return '<li><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + (C.pagos(d).length > 1 ? '<span class="fotos">' + C.pagos(d).slice(0, 3).map(function (x) { return foto(x.p); }).join('') + '</span>' : foto(C.pagos(d)[0].p)) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(quemPagou(d)) + ', ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.foto ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
         (eu && !d.cancelada ? '<span class="meta">sua parte ' + real(c[eu] || 0) + '</span>' : '') + '</span></button></li>';
     }).join('') + '</ul>' : '<p class="vazio">Nenhuma compra lançada. Comprou algo para o grupo? Toque em “Lançar compra”.</p>') + '</section>';
 
@@ -361,20 +370,27 @@ window.Contas = (function () {
   function abrirForm(id) {
     A.comigo(function () {
       var d = id ? dados.despesas[id] : null, f = $('#form-desp').elements;
-      form = { id: id || novoId(), nova: !id, base: id ? versao('despesas', id) : 0, antes: d, foto: d ? d.foto || '' : '', arquivo: null, partes: [], todos: d ? d.partes[0].quem.slice() : C.ORDEM.slice() };
+      form = { id: id || novoId(), nova: !id, base: id ? versao('despesas', id) : 0, antes: d, foto: d ? d.foto || '' : '', arquivo: null, partes: [], outros: d ? C.pagos(d).slice(1).map(function (x) { return { p: x.p, valor: (x.valor / 100).toFixed(2).replace('.', ',') }; }) : [], todos: d ? d.partes[0].quem.slice() : C.ORDEM.slice() };
       avisoDuplo = '';
       $('#dd-t').textContent = id ? 'Editar compra' : 'Lançar compra';
       f.nome.value = d ? d.nome : ''; f.total.value = d ? (d.total / 100).toFixed(2).replace('.', ',') : '';
-      f.pagou.innerHTML = A.opcoes(COMPRAS.pessoas, d ? d.pagou : A.eu());
+      f.pagou.innerHTML = A.opcoes(COMPRAS.pessoas, d ? C.pagos(d)[0].p : A.eu());
       if (d) form.partes = d.partes.slice(1).map(function (p) { return { nome: p.nome || '', valor: (p.valor / 100).toFixed(2).replace('.', ','), quem: p.quem.slice() }; });
       $('#dd-foto').value = ''; miniatura(form.foto ? 'Nota anexada. Toque para trocar' : '');
       A.fichas($('#dd-gente'), form.todos);
-      desenharPartes(); desenharItens(d ? d.itens || [] : []); $('#dd-itens').open = false;
+      desenharOutros(); desenharPartes(); desenharItens(d ? d.itens || [] : []); $('#dd-itens').open = false;
       $('#dd-erro').textContent = ''; conferir();
       $('#dlg-desp').showModal(); $('#dlg-desp').scrollTop = 0;
     });
   }
   function miniatura(t, src) { $('#dd-foto-t').textContent = t || 'Foto da nota fiscal'; $('#dd-mini').hidden = !src; if (src) $('#dd-mini').src = src; }
+  function desenharOutros() {
+    $('#dd-pagaram').innerHTML = form.outros.map(function (o, k) {
+      return '<fieldset class="parte" data-outro="' + k + '"><legend>Também pagou</legend><div class="dupla"><label class="campo">Quem<select data-o="p"><option value="">Escolha</option>' + A.opcoes(COMPRAS.pessoas, o.p) + '</select></label><label class="campo">Quanto (R$)<input data-o="valor" inputmode="decimal" placeholder="180,00" autocomplete="off" value="' + esc(o.valor) + '"></label></div><button type="button" class="link" data-tirao="' + k + '">Tirar esta pessoa</button></fieldset>';
+    }).join('');
+    form.outros.forEach(function (o, k) { $('#dd-pagaram').children[k].querySelector('select').value = o.p; });
+    $('#dd-mais').hidden = form.outros.length >= C.ORDEM.length - 1;
+  }
   function desenharPartes() {
     $('#dd-partes').innerHTML = form.partes.map(function (p, k) {
       return '<fieldset class="parte" data-parte="' + k + '"><legend>Parte separada</legend><div class="dupla"><label class="campo">O que é<input data-p="nome" maxlength="40" placeholder="Vinho" autocomplete="off" value="' + esc(p.nome) + '"></label><label class="campo">Valor (R$)<input data-p="valor" inputmode="decimal" placeholder="80,00" autocomplete="off" value="' + esc(p.valor) + '"></label></div><p class="c-rot">Só para</p><div class="gente"></div><button type="button" class="link" data-tira="' + k + '">Tirar esta parte</button></fieldset>';
@@ -398,12 +414,27 @@ window.Contas = (function () {
       else if (!p.quem.length) r.erro = r.erro || 'Escolha para quem é a parte separada.';
       extras.push({ nome: p.nome.trim(), valor: v || 0, quem: p.quem });
     });
+    var pg = [{ p: f.pagou.value, valor: 0 }], erroPg = '';
+    form.outros.forEach(function (o, k) {
+      var el = $('#dd-pagaram').children[k];
+      o.p = el.querySelector('[data-o=p]').value; o.valor = el.querySelector('[data-o=valor]').value;
+      var v = C.lerValor(o.valor);
+      if (!o.p) erroPg = erroPg || 'Escolha quem mais pagou.';
+      else if (pg.some(function (x) { return x.p === o.p; })) erroPg = erroPg || GENTE[o.p] + ' está duas vezes em quem pagou.';
+      else if (!v) erroPg = erroPg || 'Digite quanto ' + GENTE[o.p] + ' pagou, por exemplo 180,00.';
+      pg.push({ p: o.p, valor: v || 0 });
+    });
+    pg[0].valor = (total || 0) - C.soma(pg.map(function (x) { return x.valor; }));
+    if (!erroPg && total && pg[0].valor <= 0) erroPg = 'Os valores de quem também pagou chegam ao total. Não sobra nada para ' + GENTE[pg[0].p] + '.';
+    r.erro = erroPg || r.erro;
+    $('#dd-pagou-t').textContent = form.outros.length ? 'Quem pagou o resto' : 'Quem pagou';
+    $('#dd-quanto').textContent = form.outros.length && total && !erroPg ? pg.map(function (x) { return GENTE[x.p] + ' pagou ' + real(x.valor); }).join('. ') + '.' : '';
     var quem = marcados($('#dd-gente')), resto = (total || 0) - C.soma(extras.map(function (p) { return p.valor; }));
     if (!total) r.erro = 'Digite o total da compra, por exemplo 480,00.';
     else if (resto < 0) r.erro = 'As partes separadas somam mais que o total.';
     else if (resto > 0 && !quem.length) r.erro = r.erro || 'Escolha entre quem dividir.';
     $('#dd-divide').textContent = form.partes.length ? 'O resto divide entre' : 'Divide entre';
-    r.d = { total: total, partes: [{ valor: Math.max(0, resto), quem: quem }].concat(extras) };
+    r.d = { total: total, pagadores: pg, partes: [{ valor: Math.max(0, resto), quem: quem }].concat(extras) };
     var txt = '';
     if (!r.erro) {
       var c = C.cotas(form.id, r.d), g = {};
@@ -418,6 +449,8 @@ window.Contas = (function () {
   $('#form-desp').addEventListener('input', conferir);
   $('#form-desp').addEventListener('change', conferir);
   $('#dd-separar').addEventListener('click', function () { form.partes.push({ nome: '', valor: '', quem: [] }); desenharPartes(); conferir(); $('#dd-partes').lastChild.querySelector('input').focus(); });
+  $('#dd-mais').addEventListener('click', function () { conferir(); form.outros.push({ p: '', valor: '' }); desenharOutros(); conferir(); $('#dd-pagaram').lastChild.querySelector('select').focus(); });
+  $('#dd-pagaram').addEventListener('click', function (ev) { var b = ev.target.closest('[data-tirao]'); if (!b) return; conferir(); form.outros.splice(+b.dataset.tirao, 1); desenharOutros(); conferir(); $('#dd-mais').focus(); });
   $('#dd-partes').addEventListener('click', function (ev) { var b = ev.target.closest('[data-tira]'); if (!b) return; conferir(); form.partes.splice(+b.dataset.tira, 1); desenharPartes(); conferir(); });
   $('#dd-todos').addEventListener('click', function () { var tudo = marcados($('#dd-gente')).length < C.ORDEM.length; A.fichas($('#dd-gente'), tudo ? C.ORDEM : []); conferir(); });
   $('#dd-foto').addEventListener('change', async function () {
@@ -434,8 +467,8 @@ window.Contas = (function () {
     if (!nm) { erro.textContent = 'Diga o que foi a compra.'; f.nome.focus(); return; }
     if (r.erro) { erro.textContent = r.erro; return; }
     if (form.preparando) { erro.textContent = 'A foto ainda está sendo preparada. Espere um instante e salve.'; return; }
-    var igual = form.nova && Object.keys(dados.despesas).some(function (id) { var d = dados.despesas[id]; return !d.cancelada && d.total === r.d.total && d.pagou === f.pagou.value; }), marca = r.d.total + f.pagou.value;
-    if (igual && avisoDuplo !== marca) { avisoDuplo = marca; erro.textContent = 'Já existe uma compra de ' + real(r.d.total) + ' paga por ' + GENTE[f.pagou.value] + '. Se for outra, toque em Salvar de novo.'; return; }
+    var igual = form.nova && Object.keys(dados.despesas).some(function (id) { var d = dados.despesas[id]; return !d.cancelada && d.total === r.d.total && mesmos(C.pagos(d), r.d.pagadores); }), quemS = r.d.pagadores.map(function (x) { return x.p; }), marca = r.d.total + quemS.join();
+    if (igual && avisoDuplo !== marca) { avisoDuplo = marca; erro.textContent = 'Já existe uma compra de ' + real(r.d.total) + ' paga por ' + A.junta(quemS.map(function (p) { return GENTE[p]; })) + '. Se for outra, toque em Salvar de novo.'; return; }
     bot.disabled = true;
     try {
       var agora = Date.now(), a = form.antes, itens = marcados($('#dd-lista')), idFoto = form.foto, junto = {}, eu = A.eu();
@@ -444,10 +477,11 @@ window.Contas = (function () {
         junto['fotos/' + idFoto] = { b: await lerB64(form.arquivo.b), por: eu };
         if (form.foto) junto['fotos/' + form.foto] = null;
       }
-      var d = { nome: nm, total: r.d.total, pagou: f.pagou.value, partes: r.d.partes, itens: itens, foto: idFoto, mini: form.arquivo ? form.arquivo.mini : a ? a.mini : '', em: a ? a.em : agora,
-        hist: a ? a.hist.concat({ em: agora, t: 'mudou' + (a.total !== r.d.total ? ' o total de ' + real(a.total) + ' para ' + real(r.d.total) : ' a compra') }).slice(-30) : [] };
+      var d = { nome: nm, total: r.d.total, partes: r.d.partes, itens: itens, foto: idFoto, mini: form.arquivo ? form.arquivo.mini : a ? a.mini : '', em: a ? a.em : agora,
+        hist: a ? a.hist.concat({ em: agora, t: 'mudou' + (a.total !== r.d.total ? ' o total de ' + real(a.total) + ' para ' + real(r.d.total) : mesmos(C.pagos(a), r.d.pagadores) ? ' a compra' : ' quem pagou') }).slice(-30) : [] };
+      if (r.d.pagadores.length > 1) d.pagadores = r.d.pagadores; else d.pagou = f.pagou.value;
       if (!salvar('despesas', form.id, d, form.base, { por: eu }, junto)) { erro.textContent = 'Esta compra mudou agora há pouco. Feche e abra de novo para ver.'; return; }
-      A.comprar(itens, f.pagou.value);
+      A.comprar(itens, quemS.join());
       $('#dlg-desp').close();
       A.recado(form.nova ? 'Lançado: ' + nm + ', ' + real(d.total) : 'Compra atualizada');
     } finally { bot.disabled = false; }
@@ -459,8 +493,9 @@ window.Contas = (function () {
     var d = dados.despesas[id], c = C.cotas(id, d), it = A.dados().itens;
     vendo = { id: id, base: versao('despesas', id) };
     $('#dv-t').textContent = d.nome;
-    var h = '<p class="c-grande">' + real(d.total) + '</p><p class="ajuda">' + esc(Nome(d.pagou)) + ' pagou em ' + dia(d.em) + (d.por !== d.pagou ? ', lançada por ' + esc(nome(d.por)) : '') + '.' + (d.cancelada ? ' Cancelada, não entra na conta.' : '') + '</p>';
+    var h = '<p class="c-grande">' + real(d.total) + '</p><p class="ajuda">' + esc(quemPagou(d)) + ' em ' + dia(d.em) + (!C.pagos(d).some(function (x) { return x.p === d.por; }) ? ', lançada por ' + esc(nome(d.por)) : '') + '.' + (d.cancelada ? ' Cancelada, não entra na conta.' : '') + '</p>';
     if (d.foto) h += '<div id="dv-foto"><p class="ajuda">Abrindo a nota…</p></div>';
+    if (C.pagos(d).length > 1) h += '<h3 class="c-sub">Quem pagou</h3><ul class="c-cotas">' + C.pagos(d).map(function (x) { return '<li>' + foto(x.p) + '<span>' + esc(Nome(x.p)) + '</span><b>' + real(x.valor) + '</b></li>'; }).join('') + '</ul><h3 class="c-sub">Parte de cada um</h3>';
     d.partes.slice(1).forEach(function (p) { h += '<p class="ajuda">Parte separada' + (p.nome ? ', ' + esc(p.nome) : '') + ': ' + real(p.valor) + ' para ' + esc(A.junta(p.quem.map(nome))) + '.</p>'; });
     h += '<ul class="c-cotas">' + C.ORDEM.filter(function (p) { return c[p]; }).map(function (p) { return '<li>' + foto(p) + '<span>' + esc(Nome(p)) + '</span><b>' + real(c[p]) + '</b></li>'; }).join('') + '</ul>';
     var ns = (d.itens || []).filter(function (x) { return it[x]; }).map(function (x) { return it[x].nome; });
@@ -564,7 +599,7 @@ window.Contas = (function () {
   $('#lancar').addEventListener('click', function () { abrirForm(null); });
   $('#c-copiar').addEventListener('click', function () {
     var s = C.saldos(dados.despesas, dados.acertos), ids = Object.keys(dados.despesas).filter(function (id) { return !dados.despesas[id].cancelada; }).sort(function (a, b) { return dados.despesas[a].em - dados.despesas[b].em; });
-    var t = '*Contas do Réveillon*\nTotal: ' + real(C.soma(ids.map(function (id) { return dados.despesas[id].total; }))) + '\n\n*Compras*\n' + ids.map(function (id) { var d = dados.despesas[id]; return '▫️ ' + d.nome + ': ' + real(d.total) + ' (' + GENTE[d.pagou] + ')'; }).join('\n') +
+    var t = '*Contas do Réveillon*\nTotal: ' + real(C.soma(ids.map(function (id) { return dados.despesas[id].total; }))) + '\n\n*Compras*\n' + ids.map(function (id) { var d = dados.despesas[id]; return '▫️ ' + d.nome + ': ' + real(d.total) + ' (' + A.junta(C.pagos(d).map(function (x) { return GENTE[x.p] + (C.pagos(d).length > 1 ? ' ' + real(x.valor) : ''); })) + ')'; }).join('\n') +
       '\n\n*Acerto*\n' + (C.acerto(s).map(function (p) { return '▫️ ' + GENTE[p.de] + ' paga ' + real(p.valor) + ' para ' + GENTE[p.para]; }).join('\n') || 'Ninguém deve nada');
     A.copiar(t, 'Resumo copiado, é só colar no WhatsApp');
   });

@@ -202,3 +202,5 @@ body:has(#c-aberta[hidden]) .rodape.so-contas{display:none!important}
 #form-login .erro{margin:0 0 14px}
 .c-dica:has(+.link){padding-bottom:12px}
 #recado{pointer-events:none}#recado button{pointer-events:auto}
+.c-sub{margin:14px 0 4px;font-size:17px}
+#dd-mais{margin:-6px 0 12px}
