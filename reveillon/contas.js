@@ -106,8 +106,9 @@ window.Contas = (function () {
       if (soma(o.partes.map(function (p) { return p.valor; })) !== o.total) return null;
       return { nome: o.nome.slice(0, 60), total: o.total, pagadores: pg, por: r.por, em: o.em, cancelada: o.cancelada === true,
         partes: o.partes.map(function (p) { return { nome: String(p.nome || '').slice(0, 40), valor: p.valor, quem: p.quem }; }),
-        itens: Array.isArray(o.itens) ? o.itens.map(String) : [], foto: /^[\w-]{1,40}$/.test(o.foto) ? o.foto : '',
-        mini: /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.mini) ? o.mini : '',
+        itens: Array.isArray(o.itens) ? o.itens.map(String) : [], fotos: (Array.isArray(o.fotos) ? o.fotos : o.foto ? [{ id: o.foto, mini: o.mini }] : []).filter(function (x) { return x && /^[\w-]{1,40}$/.test(x.id); }).slice(0, 4).map(function (x) {
+          return { id: x.id, mini: /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.mini) ? x.mini : '' };
+        }),
         hist: Array.isArray(o.hist) ? o.hist.filter(function (h) { return h && Number.isFinite(h.em); }).map(function (h) { return { em: h.em, t: String(h.t).slice(0, 120) }; }) : [] };
     } catch (e) { return null; }
   }
@@ -165,6 +166,36 @@ window.Contas = (function () {
     servidor = null; sala = ''; fotos = {}; gravarLocal('sala', ''); guardarServidor(); mostrar(true);
   }
 
+  /* ---------- fotos que esperam para subir ---------- */
+  function caixa(modo, fazer) {
+    return new Promise(function (ok, erro) {
+      var a = indexedDB.open('reveillon-contas', 1);
+      a.onupgradeneeded = function () { a.result.createObjectStore('fotos'); };
+      a.onerror = function () { erro(a.error); };
+      a.onsuccess = function () {
+        var bd = a.result, t = bd.transaction('fotos', modo), q = fazer(t.objectStore('fotos'));
+        t.oncomplete = function () { bd.close(); ok(q.result); };
+        t.onerror = t.onabort = function () { bd.close(); erro(t.error); };
+      };
+    });
+  }
+  async function esperar(id, b, por) {
+    try { await caixa('readwrite', function (o) { return o.put(b, id); }); return { espera: 1, por: por }; }
+    catch (e) { return { b: b, por: por }; }   // sem IndexedDB, vai junto na fila
+  }
+  function largar(m) {
+    Object.keys(m).forEach(function (k) { if (m[k] && m[k].espera) caixa('readwrite', function (o) { return o.delete(k.slice(6)); }).catch(function () {}); });
+  }
+  async function montar(m) {
+    var n = {};
+    for (var k of Object.keys(m)) {
+      if (!m[k] || !m[k].espera) { n[k] = m[k]; continue; }
+      var id = k.slice(6), b = await caixa('readonly', function (o) { return o.get(id); });
+      if (b) n[k] = { b: b, por: m[k].por }; else A.recado('Uma foto se perdeu neste aparelho. Abra a compra e anexe de novo');
+    }
+    return n;
+  }
+
   /* ---------- sincronização ---------- */
   function url(p) { return BASE + 'contas/' + sala + '/' + p + '.json'; }
   function atualizar() {
@@ -215,7 +246,7 @@ window.Contas = (function () {
     if (enviando || !fila.length || estado !== 'ligado') return;
     enviando = true;
     var m = fila[0], foi = function (ok) {
-      fila.shift(); gravarLocal('fila', fila);
+      fila.shift(); gravarLocal('fila', fila); largar(m);
       servidor = servidor || {};
       if (ok) Object.keys(m).forEach(function (k) {
         var p = k.split('/');
@@ -227,7 +258,7 @@ window.Contas = (function () {
       if (!ok) A.recado('Uma mudança nas contas não entrou: o registro mudou antes. Confira e refaça.');
       enviando = false; atualizar(); enviar();
     };
-    fetch(url('').replace('/.json', '.json') + '?print=silent', { method: 'PATCH', body: JSON.stringify(m) }).then(function (r) {
+    montar(m).then(function (n) { return fetch(url('').replace('/.json', '.json') + '?print=silent', { method: 'PATCH', body: JSON.stringify(n) }); }).then(function (r) {
       if (r.ok) return foi(true);
       if (r.status !== 400 && r.status !== 401 && r.status !== 403) throw 0;
       // recusado: pode ser o reenvio de algo que já tinha chegado
@@ -260,10 +291,13 @@ window.Contas = (function () {
     var u = URL.createObjectURL(arq), img = new Image();
     try {
       await new Promise(function (ok, erro) { img.onload = ok; img.onerror = erro; img.src = u; });
-      for (var lado = 1500, q = .65, k = 0; k < 6; k++, lado *= .82, q -= .05) {
+      for (var lado = 2000, q = .7, k = 0; k < 12; k++, lado *= .9, q = Math.max(.5, q - .04)) {
         var c = desenho(img, lado);
         var b = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', q); });
-        if (b && b.size < 260000) return { b: b, mini: desenho(img, 260).toDataURL('image/jpeg', .5) };
+        if (b && b.size < 360000) {
+          for (var m = 240, mini = ''; m > 60; m -= 30) { mini = desenho(img, m).toDataURL('image/jpeg', .5); if (mini.length < 4500) break; }
+          return { b: b, mini: mini };
+        }
       }
     } finally { URL.revokeObjectURL(u); }
     throw new Error('grande');
@@ -271,7 +305,9 @@ window.Contas = (function () {
   async function abrirFoto(id) {
     if (fotos[id]) return fotos[id];
     var k = 'fotos/' + id, f = fila.find(function (m) { return m[k]; }), o = f && f[k];
-    if (!o) { var r = await fetch(url(k)); if (!r.ok) throw 0; o = await r.json(); }
+    if (o && o.espera) o = { b: await caixa('readonly', function (x) { return x.get(id); }) };
+    if (!o || !o.b) { var r = await fetch(url(k)); if (!r.ok) throw 0; o = await r.json(); }
+    if (!o) throw 0;
     var t = atob(o.b), u = new Uint8Array(t.length);
     for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
     return fotos[id] = URL.createObjectURL(new Blob([u], { type: 'image/jpeg' }));
@@ -323,7 +359,7 @@ window.Contas = (function () {
     }).join('') + '</ul></section>';
 
     var credor = meu && meu.saldo > 0;
-    var notas = ids.filter(function (id) { return dados.despesas[id].foto && !dados.despesas[id].cancelada; });
+    var notas = ids.filter(function (id) { return dados.despesas[id].fotos.length && !dados.despesas[id].cancelada; });
     if (credor && !dados.pix[eu]) h += '<p class="c-dica">Cadastre sua chave Pix para o pessoal pagar você sem perguntar. <button type="button" class="link" data-pix>Cadastrar chave</button></p>';
 
     if (plano.length) {
@@ -340,13 +376,13 @@ window.Contas = (function () {
 
     h += '<section class="c-sec"><h2>Compras</h2>' + (ids.length ? '<ul class="itens">' + ids.map(function (id) {
       var d = dados.despesas[id], c = C.cotas(id, d), q = Object.keys(c).filter(function (p) { return c[p]; }).length;
-      return '<li><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + (C.pagos(d).length > 1 ? '<span class="fotos">' + C.pagos(d).slice(0, 3).map(function (x) { return foto(x.p); }).join('') + '</span>' : foto(C.pagos(d)[0].p)) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(quemPagou(d)) + ', ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.foto ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
+      return '<li><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + (C.pagos(d).length > 1 ? '<span class="fotos">' + C.pagos(d).slice(0, 3).map(function (x) { return foto(x.p); }).join('') + '</span>' : foto(C.pagos(d)[0].p)) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(quemPagou(d)) + ', ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.fotos.length > 1 ? '. Com ' + d.fotos.length + ' fotos' : d.fotos.length ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
         (eu && !d.cancelada ? '<span class="meta">sua parte ' + real(c[eu] || 0) + '</span>' : '') + '</span></button></li>';
     }).join('') + '</ul>' : '<p class="vazio">Nenhuma compra lançada. Comprou algo para o grupo? Toque em “Lançar compra”.</p>') + '</section>';
 
     if (notas.length) h += '<section class="c-sec"><h2>Notas</h2><ul class="c-notas">' + notas.map(function (id) {
       var d = dados.despesas[id];
-      return '<li><button type="button" data-ver-desp="' + esc(id) + '"><span class="c-nota">' + (d.mini ? '<img alt="" src="' + d.mini + '">' : '') + '</span><b>' + esc(d.nome) + '</b><span class="meta">' + real(d.total) + '</span></button></li>';
+      return '<li><button type="button" data-ver-desp="' + esc(id) + '"><span class="c-nota">' + (d.fotos[0].mini ? '<img alt="" src="' + d.fotos[0].mini + '">' : '') + (d.fotos.length > 1 ? '<span class="c-qtd">' + d.fotos.length + ' fotos</span>' : '') + '</span><b>' + esc(d.nome) + '</b><span class="meta">' + real(d.total) + '</span></button></li>';
     }).join('') + '</ul></section>';
 
     var max = Math.max.apply(null, C.ORDEM.map(function (p) { return Math.abs(s[p].saldo); })) || 1;
@@ -370,20 +406,25 @@ window.Contas = (function () {
   function abrirForm(id) {
     A.comigo(function () {
       var d = id ? dados.despesas[id] : null, f = $('#form-desp').elements;
-      form = { id: id || novoId(), nova: !id, base: id ? versao('despesas', id) : 0, antes: d, foto: d ? d.foto || '' : '', arquivo: null, partes: [], outros: d ? C.pagos(d).slice(1).map(function (x) { return { p: x.p, valor: (x.valor / 100).toFixed(2).replace('.', ',') }; }) : [], todos: d ? d.partes[0].quem.slice() : C.ORDEM.slice() };
+      form = { id: id || novoId(), nova: !id, base: id ? versao('despesas', id) : 0, antes: d, fotos: d ? d.fotos.slice() : [], preparando: 0, partes: [], outros: d ? C.pagos(d).slice(1).map(function (x) { return { p: x.p, valor: (x.valor / 100).toFixed(2).replace('.', ',') }; }) : [], todos: d ? d.partes[0].quem.slice() : C.ORDEM.slice() };
       avisoDuplo = '';
       $('#dd-t').textContent = id ? 'Editar compra' : 'Lançar compra';
       f.nome.value = d ? d.nome : ''; f.total.value = d ? (d.total / 100).toFixed(2).replace('.', ',') : '';
       f.pagou.innerHTML = A.opcoes(COMPRAS.pessoas, d ? C.pagos(d)[0].p : A.eu());
       if (d) form.partes = d.partes.slice(1).map(function (p) { return { nome: p.nome || '', valor: (p.valor / 100).toFixed(2).replace('.', ','), quem: p.quem.slice() }; });
-      $('#dd-foto').value = ''; miniatura(form.foto ? 'Nota anexada. Toque para trocar' : '');
+      $('#dd-foto').value = ''; $('#dd-foto-e').textContent = ''; desenharFotos();
       A.fichas($('#dd-gente'), form.todos);
       desenharOutros(); desenharPartes(); desenharItens(d ? d.itens || [] : []); $('#dd-itens').open = false;
       $('#dd-erro').textContent = ''; conferir();
       $('#dlg-desp').showModal(); $('#dlg-desp').scrollTop = 0;
     });
   }
-  function miniatura(t, src) { $('#dd-foto-t').textContent = t || 'Foto da nota fiscal'; $('#dd-mini').hidden = !src; if (src) $('#dd-mini').src = src; }
+  function desenharFotos() {
+    var n = form.fotos.length;
+    $('#dd-fotos').innerHTML = form.fotos.map(function (x, k) { return '<li><img alt="Foto ' + (k + 1) + ' da nota" src="' + x.mini + '"><button type="button" class="link" data-tiraf="' + k + '" aria-label="Tirar foto ' + (k + 1) + '">Tirar</button></li>'; }).join('');
+    $('#dd-anexo').hidden = n >= 4 && !form.preparando; $('#dd-foto').disabled = !!form.preparando;
+    $('#dd-foto-t').textContent = form.preparando ? 'Preparando a foto…' : n ? 'Mais uma foto (' + n + ' de 4)' : 'Foto da nota fiscal';
+  }
   function desenharOutros() {
     $('#dd-pagaram').innerHTML = form.outros.map(function (o, k) {
       return '<fieldset class="parte" data-outro="' + k + '"><legend>Também pagou</legend><div class="dupla"><label class="campo">Quem<select data-o="p"><option value="">Escolha</option>' + A.opcoes(COMPRAS.pessoas, o.p) + '</select></label><label class="campo">Quanto (R$)<input data-o="valor" inputmode="decimal" placeholder="180,00" autocomplete="off" value="' + esc(o.valor) + '"></label></div><button type="button" class="link" data-tirao="' + k + '">Tirar esta pessoa</button></fieldset>';
@@ -454,12 +495,21 @@ window.Contas = (function () {
   $('#dd-partes').addEventListener('click', function (ev) { var b = ev.target.closest('[data-tira]'); if (!b) return; conferir(); form.partes.splice(+b.dataset.tira, 1); desenharPartes(); conferir(); });
   $('#dd-todos').addEventListener('click', function () { var tudo = marcados($('#dd-gente')).length < C.ORDEM.length; A.fichas($('#dd-gente'), tudo ? C.ORDEM : []); conferir(); });
   $('#dd-foto').addEventListener('change', async function () {
-    var a = this.files[0], meu = form;
-    if (!a) return;
-    form.preparando = true; miniatura('Preparando a foto…');
-    try { var b = await reduzir(a); if (form !== meu) return; form.arquivo = b; miniatura('Foto pronta. Toque para trocar', b.mini); }
-    catch (e) { if (form === meu) { form.arquivo = null; miniatura('Não consegui abrir essa foto. Tente outra'); } }
-    meu.preparando = false;
+    var arqs = Array.from(this.files), meu = form, cabem = 4 - form.fotos.length, falhou = 0;
+    this.value = '';   // deixa escolher a mesma foto de novo
+    if (!arqs.length) return;
+    $('#dd-foto-e').textContent = ''; meu.preparando = 1; desenharFotos();
+    for (var a of arqs.slice(0, cabem)) {
+      try { var x = await reduzir(a); meu.fotos.push({ id: novoId(), mini: x.mini, b: x.b }); } catch (e) { falhou++; }
+      if (form !== meu) return;
+      desenharFotos();
+    }
+    meu.preparando = 0; desenharFotos();
+    $('#dd-foto-e').textContent = (falhou ? 'Não consegui abrir ' + (falhou === 1 ? 'uma foto' : falhou + ' fotos') + '. Tente outra. ' : '') + (arqs.length > cabem ? 'Cabem até 4 fotos por compra. As que passaram ficaram de fora.' : '');
+  });
+  $('#dd-fotos').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-tiraf]'); if (!b || form.preparando) return;
+    form.fotos.splice(+b.dataset.tiraf, 1); $('#dd-foto-e').textContent = ''; desenharFotos(); $('#dd-foto').focus();
   });
   $('#form-desp').addEventListener('submit', async function (ev) {
     ev.preventDefault();
@@ -471,16 +521,15 @@ window.Contas = (function () {
     if (igual && avisoDuplo !== marca) { avisoDuplo = marca; erro.textContent = 'Já existe uma compra de ' + real(r.d.total) + ' paga por ' + A.junta(quemS.map(function (p) { return GENTE[p]; })) + '. Se for outra, toque em Salvar de novo.'; return; }
     bot.disabled = true;
     try {
-      var agora = Date.now(), a = form.antes, itens = marcados($('#dd-lista')), idFoto = form.foto, junto = {}, eu = A.eu();
-      if (form.arquivo) {
-        idFoto = novoId();
-        junto['fotos/' + idFoto] = { b: await lerB64(form.arquivo.b), por: eu };
-        if (form.foto) junto['fotos/' + form.foto] = null;
-      }
-      var d = { nome: nm, total: r.d.total, partes: r.d.partes, itens: itens, foto: idFoto, mini: form.arquivo ? form.arquivo.mini : a ? a.mini : '', em: a ? a.em : agora,
-        hist: a ? a.hist.concat({ em: agora, t: 'mudou' + (a.total !== r.d.total ? ' o total de ' + real(a.total) + ' para ' + real(r.d.total) : mesmos(C.pagos(a), r.d.pagadores) ? ' a compra' : ' quem pagou') }).slice(-30) : [] };
+      var agora = Date.now(), a = form.antes, itens = marcados($('#dd-lista')), junto = {}, eu = A.eu(), minhas = form.fotos;
+      for (var x of minhas) if (x.b) junto['fotos/' + x.id] = await esperar(x.id, await lerB64(x.b), eu);
+      var sairam = a ? a.fotos.filter(function (y) { return !minhas.some(function (z) { return z.id === y.id; }); }) : [];
+      sairam.forEach(function (y) { junto['fotos/' + y.id] = null; });
+      var mexeu = sairam.length || Object.keys(junto).length;
+      var d = { nome: nm, total: r.d.total, partes: r.d.partes, itens: itens, fotos: minhas.map(function (y) { return { id: y.id, mini: y.mini }; }), em: a ? a.em : agora,
+        hist: a ? a.hist.concat({ em: agora, t: 'mudou' + (a.total !== r.d.total ? ' o total de ' + real(a.total) + ' para ' + real(r.d.total) : mesmos(C.pagos(a), r.d.pagadores) ? mexeu ? ' as fotos da nota' : ' a compra' : ' quem pagou') }).slice(-30) : [] };
       if (r.d.pagadores.length > 1) d.pagadores = r.d.pagadores; else d.pagou = f.pagou.value;
-      if (!salvar('despesas', form.id, d, form.base, { por: eu }, junto)) { erro.textContent = 'Esta compra mudou agora há pouco. Feche e abra de novo para ver.'; return; }
+      if (!salvar('despesas', form.id, d, form.base, { por: eu }, junto)) { largar(junto); erro.textContent = 'Esta compra mudou agora há pouco. Feche e abra de novo para ver.'; return; }
       A.comprar(itens, quemS.join());
       $('#dlg-desp').close();
       A.recado(form.nova ? 'Lançado: ' + nm + ', ' + real(d.total) : 'Compra atualizada');
@@ -494,7 +543,9 @@ window.Contas = (function () {
     vendo = { id: id, base: versao('despesas', id) };
     $('#dv-t').textContent = d.nome;
     var h = '<p class="c-grande">' + real(d.total) + '</p><p class="ajuda">' + esc(quemPagou(d)) + ' em ' + dia(d.em) + (!C.pagos(d).some(function (x) { return x.p === d.por; }) ? ', lançada por ' + esc(nome(d.por)) : '') + '.' + (d.cancelada ? ' Cancelada, não entra na conta.' : '') + '</p>';
-    if (d.foto) h += '<div id="dv-foto"><p class="ajuda">Abrindo a nota…</p></div>';
+    if (d.fotos.length) h += '<ul class="c-abrir' + (d.fotos.length === 1 ? ' uma' : '') + '">' + d.fotos.map(function (x, k) {
+      return '<li><button type="button" data-nota="' + k + '" aria-label="Abrir ' + (d.fotos.length > 1 ? 'foto ' + (k + 1) + ' de ' + d.fotos.length + ' da nota' : 'a nota') + '"><img alt="" src="' + x.mini + '"></button></li>';
+    }).join('') + '</ul><p class="ajuda">Toque na foto para ampliar.</p>';
     if (C.pagos(d).length > 1) h += '<h3 class="c-sub">Quem pagou</h3><ul class="c-cotas">' + C.pagos(d).map(function (x) { return '<li>' + foto(x.p) + '<span>' + esc(Nome(x.p)) + '</span><b>' + real(x.valor) + '</b></li>'; }).join('') + '</ul><h3 class="c-sub">Parte de cada um</h3>';
     d.partes.slice(1).forEach(function (p) { h += '<p class="ajuda">Parte separada' + (p.nome ? ', ' + esc(p.nome) : '') + ': ' + real(p.valor) + ' para ' + esc(A.junta(p.quem.map(nome))) + '.</p>'; });
     h += '<ul class="c-cotas">' + C.ORDEM.filter(function (p) { return c[p]; }).map(function (p) { return '<li>' + foto(p) + '<span>' + esc(Nome(p)) + '</span><b>' + real(c[p]) + '</b></li>'; }).join('') + '</ul>';
@@ -506,14 +557,79 @@ window.Contas = (function () {
     if (!minha) $('#dv-corpo').insertAdjacentHTML('beforeend', '<p class="ajuda">Só ' + esc(GENTE[d.por]) + ', que lançou, pode alterar.</p>');
     $('#dv-cancelar').hidden = !minha; $('#dv-editar').hidden = !minha || d.cancelada; $('#dv-cancelar').textContent = d.cancelada ? 'Reativar' : 'Cancelar compra';
     $('#dlg-ver').showModal(); $('#dlg-ver').scrollTop = 0;
-    if (d.foto) abrirFoto(d.foto).then(function (u) { if (vendo.id === id && $('#dv-foto')) $('#dv-foto').innerHTML = '<button type="button" class="c-zoom" aria-pressed="false"><span class="c-foto"><img alt="Nota fiscal de ' + esc(d.nome) + '" src="' + u + '"></span><span class="c-dizer">Ampliar nota</span></button>'; })
-      .catch(function () { if (vendo.id === id && $('#dv-foto')) $('#dv-foto').innerHTML = '<p class="ajuda">A foto não abriu. Ela pode ainda estar subindo do celular de quem lançou.</p>'; });
+    if (d.fotos.length === 1) abrirFoto(d.fotos[0].id).then(function (u) { var im = $('#dv-corpo .c-abrir img'); if (vendo.id === id && im) im.src = u; }).catch(function () {});
   }
-  $('#dv-corpo').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.c-zoom'); if (!b) return;
-    var g = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', g); b.querySelector('.c-dizer').textContent = g ? 'Reduzir nota' : 'Ampliar nota';
+  $('#dv-corpo').addEventListener('click', function (ev) { var b = ev.target.closest('[data-nota]'); if (b) abrirNota(vendo.id, +b.dataset.nota); });
+
+  /* ---------- nota em tela cheia: dois dedos ampliam, um dedo arrasta ou passa para a próxima ---------- */
+  var nota = null, palco = $('#nt-palco'), im = $('#nt-img'), dedos = {}, gesto = null, toque = null;
+  function abrirNota(id, k) { nota = { fotos: dados.despesas[id].fotos, nome: dados.despesas[id].nome, k: k }; dedos = {}; $('#dlg-nota').showModal(); verNota(k); }
+  function verNota(k) {
+    var x = nota.fotos[k], n = nota.fotos.length, minha = nota;
+    nota.k = k; nota.z = 1; nota.x = nota.y = 0;
+    $('#nt-t').textContent = nota.nome + (n > 1 ? ', ' + (k + 1) + ' de ' + n : '');
+    $('#nt-antes').hidden = $('#nt-depois').hidden = n < 2; $('#nt-antes').disabled = !k; $('#nt-depois').disabled = k === n - 1;
+    im.alt = 'Nota de ' + nota.nome + (n > 1 ? ', foto ' + (k + 1) : ''); im.src = x.mini; $('#nt-erro').textContent = 'Abrindo a foto…'; porNota();
+    abrirFoto(x.id).then(function (u) { if (nota === minha && nota.k === k) { im.src = u; $('#nt-erro').textContent = ''; } })
+      .catch(function () { if (nota === minha && nota.k === k) $('#nt-erro').textContent = navigator.onLine === false ? 'Sem internet. A foto inteira abre quando a conexão voltar.' : 'A foto não abriu. Ela pode ainda estar subindo do celular de quem lançou.'; });
+  }
+  function porNota() {
+    var W = palco.clientWidth, H = palco.clientHeight, p = (im.naturalWidth || 3) / (im.naturalHeight || 4), w = Math.min(W, H * p), h = w / p;
+    im.style.width = w + 'px'; im.style.height = h + 'px';
+    nota.z = Math.min(8, Math.max(1, nota.z));
+    var mx = Math.max(0, (w * nota.z - W) / 2), my = Math.max(0, (h * nota.z - H) / 2);
+    nota.x = Math.min(mx, Math.max(-mx, nota.x)); nota.y = Math.min(my, Math.max(-my, nota.y));
+    im.style.transform = 'translate(-50%,-50%) translate(' + nota.x + 'px,' + nota.y + 'px) scale(' + nota.z + ')';
+    $('#nt-menos').disabled = nota.z <= 1; $('#nt-mais').disabled = nota.z >= 8;
+  }
+  // amplia mantendo parado o ponto (px, py), medido a partir do centro do palco
+  function ampliar(z, px, py) { z = Math.min(8, Math.max(1, z)); var f = z / nota.z; nota.x = px - (px - nota.x) * f; nota.y = py - (py - nota.y) * f; nota.z = z; porNota(); }
+  function passar(d) { var k = nota.k + d; if (k >= 0 && k < nota.fotos.length) verNota(k); }
+  function lugar(ev) { var r = palco.getBoundingClientRect(); return { x: ev.clientX - r.left - r.width / 2, y: ev.clientY - r.top - r.height / 2 }; }
+  function comecar() {
+    var l = Object.keys(dedos).map(function (i) { return dedos[i]; });
+    gesto = l.length ? { n: l.length, a: l[0], x: nota.x, y: nota.y, z: nota.z } : null;
+    if (l.length > 1) { gesto.dist = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) || 1; gesto.mx = (l[0].x + l[1].x) / 2; gesto.my = (l[0].y + l[1].y) / 2; }
+  }
+  palco.addEventListener('pointerdown', function (ev) {
+    if (Object.keys(dedos).length > 1) return;
+    try { palco.setPointerCapture(ev.pointerId); } catch (e) {}
+    var p = dedos[ev.pointerId] = lugar(ev);
+    if (Object.keys(dedos).length === 1) nota.um = { p: p, t: Date.now(), z: nota.z }; else nota.um = null;
+    comecar();
   });
+  palco.addEventListener('pointermove', function (ev) {
+    if (!dedos[ev.pointerId] || !gesto) return;
+    dedos[ev.pointerId] = lugar(ev);
+    var l = Object.keys(dedos).map(function (i) { return dedos[i]; });
+    if (l.length > 1) {
+      var z = Math.min(8, Math.max(1, gesto.z * Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) / gesto.dist)), f = z / gesto.z;
+      nota.z = z; nota.x = (l[0].x + l[1].x) / 2 - (gesto.mx - gesto.x) * f; nota.y = (l[0].y + l[1].y) / 2 - (gesto.my - gesto.y) * f;
+    } else { nota.x = gesto.x + l[0].x - gesto.a.x; nota.y = gesto.y + l[0].y - gesto.a.y; }
+    porNota();
+  });
+  function soltar(ev) {
+    var p = dedos[ev.pointerId]; if (!p) return;
+    delete dedos[ev.pointerId]; comecar();
+    var u = nota.um; if (!u || ev.type !== 'pointerup') return;
+    nota.um = null;
+    var dx = p.x - u.p.x, dy = p.y - u.p.y;
+    if (u.z === 1 && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) return passar(dx < 0 ? 1 : -1);
+    if (Math.hypot(dx, dy) > 10 || Date.now() - u.t > 350) { toque = null; return; }
+    if (toque && Date.now() - toque.t < 350 && Math.hypot(p.x - toque.x, p.y - toque.y) < 40) { toque = null; ampliar(nota.z > 1 ? 1 : 3, p.x, p.y); }
+    else toque = { t: Date.now(), x: p.x, y: p.y };
+  }
+  palco.addEventListener('pointerup', soltar); palco.addEventListener('pointercancel', soltar);
+  palco.addEventListener('wheel', function (ev) { ev.preventDefault(); var p = lugar(ev); ampliar(nota.z * Math.exp(-ev.deltaY / 300), p.x, p.y); }, { passive: false });
+  $('#dlg-nota').addEventListener('gesturestart', function (ev) { ev.preventDefault(); });   // Safari: não amplia a página inteira
+  $('#nt-mais').addEventListener('click', function () { ampliar(nota.z * 1.6, 0, 0); });
+  $('#nt-menos').addEventListener('click', function () { ampliar(nota.z / 1.6, 0, 0); });
+  $('#nt-antes').addEventListener('click', function () { passar(-1); });
+  $('#nt-depois').addEventListener('click', function () { passar(1); });
+  $('#dlg-nota').addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft') passar(-1); else if (ev.key === 'ArrowRight') passar(1); });
+  im.addEventListener('load', function () { if (nota) porNota(); });
+  addEventListener('resize', function () { if ($('#dlg-nota').open) porNota(); });
+
   $('#dv-editar').addEventListener('click', function () { $('#dlg-ver').close(); abrirForm(vendo.id); });
   $('#dv-cancelar').addEventListener('click', function () {
     var id = vendo.id, base = vendo.base;

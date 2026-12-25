@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" crossorigin media="print" onload="this.media='all'">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <header class="ceu">
@@ -175,7 +175,9 @@
 <dialog id="dlg-desp" aria-labelledby="dd-t">
   <form id="form-desp" novalidate>
     <h2 id="dd-t" tabindex="-1" autofocus></h2>
-    <label class="anexo"><input type="file" id="dd-foto" accept="image/*"><img id="dd-mini" alt="" hidden><span id="dd-foto-t">Foto da nota fiscal</span></label>
+    <ul class="c-minis" id="dd-fotos"></ul>
+    <label class="anexo" id="dd-anexo"><input type="file" id="dd-foto" accept="image/*" multiple><span id="dd-foto-t" role="status">Foto da nota fiscal</span></label>
+    <p class="erro" id="dd-foto-e" role="alert"></p>
     <div class="dupla larga">
       <label class="campo">O que foi<input name="nome" maxlength="60" list="dd-ideias" placeholder="Mercado" autocomplete="off"></label>
       <label class="campo">Total (R$)<input name="total" inputmode="decimal" placeholder="480,00" autocomplete="off"></label>
@@ -203,6 +205,13 @@
   </form>
 </dialog>
 
+<dialog id="dlg-nota" aria-labelledby="nt-t">
+  <div class="n-topo"><h2 id="nt-t" tabindex="-1" autofocus></h2><button type="button" class="btn" data-fechar>Fechar</button></div>
+  <div class="n-palco" id="nt-palco"><img id="nt-img" alt="" draggable="false"></div>
+  <p class="n-erro" id="nt-erro" role="status"></p>
+  <div class="n-pe"><button type="button" class="btn" id="nt-antes">Anterior</button><button type="button" class="btn n-z" id="nt-menos" aria-label="Diminuir">−</button><button type="button" class="btn n-z" id="nt-mais" aria-label="Ampliar">+</button><button type="button" class="btn" id="nt-depois">Próxima</button></div>
+</dialog>
+
 <dialog id="dlg-pagar" aria-labelledby="dp-t">
   <form id="form-pagar" novalidate>
     <h2 id="dp-t" tabindex="-1" autofocus></h2>
@@ -226,9 +235,9 @@
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=7"></script>
-<script src="banco.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="contas.js?v=7"></script>
+<script src="dados.js?v=8"></script>
+<script src="banco.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="contas.js?v=8"></script>
 </body>
 </html>

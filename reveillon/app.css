@@ -160,7 +160,6 @@ section.so-contas h2{margin:0 0 6px;font-size:23px;line-height:1.15;letter-spaci
 .anexo{position:relative;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 16px;margin-bottom:16px;border:2px dashed var(--borda);border-radius:14px;font-weight:600;color:var(--azul);cursor:pointer}
 .anexo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .anexo:focus-within{outline:3px solid var(--azul);outline-offset:2px}
-.anexo img{width:48px;height:60px;object-fit:cover;border-radius:6px}
 .parte{border:1.5px solid var(--linha);border-radius:14px;padding:12px 14px 2px;margin:0 0 12px}
 .parte legend{font-weight:700;padding:0 6px;margin-left:-6px}
 .c-rot{margin:0 0 8px;font-size:15px;font-weight:600}
@@ -179,7 +178,6 @@ summary::before{content:"+";width:20px;font-size:20px}
 .c-cotas li{display:flex;align-items:center;gap:10px;min-height:40px;border-top:1px solid var(--linha);font-variant-numeric:tabular-nums}
 .c-cotas span{flex:1}
 .c-cotas span.foto{flex:none}
-#dv-foto img{width:100%;max-height:300px;object-fit:contain;background:#f3f5fc;border-radius:12px;margin-bottom:12px;display:block}
 .largo{width:100%}
 dialog h2:focus-visible{outline:0}
 .c-notas{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 12px}
@@ -192,15 +190,36 @@ dialog h2:focus-visible{outline:0}
 #c-fechada .g-nota{margin-bottom:18px}
 [hidden]{display:none!important}
 body:has(#c-aberta[hidden]) .rodape.so-contas{display:none!important}
-.c-zoom{display:block;width:100%;padding:0;border:0;background:none;color:var(--azul);font-weight:600;margin-bottom:8px}
-.c-foto{display:block;max-height:300px;overflow:hidden;border-radius:12px;background:#f3f5fc}
-#dv-foto .c-foto img{margin:0;border-radius:0}
-.c-dizer{display:flex;align-items:center;justify-content:center;min-height:44px}
-.c-zoom[aria-pressed=true] .c-foto{max-height:62vh;overflow:auto}
-#dv-foto .c-zoom[aria-pressed=true] img{width:190%;max-width:none;max-height:none}
 .rodape.so-contas .btn{padding-left:10px;padding-right:10px}
 #form-login .erro{margin:0 0 14px}
 .c-dica:has(+.link){padding-bottom:12px}
 #recado{pointer-events:none}#recado button{pointer-events:auto}
 .c-sub{margin:14px 0 4px;font-size:17px}
 #dd-mais{margin:-6px 0 12px}
+.c-minis{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.c-minis:empty{display:none}
+.c-minis img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#f3f5fc;border:1px solid var(--linha)}
+.c-minis .link{display:block;width:100%;min-height:44px;margin:0;text-align:center}
+#dd-foto-e{margin:0 0 14px}
+.c-nota{position:relative}
+.c-qtd{position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:99px;background:var(--noite);color:#fff;font-size:13px;font-weight:600}
+.c-abrir{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+.c-abrir.uma{display:block}
+.c-abrir button{display:block;width:100%;padding:0;border:1px solid var(--linha);border-radius:12px;overflow:hidden;background:#f3f5fc;cursor:zoom-in}
+.c-abrir img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.c-abrir.uma img{aspect-ratio:auto;height:300px;object-fit:contain}
+#dlg-nota{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:#050d38;color:#fff;overflow:hidden}
+#dlg-nota[open]{display:flex;flex-direction:column}
+.n-topo,.n-pe{display:flex;align-items:center;gap:10px;padding:10px 16px}
+.n-topo{padding-top:calc(10px + env(safe-area-inset-top))}
+.n-topo h2{flex:1;min-width:0;margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n-pe{justify-content:center;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#dlg-nota h2{color:#fff}
+#dlg-nota .btn{background:transparent;color:#fff;border-color:#8f9bd0;padding:0 14px}
+#dlg-nota .btn:disabled{opacity:.4}
+#dlg-nota .btn:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+#dlg-nota .n-z{min-width:48px;font-size:22px}
+.n-palco{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.n-palco img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;-webkit-touch-callout:none}
+.n-erro{margin:0;padding:4px 16px;text-align:center}
+.n-erro:empty{display:none}
