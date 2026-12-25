@@ -12,7 +12,7 @@ aqui=$(cd "$(dirname "$0")" && pwd)
 raiz=$(cd "$aqui/.." && pwd)
 
 # o que já é de outro projeto na raiz: o build nunca pode escrever por cima
-OUTROS="japao mostar rotinas trem reveillon26-27 shared portfolio CNAME README.md .git .gitignore"
+OUTROS="japao mostar rotinas trem reveillon reveillon26-27 shared portfolio CNAME README.md .git .gitignore"
 
 # antes de apagar nada, confirmar que a raiz é mesmo este site
 grep -qx 'renecastro.com.br' "$raiz/CNAME" 2>/dev/null || {

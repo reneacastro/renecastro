@@ -18,7 +18,7 @@ componentes. O conteúdo é HTML de verdade desde o início; o enxame só lê os
 
 O site é a **raiz** do renecastro.com.br, e o repo é o próprio GitHub Pages
 (`reneacastro/renecastro` · branch `main` · path `/`). O build sai de `portfolio/` e vai para a raiz
-do repo, ao lado de `japao/`, `mostar/`, `rotinas/`, `trem/`, `reveillon26-27/` e `shared/`.
+do repo, ao lado de `japao/`, `mostar/`, `rotinas/`, `trem/`, `reveillon/`, `reveillon26-27/` e `shared/`.
 
     sh portfolio/publica.sh     # build + troca só os caminhos que o dist produz na raiz
     git add -A && git commit    # como Renê Castro <rene.affonso@gmail.com>

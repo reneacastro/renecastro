@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compras do Réveillon 2026/2027</title>
+<meta name="description" content="A lista de compras do grupo: por categoria, por ocasião e por quem compra.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Compras do Réveillon 2026/2027">
+<meta property="og:description" content="A lista de compras do grupo. Marque o que vai comprar e o que já comprou.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://renecastro.com.br/reveillon/">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<header class="topo wrap">
+  <h1>Compras do Réveillon</h1>
+  <p id="resumo" class="resumo"></p>
+  <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+  <p id="aviso" class="aviso" role="status" hidden></p>
+</header>
+
+<div class="controles">
+  <div class="wrap">
+    <div class="abas" role="group" aria-label="Dividir a lista por">
+      <button type="button" data-ver="cat">Categoria</button>
+      <button type="button" data-ver="oca">Ocasião</button>
+      <button type="button" data-ver="resp">Responsável</button>
+    </div>
+    <div class="filtros">
+      <label class="sel"><span class="so-leitor">Mostrar itens de</span><select id="f-pessoa"></select></label>
+      <label class="chk"><input type="checkbox" id="f-falta"> Só o que falta</label>
+      <button type="button" class="link" id="copiar">Copiar lista</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap" id="lista"></main>
+
+<footer class="wrap rodape">
+  <button type="button" class="link" id="nova-oca">Nova ocasião</button>
+</footer>
+
+<div class="flutua"><button type="button" class="btn cheio" id="novo">Adicionar item</button></div>
+
+<dialog id="dlg-item" aria-labelledby="di-t">
+  <form method="dialog" id="form-item">
+    <h2 id="di-t"></h2>
+    <label class="campo">O que comprar<input name="nome" maxlength="80" required autocomplete="off" enterkeyhint="done"></label>
+    <label class="campo">Quantidade<input name="qtd" maxlength="40" placeholder="Ex.: 2 kg" autocomplete="off"></label>
+    <div class="dupla">
+      <label class="campo">Categoria<select name="cat"></select></label>
+      <label class="campo">Ocasião<select name="oca"></select></label>
+    </div>
+    <fieldset class="campo"><legend>Quem compra</legend><div class="gente" id="di-gente"></div></fieldset>
+    <label class="campo">Observação<input name="obs" maxlength="200" autocomplete="off"></label>
+    <div class="acoes">
+      <button type="button" class="btn perigo" id="di-apagar">Apagar</button><span class="vao"></span>
+      <button type="button" class="btn" data-fechar>Cancelar</button>
+      <button type="submit" class="btn cheio">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-oca" aria-labelledby="do-t">
+  <form method="dialog" id="form-oca">
+    <h2 id="do-t"></h2>
+    <label class="campo">Nome<input name="nome" maxlength="60" required autocomplete="off"></label>
+    <label class="campo">Quem prepara, ideias, recados<input name="nota" maxlength="200" autocomplete="off"></label>
+    <div class="acoes">
+      <button type="button" class="btn perigo" id="do-apagar">Apagar</button><span class="vao"></span>
+      <button type="button" class="btn" data-fechar>Cancelar</button>
+      <button type="submit" class="btn cheio">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-grupo" aria-labelledby="dg-t">
+  <form method="dialog" id="form-grupo">
+    <h2 id="dg-t"></h2>
+    <p class="ajuda">Vale para todos os itens deste grupo que aparecem na tela e substitui quem já estava.</p>
+    <div class="gente" id="dg-gente"></div>
+    <div class="acoes"><span class="vao"></span>
+      <button type="button" class="btn" data-fechar>Cancelar</button>
+      <button type="submit" class="btn cheio">Definir</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button" class="link">Desfazer</button></div>
+<script src="dados.js?v=1"></script>
+<script src="banco.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
