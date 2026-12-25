@@ -94,7 +94,7 @@ window.Contas = (function () {
       var gente = function (p) { return ORDEM.indexOf(p) >= 0; }, cent = function (v, min) { return Number.isSafeInteger(v) && v >= min && v <= 1e8; };
       if (!/^[\w-]{1,40}$/.test(id)) return null;
       var o = JSON.parse(r.j);
-      if (tipo === 'pix') return gente(id) && ['celular', 'cpf', 'email', 'aleatoria'].indexOf(o.tipo) >= 0 && normalizarPix(o.tipo, String(o.chave)) ? { tipo: o.tipo, chave: normalizarPix(o.tipo, String(o.chave)) } : null;
+      if (tipo === 'pix') return gente(id) && ['celular', 'cpf', 'email', 'aleatoria'].indexOf(o.tipo) >= 0 && normalizarPix(o.tipo, String(o.chave)) ? { tipo: o.tipo, chave: normalizarPix(o.tipo, String(o.chave)), em: Number.isFinite(o.em) ? o.em : 0, trocada: r.v > 1 } : null;
       if (!Number.isFinite(o.em)) return null;
       if (tipo === 'acertos') return gente(r.de) && gente(r.para) && r.de !== r.para && cent(o.valor, 1) && ['pago', 'confirmado', 'cancelado'].indexOf(o.status) >= 0 ? { de: r.de, para: r.para, valor: o.valor, status: o.status, em: o.em } : null;
       if (!gente(r.por) || !gente(o.pagou) || typeof o.nome !== 'string' || !cent(o.total, 1) || !Array.isArray(o.partes) || !o.partes.length) return null;
@@ -164,6 +164,7 @@ window.Contas = (function () {
     fila.forEach(function (m) { Object.keys(m).forEach(function (k) { var p = k.split('/'); if (p[0] === 'livro') b[p[1]][p[2]] = m[k]; }); });
     TIPOS.forEach(function (t) { Object.keys(b[t]).forEach(function (id) { var o = C.valida(t, id, b[t][id]); if (o) n[t][id] = o; }); });
     bruto = b; dados = n; desenhar();
+    if ($('#dlg-pagar').open) atualizarPix();   // a chave pode chegar com a janela já aberta
   }
   function maisTarde(ms) { clearTimeout(espera); espera = setTimeout(ligar, ms); }
   function mudar(e) { estado = e; atualizar(); }
@@ -351,6 +352,7 @@ window.Contas = (function () {
       return '<li class="c-lin' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.de) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.de)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + '. ' + esc(st) + '</span></span><b>' + real(a.valor) + '</b>' +
         (a.status === 'pago' && a.de === eu || a.status === 'confirmado' && a.para === eu ? '<button type="button" class="btn peq" data-nao="' + esc(id) + '">Desfazer</button>' : '') + '</li>';
     }).join('') + '</ul></section>';
+    if (eu && dados.pix[eu]) h += '<p class="c-dica">Sua chave Pix termina em <b>' + esc(dados.pix[eu].chave.slice(-4)) + '</b>, ' + (dados.pix[eu].trocada ? 'trocada' : 'cadastrada') + ' em ' + dia(dados.pix[eu].em) + '. Não foi você? Troque abaixo e avise o grupo.</p>';
     if (eu) h += '<button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button>';
     A.trocar($('#c-corpo'), h);
   }
@@ -498,7 +500,7 @@ window.Contas = (function () {
   function atualizarPix() {
     var v = C.lerValor($('#form-pagar').elements.valor.value), k = dados.pix[pagando.para];
     $('#dp-copiar').hidden = !k || !v;
-    $('#dp-ajuda').textContent = k ? 'Copie o código, cole em “Pix copia e cola” no app do seu banco e confira o nome antes de pagar.' : GENTE[pagando.para] + ' ainda não cadastrou a chave Pix. Combine direto e depois marque aqui.';
+    $('#dp-ajuda').textContent = k ? 'Copie o código, cole em “Pix copia e cola” no app do seu banco e confira o nome antes de pagar.' + (k.trocada ? ' Atenção: a chave de ' + GENTE[pagando.para] + ' foi trocada em ' + dia(k.em) + '. Se não souber por quê, confirme antes.' : '') : GENTE[pagando.para] + ' ainda não cadastrou a chave Pix. Combine direto e depois marque aqui.';
     return v;
   }
   $('#form-pagar').addEventListener('input', atualizarPix);
@@ -535,7 +537,7 @@ window.Contas = (function () {
     var f = this.elements, c = C.normalizarPix(f.tipo.value, f.chave.value);
     if (!c) { $('#dx-erro').textContent = { celular: 'Digite o celular com DDD, por exemplo 11 91234-5678.', cpf: 'Esse CPF não confere.', email: 'Esse e-mail não parece certo.', aleatoria: 'A chave aleatória tem 36 caracteres, com traços.' }[f.tipo.value]; return; }
     $('#dlg-pix').close();
-    salvar('pix', A.eu(), { tipo: f.tipo.value, chave: c });
+    salvar('pix', A.eu(), { tipo: f.tipo.value, chave: c, em: Date.now() });
     A.recado('Chave Pix salva');
   });
 
