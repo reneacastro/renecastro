@@ -7,7 +7,7 @@
   try { Object.assign(pref, JSON.parse(localStorage.getItem('reveillon-compras:pref2')) || {}); } catch (e) {}
   if (!GENTE[pref.eu]) { pref.eu = ''; if (pref.de === 'meus') pref.de = ''; }
   var dados = { itens: {}, ocasioes: {} }, grupos = [], linhas = [], editando = null, editandoOca = null, grupoAberto = null;
-  var desfaz = null, relogio = null, noFim = null, aoEscolher = null, catManual = false, catFixa = false;
+  var trocouEu = function () {}, desfaz = null, relogio = null, noFim = null, aoEscolher = null, catManual = false, catFixa = false;
 
   function mapa(l) { var m = Object.create(null); l.forEach(function (x) { m[x[0]] = x[1]; }); return m; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -221,7 +221,7 @@
   $('#de-gente').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-sou]');
     if (!b) return;
-    pref.eu = b.dataset.sou; guardar(); $('#dlg-eu').close(); desenhar();
+    pref.eu = b.dataset.sou; guardar(); $('#dlg-eu').close(); desenhar(); trocouEu();
     if (aoEscolher) aoEscolher();
   });
   function pegar(ids) {
@@ -442,7 +442,7 @@
     d.addEventListener('click', function (ev) {
       if (ev.target !== d) return;
       if (d.id === 'dlg-item' && Object.keys(mexidos()).length) return;   // toque fora não joga edição fora
-      if (d.id === 'dlg-oca' || d.id === 'dlg-cat' || d.id === 'dlg-grupo') return;
+      if (d.id === 'dlg-oca' || d.id === 'dlg-cat' || d.id === 'dlg-desp' || d.id === 'dlg-pix' || d.id === 'dlg-grupo') return;
       d.close();
     });
   });
@@ -459,9 +459,29 @@
         return (i.ok ? '✅ ' : '▫️ ') + i.nome + (i.qtd ? ' ' + i.qtd : '') + (pref.ver !== 'oca' && oca(i) ? ' (' + nomeOca(oca(i)) + ')' : '') + (pref.ver !== 'resp' && x.length ? ': ' + junta(x) : '');
       }).join('\n');
     }).join('\n\n') + '\n\nhttps://renecastro.com.br/reveillon/';
-    var p = navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject();
-    p.then(function () { recado('Lista copiada, é só colar no WhatsApp'); }, function () { recado('Não deu para copiar neste navegador'); });
+    copiar(t, 'Lista copiada, é só colar no WhatsApp');
   });
+  function copiar(t, ok) {
+    var p = navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject();
+    p.then(function () { recado(ok); }, function () { recado('Não deu para copiar neste navegador'); });
+  }
+
+  // o que a tela de Contas usa daqui
+  window.App = {
+    $: $, esc: esc, GENTE: GENTE, foto: foto, junta: junta, opcoes: opcoes, fichas: fichas, recado: recado, copiar: copiar, menu: menu, trocar: trocar,
+    comigo: comigo, perguntar: perguntar, eu: function () { return pref.eu; }, aoTrocarEu: function (f) { trocouEu = f; }, souEu: function (p) { pref.eu = p; guardar(); desenhar(); },
+    dados: function () { return dados; }, nomeOca: function (i) { return nomeOca(oca(i)); },
+    comprar: function (ids, quem) {
+      var m = {};
+      ids.forEach(function (id) {
+        var i = dados.itens[id];
+        if (!i) return;
+        if (!i.ok) m['itens/' + id + '/ok'] = true;
+        if (!gente(i).length) m['itens/' + id + '/resp'] = quem;
+      });
+      if (Object.keys(m).length) Banco.mudar(m);
+    }
+  };
 
   Banco.iniciar(desenhar, function () { recado('Uma mudança não foi aceita: o item pode ter sido apagado por outra pessoa'); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

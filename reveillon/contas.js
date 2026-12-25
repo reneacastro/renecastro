@@ -1,0 +1,579 @@
+/* Contas do grupo: despesas com foto da nota, rateio e acerto. Quem entra vê tudo; só o autor altera a própria despesa.
+   - Entrada por nome e senha. O primeiro acesso pede o código do grupo, de onde sai o endereço da sala no banco.
+   - O banco guarda um resumo da senha sem deixar ler; toda gravação leva uma prova
+     ("pessoa|versão|senha") e a regra do banco confere se ela é do autor.
+   - Tudo em centavos inteiros. Despesa não se apaga: é cancelada e continua no histórico.
+   - Cada registro tem versão; a regra só aceita a seguinte, então uma edição não atropela outra. */
+window.Contas = (function () {
+  /* ---------- contas puras (testáveis) ---------- */
+  var ORDEM = COMPRAS.pessoas.map(function (p) { return p[0]; });
+  function soma(l) { return l.reduce(function (a, b) { return a + b; }, 0); }
+  function semente(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; }
+  // centavos que sobram vão um para cada, começando em alguém sorteado pelo código da despesa
+  function dividir(valor, quem, s) {
+    var q = ORDEM.filter(function (p) { return quem.indexOf(p) >= 0; }), r = {}, n = q.length;
+    if (!n) return r;
+    var base = Math.floor(valor / n), sobra = valor - base * n;
+    q.forEach(function (p) { r[p] = base; });
+    for (var k = 0; k < sobra; k++) r[q[(s + k) % n]]++;
+    return r;
+  }
+  function cotas(id, d) {
+    var r = {};
+    d.partes.forEach(function (p, k) { var x = dividir(p.valor, p.quem, semente(id) + k); Object.keys(x).forEach(function (q) { r[q] = (r[q] || 0) + x[q]; }); });
+    return r;
+  }
+  function saldos(despesas, acertos) {
+    var s = {};
+    ORDEM.forEach(function (p) { s[p] = { pagou: 0, parte: 0, enviou: 0, recebeu: 0, saldo: 0 }; });
+    Object.keys(despesas).forEach(function (id) {
+      var d = despesas[id];
+      if (d.cancelada) return;
+      s[d.pagou].pagou += d.total;
+      var c = cotas(id, d);
+      Object.keys(c).forEach(function (p) { s[p].parte += c[p]; });
+    });
+    Object.keys(acertos).forEach(function (id) {
+      var a = acertos[id];
+      if (a.status === 'cancelado') return;
+      s[a.de].enviou += a.valor; s[a.para].recebeu += a.valor;
+    });
+    ORDEM.forEach(function (p) { var x = s[p]; x.saldo = x.pagou - x.parte + x.enviou - x.recebeu; });
+    return s;
+  }
+  // quem mais deve paga a quem mais tem a receber: no máximo (pessoas - 1) pagamentos
+  function acerto(s) {
+    var dev = [], cred = [], r = [];
+    ORDEM.forEach(function (p) { var v = s[p].saldo; if (v < 0) dev.push([p, -v]); else if (v > 0) cred.push([p, v]); });
+    var maior = function (a, b) { return b[1] - a[1] || ORDEM.indexOf(a[0]) - ORDEM.indexOf(b[0]); };
+    while (dev.length && cred.length) {
+      dev.sort(maior); cred.sort(maior);
+      var v = Math.min(dev[0][1], cred[0][1]);
+      r.push({ de: dev[0][0], para: cred[0][0], valor: v });
+      dev[0][1] -= v; cred[0][1] -= v;
+      if (!dev[0][1]) dev.shift();
+      if (!cred[0][1]) cred.shift();
+    }
+    return r;
+  }
+  function lerValor(t) {
+    t = String(t).replace(/[R$\s]/g, '');
+    if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    else if (t.indexOf(',') >= 0) { if (!/^(\d+|\d{1,3}(\.\d{3})+),\d{0,2}$/.test(t)) return null; t = t.replace(/\./g, '').replace(',', '.'); }
+    if (!/^\d+(\.\d{0,2})?$/.test(t)) return null;
+    var c = Math.round(parseFloat(t) * 100);
+    return c > 0 && c <= 1e8 ? c : null;
+  }
+  /* Pix copia e cola estático (padrão BR Code do Banco Central) */
+  function campo(id, v) { return id + ('0' + v.length).slice(-2) + v; }
+  function crc(s) {
+    var c = 0xFFFF;
+    for (var i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (var b = 0; b < 8; b++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; }
+    return ('000' + c.toString(16).toUpperCase()).slice(-4);
+  }
+  function pix(chave, nome, valor) {
+    nome = nome.normalize('NFD').replace(/[^A-Za-z ]/g, '').toUpperCase().slice(0, 25);
+    var s = campo('00', '01') + campo('26', campo('00', 'br.gov.bcb.pix') + campo('01', chave)) + campo('52', '0000') + campo('53', '986') +
+      (valor ? campo('54', (valor / 100).toFixed(2)) : '') + campo('58', 'BR') + campo('59', nome) + campo('60', 'SAO PAULO') + campo('62', campo('05', '***')) + '6304';
+    return s + crc(s);
+  }
+  function cpfOk(c) {
+    if (!/^\d{11}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
+    return [9, 10].every(function (n) { var s = 0; for (var i = 0; i < n; i++) s += c[i] * (n + 1 - i); return (s * 10 % 11) % 10 === +c[n]; });
+  }
+  function normalizarPix(tipo, t) {
+    t = t.trim();
+    var n = t.replace(/\D/g, '');
+    if (tipo === 'celular') { if (n.length === 13 && n.slice(0, 2) === '55') n = n.slice(2); return /^[1-9]\d9\d{8}$/.test(n) ? '+55' + n : null; }
+    if (tipo === 'cpf') return cpfOk(n) ? n : null;
+    if (tipo === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) && t.length <= 77 ? t.toLowerCase() : null;
+    return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t) ? t.toLowerCase() : null;
+  }
+  // registro malformado ou de gente desconhecida não entra na conta
+  function valida(tipo, id, r) {
+    try {
+      var gente = function (p) { return ORDEM.indexOf(p) >= 0; }, cent = function (v, min) { return Number.isSafeInteger(v) && v >= min && v <= 1e8; };
+      if (!/^[\w-]{1,40}$/.test(id)) return null;
+      var o = JSON.parse(r.j);
+      if (tipo === 'pix') return gente(id) && ['celular', 'cpf', 'email', 'aleatoria'].indexOf(o.tipo) >= 0 && normalizarPix(o.tipo, String(o.chave)) ? { tipo: o.tipo, chave: normalizarPix(o.tipo, String(o.chave)) } : null;
+      if (!Number.isFinite(o.em)) return null;
+      if (tipo === 'acertos') return gente(r.de) && gente(r.para) && r.de !== r.para && cent(o.valor, 1) && ['pago', 'confirmado', 'cancelado'].indexOf(o.status) >= 0 ? { de: r.de, para: r.para, valor: o.valor, status: o.status, em: o.em } : null;
+      if (!gente(r.por) || !gente(o.pagou) || typeof o.nome !== 'string' || !cent(o.total, 1) || !Array.isArray(o.partes) || !o.partes.length) return null;
+      if (!o.partes.every(function (p) { return cent(p.valor, 0) && Array.isArray(p.quem) && p.quem.every(gente) && (!p.valor || p.quem.length); })) return null;
+      if (soma(o.partes.map(function (p) { return p.valor; })) !== o.total) return null;
+      return { nome: o.nome.slice(0, 60), total: o.total, pagou: o.pagou, por: r.por, em: o.em, cancelada: o.cancelada === true,
+        partes: o.partes.map(function (p) { return { nome: String(p.nome || '').slice(0, 40), valor: p.valor, quem: p.quem }; }),
+        itens: Array.isArray(o.itens) ? o.itens.map(String) : [], foto: /^[\w-]{1,40}$/.test(o.foto) ? o.foto : '',
+        mini: /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.mini) ? o.mini : '',
+        hist: Array.isArray(o.hist) ? o.hist.filter(function (h) { return h && Number.isFinite(h.em); }).map(function (h) { return { em: h.em, t: String(h.t).slice(0, 120) }; }) : [] };
+    } catch (e) { return null; }
+  }
+  return { dividir: dividir, cotas: cotas, saldos: saldos, acerto: acerto, lerValor: lerValor, pix: pix, normalizarPix: normalizarPix, valida: valida, soma: soma, ORDEM: ORDEM };
+})();
+
+(function () {
+  var A = window.App, C = window.Contas, $ = A.$, esc = A.esc, GENTE = A.GENTE, foto = A.foto;
+  var BASE = COMPRAS.banco.replace(/compras$/, ''), K = 'reveillon-contas:';
+  var TIPOS = ['despesas', 'acertos', 'pix'];
+  function vazio() { return { despesas: {}, acertos: {}, pix: {} }; }
+  var senhas = ler('senhas', {}), sala = ler('sala', ''), servidor = ler('servidor', null), fila = ler('fila', []), bruto = vazio(), dados = vazio();
+  var estado = 'ligando', fluxo = null, enviando = false, espera = null, aberta = false, primeiro = false;
+  var form = null, avisoDuplo = '';
+
+  function ler(k, p) { try { var v = JSON.parse(localStorage.getItem(K + k)); return v == null ? p : v; } catch (e) { return p; } }
+  function gravarLocal(k, v) { try { localStorage.setItem(K + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function real(c) { return (c < 0 ? '-' : '') + 'R$ ' + (Math.abs(c) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.'); }
+  function dia(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function nome(p) { return p === A.eu() ? 'você' : GENTE[p]; }
+  function Nome(p) { return p === A.eu() ? 'Você' : GENTE[p]; }
+  function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  /* ---------- entrada ---------- */
+  async function resumo(texto, sal) {
+    var t = new TextEncoder(), k = await crypto.subtle.importKey('raw', t.encode(texto), 'PBKDF2', false, ['deriveBits']);
+    var b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t.encode('reveillon-contas:' + sal), iterations: 300000 }, k, 256);
+    return Array.from(new Uint8Array(b)).map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+  function dentro() { return !!(sala && senhas[A.eu()]); }
+  function prova(v) { return A.eu() + '|' + v + '|' + senhas[A.eu()]; }
+  function modoEntrada(novo) {
+    primeiro = novo;
+    $('#dl-t').textContent = novo ? 'Primeiro acesso às contas' : 'Entre nas contas';
+    $('#dl-ajuda').textContent = novo ? 'Digite o código que veio no grupo e crie uma senha só sua. Não use a senha do banco.' : 'Valores, notas e chaves Pix só aparecem para quem é do grupo.';
+    $('#dl-codigo').hidden = !novo; $('#dl-senha').textContent = novo ? 'Crie sua senha (6 letras ou números, ou mais)' : 'Senha';
+    $('#form-login').elements.senha.autocomplete = novo ? 'new-password' : 'current-password';
+    $('#dl-ir').textContent = novo ? 'Criar senha e entrar' : 'Entrar'; $('#dl-troca').textContent = novo ? 'Já tenho senha' : 'Primeiro acesso? Crie sua senha';
+    $('#dl-erro').textContent = '';
+  }
+  $('#dl-troca').addEventListener('click', function () { modoEntrada(!primeiro); });
+  $('#form-login').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var f = this.elements, p = f.quem.value, senha = f.senha.value, erro = $('#dl-erro'), bot = $('#dl-ir'), r, sl;
+    erro.textContent = '';
+    if (!p) { erro.textContent = 'Escolha seu nome.'; return; }
+    if (senha.length < 6) { erro.textContent = 'A senha tem pelo menos 6 letras ou números.'; return; }
+    bot.disabled = true;
+    try {
+      var s = await resumo(senha, 'pessoa:' + p);
+      if (primeiro) {
+        sl = await resumo(f.codigo.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), 'grupo');
+        r = await fetch(BASE + 'contas/' + sl + '/livro/pix.json');
+        if (r.status === 401) { erro.textContent = 'Código do grupo errado.'; return; }
+        if (!r.ok) throw 0;
+        var m = {}; m['contas/' + sl + '/senhas/' + p] = s; m['entrada/' + p + '/' + s] = sl;
+        r = await fetch(BASE + '.json?print=silent', { method: 'PATCH', body: JSON.stringify(m) });
+        if (r.status === 401) { erro.textContent = GENTE[p] + ' já tem senha. Toque em “Já tenho senha”.'; return; }
+        if (!r.ok) throw 0;
+      } else {
+        r = await fetch(BASE + 'entrada/' + p + '/' + s + '.json');
+        if (!r.ok) throw 0;
+        sl = await r.json();
+        if (!sl) { erro.textContent = 'Nome ou senha não conferem. Se esqueceu, fale com Renê.'; return; }
+      }
+      if (sl !== sala) { servidor = null; fila = []; gravarLocal('fila', fila); guardarServidor(); }
+      sala = sl; senhas[p] = s; gravarLocal('sala', sala); gravarLocal('senhas', senhas);
+      f.senha.value = f.codigo.value = '';
+      A.souEu(p); estado = 'ligando'; mostrar(true);
+    } catch (e) { erro.textContent = 'Sem conexão. Para entrar é preciso internet.'; }
+    finally { bot.disabled = false; }
+  });
+  function sair() {
+    delete senhas[A.eu()]; gravarLocal('senhas', senhas);
+    if (!Object.keys(senhas).length) { servidor = null; sala = ''; gravarLocal('sala', ''); guardarServidor(); }
+    mostrar(true);
+  }
+
+  /* ---------- sincronização ---------- */
+  function url(p) { return BASE + 'contas/' + sala + '/' + p + '.json'; }
+  function atualizar() {
+    var b = vazio(), n = vazio();
+    TIPOS.forEach(function (t) { Object.assign(b[t], servidor && servidor[t]); });
+    fila.forEach(function (m) { Object.keys(m).forEach(function (k) { var p = k.split('/'); if (p[0] === 'livro') b[p[1]][p[2]] = m[k]; }); });
+    TIPOS.forEach(function (t) { Object.keys(b[t]).forEach(function (id) { var o = C.valida(t, id, b[t][id]); if (o) n[t][id] = o; }); });
+    bruto = b; dados = n; desenhar();
+  }
+  function maisTarde(ms) { clearTimeout(espera); espera = setTimeout(ligar, ms); }
+  function mudar(e) { estado = e; atualizar(); }
+  function guardarServidor() { gravarLocal('servidor', servidor); }
+  function ligar() {
+    clearTimeout(espera);
+    if (!sala || !Object.keys(senhas).length || !aberta && !fila.length) return;
+    if (fluxo) { fluxo.close(); fluxo = null; }
+    fetch(url('livro'), { cache: 'no-store' }).then(function (r) {
+      if (r.status === 401 || r.status === 403) { sala = ''; gravarLocal('sala', ''); estado = 'ligado'; desenhar(); return; }
+      if (!r.ok) throw 0;
+      return r.json().then(function (d) { servidor = d || {}; guardarServidor(); mudar('ligado'); if (aberta) ouvir(); enviar(); });
+    }).catch(function () { mudar('sem-sinal'); maisTarde(8000); });
+  }
+  function ouvir() {
+    var f = fluxo = new EventSource(url('livro'));
+    function chegou(ev) {
+      if (f !== fluxo) return;
+      var d = JSON.parse(ev.data), base = d.path.split('/').filter(Boolean), m = {}, ok = true;
+      if (!base.length && ev.type === 'put') servidor = d.data || {};
+      else {
+        if (ev.type === 'put') m[''] = d.data; else m = d.data || {};
+        Object.keys(m).forEach(function (k) {
+          var p = base.concat(k.split('/').filter(Boolean));
+          if (p.length === 2 && m[k]) { servidor[p[0]] = servidor[p[0]] || {}; servidor[p[0]][p[1]] = m[k]; } else ok = false;
+        });
+        if (!ok) return ligar();   // formato inesperado: relê tudo
+      }
+      guardarServidor(); estado = 'ligado'; atualizar();
+    }
+    f.addEventListener('put', chegou); f.addEventListener('patch', chegou);
+    f.addEventListener('cancel', function () { if (f === fluxo) ligar(); });
+    f.onerror = function () { if (f !== fluxo) return; f.close(); fluxo = null; mudar('sem-sinal'); maisTarde(3000); };
+  }
+  function enviar() {
+    if (enviando || !fila.length || estado !== 'ligado') return;
+    enviando = true;
+    var m = fila[0], foi = function (ok) {
+      fila.shift(); gravarLocal('fila', fila);
+      if (ok) Object.keys(m).forEach(function (k) {
+        var p = k.split('/');
+        if (p[0] !== 'livro') return;
+        var t = servidor[p[1]] = servidor[p[1]] || {};
+        if (!t[p[2]] || t[p[2]].v <= m[k].v) t[p[2]] = m[k];
+      });
+      guardarServidor();
+      if (!ok) A.recado('Uma mudança nas contas não entrou: o registro mudou antes. Confira e refaça.');
+      enviando = false; atualizar(); enviar();
+    };
+    fetch(url('').replace('/.json', '.json') + '?print=silent', { method: 'PATCH', body: JSON.stringify(m) }).then(function (r) {
+      if (r.ok) return foi(true);
+      if (r.status !== 400 && r.status !== 401 && r.status !== 403) throw 0;
+      // recusado: pode ser o reenvio de algo que já tinha chegado
+      var k = Object.keys(m).find(function (x) { return x.indexOf('livro/') === 0; });
+      return fetch(url(k), { cache: 'no-store' }).then(function (x) { if (!x.ok) throw 0; return x.json(); }).then(function (j) { foi(!!j && j.v === m[k].v && j.j === m[k].j); });
+    }).catch(function () { enviando = false; mudar('sem-sinal'); maisTarde(5000); });
+  }
+  // base = versão que a pessoa estava vendo; se mudou nesse meio tempo, não grava por cima
+  function salvar(tipo, id, obj, base, fixos, junto) {
+    var v = versao(tipo, id), m = Object.assign({}, junto);
+    if (base != null && base !== v) return false;
+    m['livro/' + tipo + '/' + id] = Object.assign({ j: JSON.stringify(obj), v: v + 1 }, fixos);
+    m['provas/' + tipo + '/' + id] = prova(v + 1);
+    fila.push(m);
+    if (!gravarLocal('fila', fila)) A.recado('Pouco espaço no aparelho: deixe o app aberto até a compra subir');
+    atualizar(); enviar();
+    return true;
+  }
+  function versao(tipo, id) { return bruto[tipo][id] ? bruto[tipo][id].v : 0; }
+
+  /* ---------- fotos ---------- */
+  var fotos = {};
+  function lerB64(b) { return new Promise(function (ok, erro) { var f = new FileReader(); f.onload = function () { ok(f.result.split(',')[1]); }; f.onerror = erro; f.readAsDataURL(b); }); }
+  function desenho(img, lado) {
+    var e = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * e)); c.height = Math.max(1, Math.round(img.naturalHeight * e));
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function reduzir(arq) {
+    var u = URL.createObjectURL(arq), img = new Image();
+    try {
+      await new Promise(function (ok, erro) { img.onload = ok; img.onerror = erro; img.src = u; });
+      for (var lado = 1500, q = .65, k = 0; k < 6; k++, lado *= .82, q -= .05) {
+        var c = desenho(img, lado);
+        var b = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', q); });
+        if (b && b.size < 260000) return { b: b, mini: desenho(img, 260).toDataURL('image/jpeg', .5) };
+      }
+    } finally { URL.revokeObjectURL(u); }
+    throw new Error('grande');
+  }
+  async function abrirFoto(id) {
+    if (fotos[id]) return fotos[id];
+    var k = 'fotos/' + id, f = fila.find(function (m) { return m[k]; }), o = f && f[k];
+    if (!o) { var r = await fetch(url(k)); if (!r.ok) throw 0; o = await r.json(); }
+    var t = atob(o.b), u = new Uint8Array(t.length);
+    for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+    return fotos[id] = URL.createObjectURL(new Blob([u], { type: 'image/jpeg' }));
+  }
+
+  /* ---------- tela ---------- */
+  function mostrar(sim) {
+    aberta = sim;
+    document.body.classList.toggle('nas-contas', sim);
+    document.querySelectorAll('[data-tela]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.tela === 'contas') === sim); });
+    scrollTo(0, 0);
+    if (!sim) { if (fluxo) { fluxo.close(); fluxo = null; } clearTimeout(espera); return; }
+    if (!dentro()) { if (fluxo) { fluxo.close(); fluxo = null; } modoEntrada(false); return desenhar(); }
+    atualizar(); ligar();
+  }
+
+  function desenhar() {
+    if (!aberta) return;
+    var tem = dentro(), eu = A.eu();
+    $('#c-fechada').hidden = tem; $('#c-aberta').hidden = !tem; $('#lancar').hidden = $('#c-copiar').hidden = !tem;
+    if (!tem) {
+      $('#c-saldo').innerHTML = '<b>Contas do grupo</b><span>Quem pagou, quanto e como acertar.</span>'; $('#c-corpo').innerHTML = '';
+      var q = $('#form-login').elements.quem; q.innerHTML = '<option value="">Escolha</option>' + A.opcoes(COMPRAS.pessoas, eu || ''); if (!eu) q.value = '';
+      return;
+    }
+    var s = C.saldos(dados.despesas, dados.acertos), plano = C.acerto(s), meu = eu ? s[eu] : null;
+    var ids = Object.keys(dados.despesas).sort(function (a, b) { return dados.despesas[b].em - dados.despesas[a].em; });
+    var vivas = ids.filter(function (id) { return !dados.despesas[id].cancelada; });
+    var total = C.soma(vivas.map(function (id) { return dados.despesas[id].total; }));
+
+    $('#c-saldo').innerHTML = !meu ? '<b>' + real(total) + '</b><span>Total do grupo até agora</span>' :
+      (meu.saldo ? '<span>' + (meu.saldo > 0 ? 'Você tem a receber' : 'Você tem a pagar') + '</span><b>' + real(Math.abs(meu.saldo)) + '</b>' : '<b>' + (vivas.length ? 'Você está em dia' : 'Nada para acertar') + '</b>') +
+      '<span>Você pagou ' + real(meu.pagou) + '. Sua parte é ' + real(meu.parte) + ' de ' + real(total) + '.</span>';
+
+    var t = estado === 'sem-sinal' ? 'Sem conexão. ' + (fila.length ? 'O que você lançou sobe quando a internet voltar.' : 'Os valores podem estar desatualizados.') : estado === 'ligando' ? 'Abrindo as contas…' : '';
+    $('#c-aviso').hidden = !t; $('#c-aviso').textContent = t;
+
+    var h = '', pend = Object.keys(dados.acertos).sort(function (a, b) { return dados.acertos[b].em - dados.acertos[a].em; });
+    var esperando = pend.filter(function (id) { return dados.acertos[id].status === 'pago' && dados.acertos[id].para === eu; });
+    if (esperando.length) h += '<section class="c-sec destaque"><h2>Confirme o que recebeu</h2><ul class="itens">' + esperando.map(function (id) {
+      var a = dados.acertos[id];
+      return '<li class="c-lin">' + foto(a.de) + '<span class="c-txt"><b>' + esc(GENTE[a.de]) + ' pagou ' + real(a.valor) + '</b><span class="meta">em ' + dia(a.em) + '</span></span><button type="button" class="btn peq cheio" data-recebi="' + esc(id) + '">Recebi</button><button type="button" class="btn peq" data-nao="' + esc(id) + '">Não</button></li>';
+    }).join('') + '</ul></section>';
+
+    var credor = meu && meu.saldo > 0;
+    var notas = ids.filter(function (id) { return dados.despesas[id].foto && !dados.despesas[id].cancelada; });
+    if (credor && !dados.pix[eu]) h += '<p class="c-dica">Cadastre sua chave Pix para o pessoal pagar você sem perguntar. <button type="button" class="link" data-pix>Cadastrar chave</button></p>';
+
+    if (plano.length) {
+      plano.sort(function (a, b) { return (b.de === eu || b.para === eu) - (a.de === eu || a.para === eu); });
+      h += '<section class="c-sec"><h2>Acerto</h2><p class="g-nota">' + (plano.length === 1 ? 'Um pagamento zera' : plano.length + ' pagamentos zeram') + ' tudo. Melhor acertar no fim, depois da última compra.</p><ul class="itens">' + plano.map(function (p, k) {
+        var m = p.de === eu ? 'pagar' : p.para === eu ? 'receber' : '';
+        return '<li class="c-lin"><span class="fotos">' + foto(p.de) + foto(p.para) + '</span><span class="c-txt"><b>' + esc(Nome(p.de)) + ' → ' + esc(nome(p.para)) + '</b><span class="meta">' + real(p.valor) + '</span></span>' +
+          (m ? '<button type="button" class="btn peq' + (m === 'pagar' ? ' cheio' : '') + '" data-' + m + '="' + p.de + ',' + p.para + ',' + p.valor + '">' + (m === 'pagar' ? 'Pagar' : 'Já recebi') + '</button>' : '') + '</li>';
+      }).join('') + '</ul></section>';
+    } else if (vivas.length) h += '<section class="c-sec"><h2>Acerto</h2><p class="g-nota">Tudo certo, ninguém deve nada.</p></section>';
+
+    h += '<section class="c-sec"><h2>Compras</h2>' + (ids.length ? '<ul class="itens">' + ids.map(function (id) {
+      var d = dados.despesas[id], c = C.cotas(id, d), q = Object.keys(c).filter(function (p) { return c[p]; }).length;
+      return '<li><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + foto(d.pagou) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(Nome(d.pagou)) + ' pagou, ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.foto ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
+        (eu && !d.cancelada ? '<span class="meta">sua parte ' + real(c[eu] || 0) + '</span>' : '') + '</span></button></li>';
+    }).join('') + '</ul>' : '<p class="vazio">Nenhuma compra lançada. Comprou algo para o grupo? Toque em “Lançar compra”.</p>') + '</section>';
+
+    if (notas.length) h += '<section class="c-sec"><h2>Notas</h2><ul class="c-notas">' + notas.map(function (id) {
+      var d = dados.despesas[id];
+      return '<li><button type="button" data-ver-desp="' + esc(id) + '"><span class="c-nota">' + (d.mini ? '<img alt="" src="' + d.mini + '">' : '') + '</span><b>' + esc(d.nome) + '</b><span class="meta">' + real(d.total) + '</span></button></li>';
+    }).join('') + '</ul></section>';
+
+    var max = Math.max.apply(null, C.ORDEM.map(function (p) { return Math.abs(s[p].saldo); })) || 1;
+    if (vivas.length) h += '<section class="c-sec"><h2>Saldo de cada um</h2><ul class="c-saldos">' + C.ORDEM.slice().sort(function (a, b) { return s[b].saldo - s[a].saldo; }).map(function (p) {
+      var v = s[p].saldo, w = Math.abs(v) / max * 50;
+      return '<li>' + foto(p) + '<span class="c-quem">' + esc(Nome(p)) + '</span><span class="c-barra" aria-hidden="true"><i class="' + (v < 0 ? 'deve' : '') + '" style="width:' + w.toFixed(1) + '%"></i></span><span class="c-num">' + (v > 0 ? 'recebe ' : v < 0 ? 'paga ' : '') + real(Math.abs(v)) + '</span></li>';
+    }).join('') + '</ul></section>';
+
+    var feitos = pend.filter(function (id) { return esperando.indexOf(id) < 0; });
+    if (feitos.length) h += '<section class="c-sec"><h2>Pagamentos</h2><ul class="itens">' + feitos.map(function (id) {
+      var a = dados.acertos[id], st = { pago: 'Aguardando ' + nome(a.para) + ' confirmar', confirmado: 'Recebimento confirmado', cancelado: 'Cancelado' }[a.status];
+      return '<li class="c-lin' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.de) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.de)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + '. ' + esc(st) + '</span></span><b>' + real(a.valor) + '</b>' +
+        (a.status === 'pago' && a.de === eu ? '<button type="button" class="btn peq" data-nao="' + esc(id) + '">Desfazer</button>' : '') + '</li>';
+    }).join('') + '</ul></section>';
+    if (eu) h += '<button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button>';
+    A.trocar($('#c-corpo'), h);
+  }
+
+  /* ---------- lançar / editar ---------- */
+  function abrirForm(id) {
+    A.comigo(function () {
+      var d = id ? dados.despesas[id] : null, f = $('#form-desp').elements;
+      form = { id: id || novoId(), nova: !id, base: id ? versao('despesas', id) : 0, antes: d, foto: d ? d.foto || '' : '', arquivo: null, partes: [], todos: d ? d.partes[0].quem.slice() : C.ORDEM.slice() };
+      avisoDuplo = '';
+      $('#dd-t').textContent = id ? 'Editar compra' : 'Lançar compra';
+      f.nome.value = d ? d.nome : ''; f.total.value = d ? (d.total / 100).toFixed(2).replace('.', ',') : '';
+      f.pagou.innerHTML = A.opcoes(COMPRAS.pessoas, d ? d.pagou : A.eu());
+      if (d) form.partes = d.partes.slice(1).map(function (p) { return { nome: p.nome || '', valor: (p.valor / 100).toFixed(2).replace('.', ','), quem: p.quem.slice() }; });
+      $('#dd-foto').value = ''; miniatura(form.foto ? 'Nota anexada. Toque para trocar' : '');
+      A.fichas($('#dd-gente'), form.todos);
+      desenharPartes(); desenharItens(d ? d.itens || [] : []); $('#dd-itens').open = false;
+      $('#dd-erro').textContent = ''; conferir();
+      $('#dlg-desp').showModal(); $('#dlg-desp').scrollTop = 0;
+    });
+  }
+  function miniatura(t, src) { $('#dd-foto-t').textContent = t || 'Foto da nota fiscal'; $('#dd-mini').hidden = !src; if (src) $('#dd-mini').src = src; }
+  function desenharPartes() {
+    $('#dd-partes').innerHTML = form.partes.map(function (p, k) {
+      return '<fieldset class="parte" data-parte="' + k + '"><legend>Parte separada</legend><div class="dupla"><label class="campo">O que é<input data-p="nome" maxlength="40" placeholder="Vinho" autocomplete="off" value="' + esc(p.nome) + '"></label><label class="campo">Valor (R$)<input data-p="valor" inputmode="decimal" placeholder="80,00" autocomplete="off" value="' + esc(p.valor) + '"></label></div><p class="c-rot">Só para</p><div class="gente"></div><button type="button" class="link" data-tira="' + k + '">Tirar esta parte</button></fieldset>';
+    }).join('');
+    form.partes.forEach(function (p, k) { A.fichas($('#dd-partes').children[k].querySelector('.gente'), p.quem); });
+  }
+  function desenharItens(sim) {
+    var it = A.dados().itens, eu = A.eu(), l = Object.keys(it).filter(function (id) { return !it[id].ok || sim.indexOf(id) >= 0; });
+    l.sort(function (a, b) { var m = function (id) { return String(it[id].resp || '').split(',').indexOf(eu) >= 0 ? 0 : 1; }; return m(a) - m(b) || it[a].nome.localeCompare(it[b].nome, 'pt-BR'); });
+    $('#dd-lista').innerHTML = l.map(function (id) { return '<label class="c-item"><input type="checkbox" value="' + esc(id) + '"' + (sim.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(it[id].nome) + ' <span class="meta-l">' + esc(A.nomeOca(it[id])) + '</span></span></label>'; }).join('') || '<p class="ajuda">Tudo da lista já foi comprado.</p>';
+  }
+  function marcados(el) { return Array.prototype.map.call(el.querySelectorAll(':checked'), function (x) { return x.value; }); }
+  // lê o formulário e diz o que falta; a primeira parte é sempre "o resto"
+  function conferir() {
+    var f = $('#form-desp').elements, total = C.lerValor(f.total.value), r = { erro: '' }, extras = [];
+    form.partes.forEach(function (p, k) {
+      var el = $('#dd-partes').children[k];
+      p.nome = el.querySelector('[data-p=nome]').value; p.valor = el.querySelector('[data-p=valor]').value; p.quem = marcados(el.querySelector('.gente'));
+      var v = C.lerValor(p.valor);
+      if (!v) r.erro = r.erro || 'Preencha o valor da parte separada, por exemplo 80,00.';
+      else if (!p.quem.length) r.erro = r.erro || 'Escolha para quem é a parte separada.';
+      extras.push({ nome: p.nome.trim(), valor: v || 0, quem: p.quem });
+    });
+    var quem = marcados($('#dd-gente')), resto = (total || 0) - C.soma(extras.map(function (p) { return p.valor; }));
+    if (!total) r.erro = 'Digite o total da compra, por exemplo 480,00.';
+    else if (resto < 0) r.erro = 'As partes separadas somam mais que o total.';
+    else if (resto > 0 && !quem.length) r.erro = r.erro || 'Escolha entre quem dividir.';
+    $('#dd-divide').textContent = form.partes.length ? 'O resto divide entre' : 'Divide entre';
+    r.d = { total: total, partes: [{ valor: Math.max(0, resto), quem: quem }].concat(extras) };
+    var txt = '';
+    if (!r.erro) {
+      var c = C.cotas(form.id, r.d), g = {};
+      Object.keys(c).forEach(function (p) { if (c[p]) (g[c[p]] = g[c[p]] || []).push(p); });
+      var vs = Object.keys(g).map(Number).sort(function (a, b) { return b - a; });
+      txt = vs.length === 2 && vs[0] - vs[1] === 1 && !form.partes.length ? 'Cerca de ' + real(vs[1]) + ' para cada um.' : vs.length === 1 ? real(vs[0]) + ' para cada um.' :
+        vs.slice(0, 5).map(function (v) { return A.junta(g[v].map(function (p) { return GENTE[p]; })) + ': ' + real(v); }).join('. ') + '.';
+    } else if (total) txt = r.erro;
+    $('#dd-previa').textContent = txt;
+    return r;
+  }
+  $('#form-desp').addEventListener('input', conferir);
+  $('#form-desp').addEventListener('change', conferir);
+  $('#dd-separar').addEventListener('click', function () { form.partes.push({ nome: '', valor: '', quem: [] }); desenharPartes(); conferir(); $('#dd-partes').lastChild.querySelector('input').focus(); });
+  $('#dd-partes').addEventListener('click', function (ev) { var b = ev.target.closest('[data-tira]'); if (!b) return; conferir(); form.partes.splice(+b.dataset.tira, 1); desenharPartes(); conferir(); });
+  $('#dd-todos').addEventListener('click', function () { var tudo = marcados($('#dd-gente')).length < C.ORDEM.length; A.fichas($('#dd-gente'), tudo ? C.ORDEM : []); conferir(); });
+  $('#dd-foto').addEventListener('change', async function () {
+    var a = this.files[0], meu = form;
+    if (!a) return;
+    miniatura('Preparando a foto…');
+    try { var b = await reduzir(a); if (form !== meu) return; form.arquivo = b; miniatura('Foto pronta. Toque para trocar', b.mini); }
+    catch (e) { if (form === meu) { form.arquivo = null; miniatura('Não consegui abrir essa foto. Tente outra'); } }
+  });
+  $('#form-desp').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var f = this.elements, r = conferir(), nm = f.nome.value.trim(), erro = $('#dd-erro'), bot = this.querySelector('[type=submit]');
+    if (!nm) { erro.textContent = 'Diga o que foi a compra.'; f.nome.focus(); return; }
+    if (r.erro) { erro.textContent = r.erro; return; }
+    var igual = form.nova && Object.keys(dados.despesas).some(function (id) { var d = dados.despesas[id]; return !d.cancelada && d.total === r.d.total && d.pagou === f.pagou.value; }), marca = r.d.total + f.pagou.value;
+    if (igual && avisoDuplo !== marca) { avisoDuplo = marca; erro.textContent = 'Já existe uma compra de ' + real(r.d.total) + ' paga por ' + GENTE[f.pagou.value] + '. Se for outra, toque em Salvar de novo.'; return; }
+    bot.disabled = true;
+    try {
+      var agora = Date.now(), a = form.antes, itens = marcados($('#dd-lista')), idFoto = form.foto, junto = {}, eu = A.eu();
+      if (form.arquivo) {
+        idFoto = novoId();
+        junto['fotos/' + idFoto] = { b: await lerB64(form.arquivo.b), por: eu }; junto['provas/fotos/' + idFoto] = prova(1);
+        if (form.foto) { junto['fotos/' + form.foto] = null; junto['provas/fotos/' + form.foto] = prova(2); }
+      }
+      var d = { nome: nm, total: r.d.total, pagou: f.pagou.value, partes: r.d.partes, itens: itens, foto: idFoto, mini: form.arquivo ? form.arquivo.mini : a ? a.mini : '', em: a ? a.em : agora,
+        hist: a ? a.hist.concat({ em: agora, t: 'mudou' + (a.total !== r.d.total ? ' o total de ' + real(a.total) + ' para ' + real(r.d.total) : ' a compra') }).slice(-30) : [] };
+      if (!salvar('despesas', form.id, d, form.base, { por: eu }, junto)) { erro.textContent = 'Esta compra mudou agora há pouco. Feche e abra de novo para ver.'; return; }
+      A.comprar(itens, f.pagou.value);
+      $('#dlg-desp').close();
+      A.recado(form.nova ? nm + ' lançada: ' + real(d.total) : 'Compra atualizada');
+    } finally { bot.disabled = false; }
+  });
+
+  /* ---------- detalhe ---------- */
+  var vendo = null;
+  function abrirDetalhe(id) {
+    var d = dados.despesas[id], c = C.cotas(id, d), it = A.dados().itens;
+    vendo = { id: id, base: versao('despesas', id) };
+    $('#dv-t').textContent = d.nome;
+    var h = '<p class="c-grande">' + real(d.total) + '</p><p class="ajuda">' + esc(Nome(d.pagou)) + ' pagou em ' + dia(d.em) + (d.por !== d.pagou ? ', lançada por ' + esc(nome(d.por)) : '') + '.' + (d.cancelada ? ' Cancelada, não entra na conta.' : '') + '</p>';
+    if (d.foto) h += '<div id="dv-foto"><p class="ajuda">Abrindo a nota…</p></div>';
+    d.partes.slice(1).forEach(function (p) { h += '<p class="ajuda">Parte separada' + (p.nome ? ', ' + esc(p.nome) : '') + ': ' + real(p.valor) + ' para ' + esc(A.junta(p.quem.map(nome))) + '.</p>'; });
+    h += '<ul class="c-cotas">' + C.ORDEM.filter(function (p) { return c[p]; }).map(function (p) { return '<li>' + foto(p) + '<span>' + esc(Nome(p)) + '</span><b>' + real(c[p]) + '</b></li>'; }).join('') + '</ul>';
+    var ns = (d.itens || []).filter(function (x) { return it[x]; }).map(function (x) { return it[x].nome; });
+    if (ns.length) h += '<p class="ajuda">Da lista: ' + esc(A.junta(ns)) + '.</p>';
+    (d.hist || []).forEach(function (x) { h += '<p class="ajuda">' + dia(x.em) + ': ' + esc(Nome(d.por)) + ' ' + esc(x.t) + '.</p>'; });
+    $('#dv-corpo').innerHTML = h;
+    var minha = d.por === A.eu();
+    if (!minha) $('#dv-corpo').insertAdjacentHTML('beforeend', '<p class="ajuda">Só ' + esc(GENTE[d.por]) + ', que lançou, pode alterar.</p>');
+    $('#dv-cancelar').hidden = !minha; $('#dv-editar').hidden = !minha || d.cancelada; $('#dv-cancelar').textContent = d.cancelada ? 'Reativar' : 'Cancelar compra';
+    $('#dlg-ver').showModal(); $('#dlg-ver').scrollTop = 0;
+    if (d.foto) abrirFoto(d.foto).then(function (u) { if (vendo.id === id && $('#dv-foto')) $('#dv-foto').innerHTML = '<a href="' + u + '" target="_blank" rel="noopener"><img alt="Nota fiscal de ' + esc(d.nome) + '" src="' + u + '"></a>'; })
+      .catch(function () { if (vendo.id === id && $('#dv-foto')) $('#dv-foto').innerHTML = '<p class="ajuda">A foto não abriu. Ela pode ainda estar subindo do celular de quem lançou.</p>'; });
+  }
+  $('#dv-editar').addEventListener('click', function () { $('#dlg-ver').close(); abrirForm(vendo.id); });
+  $('#dv-cancelar').addEventListener('click', function () {
+    var id = vendo.id, base = vendo.base;
+    A.comigo(function () {
+      var a = dados.despesas[id], n = Object.assign({}, a, { cancelada: !a.cancelada, hist: (a.hist || []).concat({ em: Date.now(), t: a.cancelada ? 'reativou a compra' : 'cancelou a compra' }).slice(-30) });
+      $('#dlg-ver').close();
+      A.recado(salvar('despesas', id, n, base, { por: a.por }) ? (n.cancelada ? 'Compra cancelada. Ela continua no histórico' : 'Compra reativada') : 'Esta compra mudou. Abra de novo');
+    });
+  });
+
+  /* ---------- pagar, confirmar, Pix ---------- */
+  var pagando = null;
+  function abrirPagar(de, para, valor) {
+    pagando = { de: de, para: para, sugerido: valor };
+    $('#dp-t').textContent = 'Pagar ' + GENTE[para];
+    $('#form-pagar').elements.valor.value = (valor / 100).toFixed(2).replace('.', ',');
+    $('#dp-erro').textContent = ''; atualizarPix(); $('#dlg-pagar').showModal();
+  }
+  function atualizarPix() {
+    var v = C.lerValor($('#form-pagar').elements.valor.value), k = dados.pix[pagando.para];
+    $('#dp-copiar').hidden = !k || !v;
+    $('#dp-ajuda').textContent = k ? 'Copie o código, cole em “Pix copia e cola” no app do seu banco e confira o nome antes de pagar.' : GENTE[pagando.para] + ' ainda não cadastrou a chave Pix. Combine direto e depois marque aqui.';
+    return v;
+  }
+  $('#form-pagar').addEventListener('input', atualizarPix);
+  $('#dp-copiar').addEventListener('click', function () {
+    var v = atualizarPix(), k = dados.pix[pagando.para], b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(C.pix(k.chave, GENTE[pagando.para], v)) : Promise.reject()).then(function () { b.textContent = 'Código copiado'; setTimeout(function () { b.textContent = 'Copiar código Pix'; }, 3000); }, function () { $('#dp-erro').textContent = 'Não deu para copiar neste navegador.'; });
+  });
+  $('#form-pagar').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var v = atualizarPix();
+    if (!v) { $('#dp-erro').textContent = 'Digite o valor que você pagou.'; return; }
+    if (v > pagando.sugerido) { $('#dp-erro').textContent = 'O valor é maior que os ' + real(pagando.sugerido) + ' do acerto.'; return; }
+    $('#dlg-pagar').close();
+    A.comigo(function () {
+      salvar('acertos', novoId(), { valor: v, status: 'pago', em: Date.now() }, null, { de: pagando.de, para: pagando.para });
+      A.recado('Marcado como pago. ' + GENTE[pagando.para] + ' confirma quando receber');
+    });
+  });
+  function mudarAcerto(id, st, txt) {
+    A.comigo(function () {
+      var a = dados.acertos[id];
+      if (a) A.recado(salvar('acertos', id, { valor: a.valor, status: st, em: a.em }, versao('acertos', id), { de: a.de, para: a.para }) ? txt : 'Esse pagamento mudou agora há pouco');
+    });
+  }
+  function abrirPix() {
+    A.comigo(function () {
+      var k = dados.pix[A.eu()], f = $('#form-pix').elements;
+      f.tipo.value = k ? k.tipo : 'celular'; f.chave.value = k ? k.chave : ''; $('#dx-erro').textContent = '';
+      $('#dlg-pix').showModal();
+    });
+  }
+  $('#form-pix').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = this.elements, c = C.normalizarPix(f.tipo.value, f.chave.value);
+    if (!c) { $('#dx-erro').textContent = { celular: 'Digite o celular com DDD, por exemplo 11 91234-5678.', cpf: 'Esse CPF não confere.', email: 'Esse e-mail não parece certo.', aleatoria: 'A chave aleatória tem 36 caracteres, com traços.' }[f.tipo.value]; return; }
+    $('#dlg-pix').close();
+    salvar('pix', A.eu(), { tipo: f.tipo.value, chave: c });
+    A.recado('Chave Pix salva');
+  });
+
+  /* ---------- cliques ---------- */
+  $('#c-corpo').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'), d = b && b.dataset, p;
+    if (!b) return;
+    if (d.verDesp) abrirDetalhe(d.verDesp);
+    else if (d.pagar) { p = d.pagar.split(','); abrirPagar(p[0], p[1], +p[2]); }
+    else if (d.receber) {
+      p = d.receber.split(',');
+      A.menu('Já recebeu de ' + GENTE[p[0]] + '?', 'Isso marca ' + real(+p[2]) + ' como recebido e tira do acerto.', [['Sim, recebi ' + real(+p[2]), '', function () {
+        A.comigo(function () { salvar('acertos', novoId(), { valor: +p[2], status: 'confirmado', em: Date.now() }, null, { de: p[0], para: p[1] }); A.recado('Recebimento registrado'); });
+      }]]);
+    }
+    else if (d.recebi) mudarAcerto(d.recebi, 'confirmado', 'Recebimento confirmado');
+    else if (d.nao) mudarAcerto(d.nao, 'cancelado', 'Pagamento desfeito; o valor voltou para o acerto');
+    else if ('pix' in d) abrirPix();
+    else if ('sair' in d) A.menu('Sair das contas?', 'Para voltar, é só entrar com sua senha.', [['Sair', '', sair]]);
+  });
+  $('#lancar').addEventListener('click', function () { abrirForm(null); });
+  $('#c-copiar').addEventListener('click', function () {
+    var s = C.saldos(dados.despesas, dados.acertos), ids = Object.keys(dados.despesas).filter(function (id) { return !dados.despesas[id].cancelada; }).sort(function (a, b) { return dados.despesas[a].em - dados.despesas[b].em; });
+    var t = '*Contas do Réveillon*\nTotal: ' + real(C.soma(ids.map(function (id) { return dados.despesas[id].total; }))) + '\n\n*Compras*\n' + ids.map(function (id) { var d = dados.despesas[id]; return '▫️ ' + d.nome + ': ' + real(d.total) + ' (' + GENTE[d.pagou] + ')'; }).join('\n') +
+      '\n\n*Acerto*\n' + (C.acerto(s).map(function (p) { return '▫️ ' + GENTE[p.de] + ' paga ' + real(p.valor) + ' para ' + GENTE[p.para]; }).join('\n') || 'Ninguém deve nada');
+    A.copiar(t, 'Resumo copiado, é só colar no WhatsApp');
+  });
+  document.querySelectorAll('[data-tela]').forEach(function (b) { b.addEventListener('click', function () { mostrar(b.dataset.tela === 'contas'); history.replaceState(null, '', b.dataset.tela === 'contas' ? '#contas' : location.pathname + location.search); }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && aberta && !enviando) ligar(); });
+  window.addEventListener('online', ligar);
+  A.aoTrocarEu(function () { if (aberta) mostrar(true); });
+  if (location.hash === '#contas') mostrar(true); else if (fila.length) ligar();   // lançou sem internet e fechou o app: sobe agora
+})();

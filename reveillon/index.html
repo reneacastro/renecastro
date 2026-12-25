@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" crossorigin>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <header class="ceu">
@@ -25,6 +25,8 @@
       <h1>Compras do Réveillon</h1>
       <button type="button" class="eu" id="eu"></button>
     </div>
+    <nav class="telas" aria-label="Telas"><button type="button" data-tela="lista" aria-pressed="true">Lista</button><button type="button" data-tela="contas" aria-pressed="false">Contas</button></nav>
+    <div class="c-saldo" id="c-saldo" role="status"></div>
     <p class="resumo"><b id="resumo"></b> <span id="virada"></span></p>
     <nav class="fogos" id="fogos" aria-label="Ir para uma ocasião"></nav>
     <p class="legenda" id="legenda">Cada fogo acende conforme a gente compra. No meio, quantos faltam.</p>
@@ -36,7 +38,7 @@
   </svg>
 </header>
 
-<div class="controles">
+<div class="controles so-lista">
   <div class="wrap">
     <div class="abas" role="group" aria-label="Dividir a lista por">
       <button type="button" data-ver="oca">Ocasião</button>
@@ -51,14 +53,34 @@
   </div>
 </div>
 
-<main class="wrap">
+<main class="wrap so-lista">
   <p id="aviso" class="aviso" role="status" hidden></p>
   <div id="lista"></div>
   <button type="button" class="link" id="nova-oca">Criar ocasião</button>
   <button type="button" class="link" id="nova-cat" hidden>Criar categoria</button>
 </main>
 
-<div class="rodape"><div class="wrap">
+<section class="wrap so-contas" aria-label="Contas">
+  <div id="c-fechada" hidden>
+    <h2 id="dl-t"></h2>
+    <p class="g-nota" id="dl-ajuda"></p>
+    <form id="form-login" novalidate>
+      <label class="campo">Quem é você<select name="quem" autocomplete="username"></select></label>
+      <label class="campo" id="dl-codigo">Código do grupo<input name="codigo" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
+      <label class="campo"><span id="dl-senha"></span><input name="senha" type="password" maxlength="60"></label>
+      <p class="erro" id="dl-erro" role="alert"></p>
+      <button type="submit" class="btn cheio largo" id="dl-ir"></button>
+    </form>
+    <button type="button" class="link" id="dl-troca"></button>
+  </div>
+  <div id="c-aberta" hidden><p id="c-aviso" class="aviso" role="status" hidden></p><div id="c-corpo"></div></div>
+</section>
+
+<div class="rodape so-contas"><div class="wrap">
+  <button type="button" class="btn" id="c-copiar">Copiar resumo</button>
+  <button type="button" class="btn cheio" id="lancar">Lançar compra</button>
+</div></div>
+<div class="rodape so-lista"><div class="wrap">
   <button type="button" class="btn" id="copiar">Copiar lista</button>
   <button type="button" class="btn cheio" id="novo">Adicionar itens</button>
 </div></div>
@@ -152,9 +174,60 @@
   </form>
 </dialog>
 
+<dialog id="dlg-desp" aria-labelledby="dd-t">
+  <form id="form-desp" novalidate>
+    <h2 id="dd-t" tabindex="-1" autofocus></h2>
+    <label class="anexo"><input type="file" id="dd-foto" accept="image/*"><img id="dd-mini" alt="" hidden><span id="dd-foto-t">Foto da nota fiscal</span></label>
+    <div class="dupla larga">
+      <label class="campo">O que foi<input name="nome" maxlength="60" list="dd-ideias" placeholder="Mercado" autocomplete="off"></label>
+      <label class="campo">Total (R$)<input name="total" inputmode="decimal" placeholder="480,00" autocomplete="off"></label>
+    </div>
+    <datalist id="dd-ideias"><option>Mercado</option><option>Açougue</option><option>Bebidas</option><option>Hortifrúti</option><option>Aluguel da casa</option><option>Combustível</option></datalist>
+    <label class="campo">Quem pagou<select name="pagou"></select></label>
+    <fieldset class="campo"><legend id="dd-divide">Divide entre</legend><div class="gente" id="dd-gente"></div><button type="button" class="link" id="dd-todos">Marcar ou desmarcar todos</button></fieldset>
+    <div id="dd-partes"></div>
+    <button type="button" class="link separar" id="dd-separar">Separar uma parte só de alguns</button>
+    <p class="previa" id="dd-previa" role="status"></p>
+    <details id="dd-itens"><summary>Marcar itens da lista como comprados</summary><div id="dd-lista"></div></details>
+    <p class="erro" id="dd-erro" role="alert"></p>
+    <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Cancelar</button><button type="submit" class="btn cheio">Salvar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-ver" aria-labelledby="dv-t">
+  <form method="dialog">
+    <h2 id="dv-t" tabindex="-1" autofocus></h2>
+    <div id="dv-corpo"></div>
+    <div class="acoes"><button type="button" class="btn perigo" id="dv-cancelar"></button><span class="vao"></span><button type="button" class="btn" data-fechar>Fechar</button><button type="button" class="btn cheio" id="dv-editar">Editar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-pagar" aria-labelledby="dp-t">
+  <form id="form-pagar" novalidate>
+    <h2 id="dp-t" tabindex="-1" autofocus></h2>
+    <label class="campo">Valor (R$)<input name="valor" inputmode="decimal" autocomplete="off"></label>
+    <p class="ajuda" id="dp-ajuda"></p>
+    <button type="button" class="btn largo" id="dp-copiar">Copiar código Pix</button>
+    <p class="erro" id="dp-erro" role="alert"></p>
+    <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Fechar</button><button type="submit" class="btn cheio">Já paguei</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-pix" aria-labelledby="dx-t">
+  <form id="form-pix" novalidate>
+    <h2 id="dx-t" tabindex="-1" autofocus>Sua chave Pix</h2>
+    <p class="ajuda">Só quem entra nas Contas vê. Se preferir não mostrar celular ou CPF, use uma chave aleatória.</p>
+    <label class="campo">Tipo<select name="tipo"><option value="celular">Celular</option><option value="cpf">CPF</option><option value="email">E-mail</option><option value="aleatoria">Chave aleatória</option></select></label>
+    <label class="campo">Chave<input name="chave" maxlength="80" autocomplete="off" autocapitalize="off"></label>
+    <p class="erro" id="dx-erro" role="alert"></p>
+    <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Cancelar</button><button type="submit" class="btn cheio">Salvar</button></div>
+  </form>
+</dialog>
+
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=3"></script>
-<script src="banco.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="dados.js?v=4"></script>
+<script src="banco.js?v=4"></script>
+<script src="app.js?v=4"></script>
+<script src="contas.js?v=4"></script>
 </body>
 </html>
