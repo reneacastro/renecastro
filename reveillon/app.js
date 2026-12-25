@@ -93,7 +93,7 @@
     ids.forEach(function (id) { if (dados.itens[id].obs) meta.push(dados.itens[id].obs); });
     var q = somaQtd(ids.map(function (id) { return dados.itens[id].qtd; }).filter(Boolean));
     return '<li class="item' + (i.ok ? ' feito' : '') + '"><label class="marca"><input type="checkbox" data-ok="' + n + '"' + (i.ok ? ' checked' : '') + ' aria-label="' + esc(i.nome) + ', comprado"></label>' +
-      '<button type="button" class="abre" data-abre="' + n + '"><span class="nome">' + esc(i.nome) + '</span>' + (q ? '<span class="qtd">' + esc(q) + '</span>' : '') +
+      '<button type="button" class="abre" data-abre="' + n + '"><span class="nome">' + esc(i.nome) + '</span>' + (q ? ' <span class="qtd">' + esc(q) + '</span>' : '') +
       '<span class="meta">' + esc(meta.join('. ')) + '</span></button>' +
       (g.length ? '<button type="button" class="dono' + (g.indexOf(pref.eu) >= 0 ? ' meu' : '') + '" data-abre="' + n + '" aria-label="' + esc(i.nome) + ': quem compra é ' + esc(nomes(g)) + '. Mudar"><span class="fotos">' + g.slice(0, 3).map(foto).join('') + '</span><span>' + (g.length > 1 ? g.length + ' pessoas' : g[0] === pref.eu ? 'Você' : GENTE[g[0]]) + '</span></button>'
         : i.ok ? '' : '<button type="button" class="pega" data-pega="' + n + '" aria-label="Eu levo ' + esc(i.nome) + '"><span>Eu levo</span></button>') + '</li>';
