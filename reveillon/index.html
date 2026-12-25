@@ -4,59 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Compras do Réveillon 2026/2027</title>
-<meta name="description" content="A lista de compras do grupo: por categoria, por ocasião e por quem compra.">
+<meta name="description" content="A lista de compras do grupo: por ocasião, por categoria e por quem compra.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0f2170">
 <meta property="og:title" content="Compras do Réveillon 2026/2027">
-<meta property="og:description" content="A lista de compras do grupo. Marque o que vai comprar e o que já comprou.">
+<meta property="og:description" content="Escolha o que você leva e marque o que já comprou.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://renecastro.com.br/reveillon/">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" crossorigin>
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
-<header class="topo wrap">
-  <h1>Compras do Réveillon</h1>
-  <p id="resumo" class="resumo"></p>
-  <div class="barra" aria-hidden="true"><i id="barra"></i></div>
-  <p id="aviso" class="aviso" role="status" hidden></p>
+<header class="ceu">
+  <div class="wrap">
+    <div class="ceu-topo">
+      <h1>Compras do Réveillon</h1>
+      <button type="button" class="eu" id="eu"></button>
+    </div>
+    <p class="resumo"><b id="resumo"></b> <span id="virada"></span></p>
+    <nav class="fogos" id="fogos" aria-label="Ir para uma ocasião"></nav>
+    <p class="legenda" id="legenda">Cada fogo acende conforme a gente compra. No meio, quantos faltam.</p>
+  </div>
+  <svg class="serra" viewBox="0 0 1200 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="#1b3596" d="M0 90V52C120 20 210 18 330 44s190 22 300-8 220-26 330 6 160 20 240-4v52z"/>
+    <path fill="#0a1650" d="M0 90V74c150-24 280-22 420-6s250 8 380-8 260-10 400 12v18z"/>
+    <path fill="#050d38" d="M574 68v-17l22-15 22 15v17z"/><path fill="#ffd34d" d="M582 54h9v8h-9zM601 54h9v14h-9z"/>
+  </svg>
 </header>
 
 <div class="controles">
   <div class="wrap">
     <div class="abas" role="group" aria-label="Dividir a lista por">
-      <button type="button" data-ver="cat">Categoria</button>
       <button type="button" data-ver="oca">Ocasião</button>
-      <button type="button" data-ver="resp">Responsável</button>
+      <button type="button" data-ver="cat">Categoria</button>
+      <button type="button" data-ver="resp">Quem compra</button>
     </div>
-    <div class="filtros">
-      <label class="sel"><span class="so-leitor">Mostrar itens de</span><select id="f-pessoa"></select></label>
-      <label class="chk"><input type="checkbox" id="f-falta"> Só o que falta</label>
-      <button type="button" class="link" id="copiar">Copiar lista</button>
+    <div class="filtros" role="group" aria-label="Filtrar">
+      <button type="button" data-filtro="meus">Só os meus</button>
+      <button type="button" data-filtro="livres">Sem ninguém</button>
+      <button type="button" data-filtro="falta">Falta comprar</button>
     </div>
   </div>
 </div>
 
-<main class="wrap" id="lista"></main>
+<main class="wrap">
+  <p id="aviso" class="aviso" role="status" hidden></p>
+  <div id="lista"></div>
+  <button type="button" class="link" id="nova-oca">Criar outra ocasião</button>
+</main>
 
-<footer class="wrap rodape">
-  <button type="button" class="link" id="nova-oca">Nova ocasião</button>
-</footer>
+<div class="rodape"><div class="wrap">
+  <button type="button" class="btn" id="copiar">Copiar lista</button>
+  <button type="button" class="btn cheio" id="novo">Adicionar itens</button>
+</div></div>
 
-<div class="flutua"><button type="button" class="btn cheio" id="novo">Adicionar item</button></div>
+<dialog id="dlg-eu" aria-labelledby="de-t">
+  <form method="dialog">
+    <h2 id="de-t" tabindex="-1" autofocus>Quem é você?</h2>
+    <p class="ajuda">Assim dá para pegar um item com um toque e ver só a sua lista. Fica salvo neste aparelho.</p>
+    <div class="gente" id="de-gente"></div>
+    <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Agora não</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-novo" aria-labelledby="dn-t">
+  <form id="form-novo">
+    <h2 id="dn-t">Adicionar itens</h2>
+    <label class="campo">O que falta na lista?<input name="nome" id="dn-nome" maxlength="80" autocomplete="off" enterkeyhint="send" autofocus></label>
+    <div class="dupla">
+      <label class="campo">Ocasião<select name="oca"></select></label>
+      <label class="campo">Categoria<select name="cat"></select></label>
+    </div>
+    <p class="ajuda" id="dn-ja" role="status"></p>
+    <div class="acoes"><button type="button" class="btn" data-fechar>Pronto</button><span class="vao"></span><button type="submit" class="btn cheio">Adicionar</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg-item" aria-labelledby="di-t">
   <form method="dialog" id="form-item">
-    <h2 id="di-t"></h2>
-    <label class="campo">O que comprar<input name="nome" maxlength="80" required autocomplete="off" enterkeyhint="done"></label>
-    <label class="campo">Quantidade<input name="qtd" maxlength="40" placeholder="Ex.: 2 kg" autocomplete="off"></label>
-    <div class="dupla">
-      <label class="campo">Categoria<select name="cat"></select></label>
-      <label class="campo">Ocasião<select name="oca"></select></label>
-    </div>
+    <h2 id="di-t" tabindex="-1" autofocus></h2>
     <fieldset class="campo"><legend>Quem compra</legend><div class="gente" id="di-gente"></div></fieldset>
+    <div class="dupla larga">
+      <label class="campo">Item<input name="nome" maxlength="80" required autocomplete="off"></label>
+      <label class="campo">Quantidade<input name="qtd" maxlength="40" placeholder="2 kg" autocomplete="off"></label>
+    </div>
+    <div class="dupla">
+      <label class="campo">Ocasião<select name="oca"></select></label>
+      <label class="campo">Categoria<select name="cat"></select></label>
+    </div>
     <label class="campo">Observação<input name="obs" maxlength="200" autocomplete="off"></label>
     <div class="acoes">
       <button type="button" class="btn perigo" id="di-apagar">Apagar</button><span class="vao"></span>
@@ -66,9 +105,18 @@
   </form>
 </dialog>
 
+<dialog id="dlg-menu" aria-labelledby="dm-t">
+  <form method="dialog">
+    <h2 id="dm-t" tabindex="-1" autofocus></h2>
+    <p class="ajuda" id="dm-ajuda"></p>
+    <div class="menu" id="dm-lista"></div>
+    <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Fechar</button></div>
+  </form>
+</dialog>
+
 <dialog id="dlg-oca" aria-labelledby="do-t">
   <form method="dialog" id="form-oca">
-    <h2 id="do-t"></h2>
+    <h2 id="do-t" tabindex="-1"></h2>
     <label class="campo">Nome<input name="nome" maxlength="60" required autocomplete="off"></label>
     <label class="campo">Quem prepara, ideias, recados<input name="nota" maxlength="200" autocomplete="off"></label>
     <div class="acoes">
@@ -81,8 +129,8 @@
 
 <dialog id="dlg-grupo" aria-labelledby="dg-t">
   <form method="dialog" id="form-grupo">
-    <h2 id="dg-t"></h2>
-    <p class="ajuda">Vale para todos os itens deste grupo que aparecem na tela e substitui quem já estava.</p>
+    <h2 id="dg-t" tabindex="-1" autofocus></h2>
+    <p class="ajuda" id="dg-ajuda"></p>
     <div class="gente" id="dg-gente"></div>
     <div class="acoes"><span class="vao"></span>
       <button type="button" class="btn" data-fechar>Cancelar</button>
@@ -91,9 +139,9 @@
   </form>
 </dialog>
 
-<div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button" class="link">Desfazer</button></div>
-<script src="dados.js?v=1"></script>
-<script src="banco.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
+<script src="dados.js?v=2"></script>
+<script src="banco.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
