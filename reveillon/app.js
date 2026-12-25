@@ -7,16 +7,24 @@
   try { Object.assign(pref, JSON.parse(localStorage.getItem('reveillon-compras:pref2')) || {}); } catch (e) {}
   if (!GENTE[pref.eu]) { pref.eu = ''; if (pref.de === 'meus') pref.de = ''; }
   var dados = { itens: {}, ocasioes: {} }, grupos = [], linhas = [], editando = null, editandoOca = null, grupoAberto = null;
-  var desfaz = null, relogio = null, noFim = null, aoEscolher = null, catManual = false;
+  var desfaz = null, relogio = null, noFim = null, aoEscolher = null, catManual = false, catFixa = false;
 
-  function mapa(l) { var m = {}; l.forEach(function (x) { m[x[0]] = x[1]; }); return m; }
+  function mapa(l) { var m = Object.create(null); l.forEach(function (x) { m[x[0]] = x[1]; }); return m; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function plano(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
   function gente(i) { return String(i.resp || '').split(',').filter(function (s) { return GENTE[s]; }); }
   function junta(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0] || ''; }
   function nomes(l) { return junta(l.map(function (s) { return s === pref.eu ? 'você' : GENTE[s]; })); }
-  function cat(i) { return CAT[i.cat] ? i.cat : 'outros'; }
+  // categoria criada no app é o próprio nome gravado no item: existe enquanto algum item usar
+  function cat(i) { return i.cat || 'outros'; }
+  function nomeCat(c) { return CAT[c] || c; }
+  function categorias() {
+    var novas = Object.create(null);
+    Object.keys(dados.itens).forEach(function (id) { var c = cat(dados.itens[id]); if (!CAT[c]) novas[c] = 1; });
+    var l = COMPRAS.categorias.slice(), fim = l.pop();
+    return l.concat(Object.keys(novas).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (c) { return [c, c]; }), [fim]);
+  }
   function oca(i) { return dados.ocasioes[i.oca] ? i.oca : ''; }
   function nomeOca(id) { return id ? dados.ocasioes[id].nome : 'Sem ocasião'; }
   function ocasioes() { return Object.keys(dados.ocasioes).sort(function (a, b) { return dados.ocasioes[a].em - dados.ocasioes[b].em; }); }
@@ -51,7 +59,7 @@
       return pref.de !== 'meus' || g.indexOf(pref.eu) >= 0;
     });
     var chaves;
-    if (pref.ver === 'cat') chaves = COMPRAS.categorias;
+    if (pref.ver === 'cat') chaves = categorias();
     else if (pref.ver === 'oca') chaves = ocasioes().map(function (o) { return [o, nomeOca(o)]; }).concat([['', 'Sem ocasião']]);
     else {
       chaves = COMPRAS.pessoas.slice().sort(function (a, b) { return (b[0] === pref.eu) - (a[0] === pref.eu); }).concat([['', 'Ninguém pegou ainda']]);
@@ -81,7 +89,7 @@
   function linha(ids) {
     var i = dados.itens[ids[0]], g = gente(i), meta = [], n = linhas.push(ids) - 1;
     if (pref.ver !== 'oca') meta.push(junta(ids.map(function (id) { return nomeOca(oca(dados.itens[id])); }).filter(function (x, k, l) { return l.indexOf(x) === k; })));
-    if (pref.ver === 'oca') meta.push(CAT[cat(i)]);
+    if (pref.ver === 'oca') meta.push(nomeCat(cat(i)));
     ids.forEach(function (id) { if (dados.itens[id].obs) meta.push(dados.itens[id].obs); });
     var q = ids.map(function (id) { return dados.itens[id].qtd; }).filter(Boolean).join(' + ');
     return '<li class="item' + (i.ok ? ' feito' : '') + '"><label class="marca"><input type="checkbox" data-ok="' + n + '"' + (i.ok ? ' checked' : '') + ' aria-label="' + esc(i.nome) + ', comprado"></label>' +
@@ -136,6 +144,7 @@
     }
     if (!grupos.length) html = '<p class="vazio">' + (!todos.length ? 'A lista está vazia.' : pref.de === 'meus' ? 'Você ' + (pref.falta && todos.some(function (i) { return gente(i).indexOf(pref.eu) >= 0; }) ? 'já comprou tudo o que pegou.' : 'ainda não pegou nada. Toque em “Eu levo” nos itens que vai comprar.') : pref.de === 'livres' ? 'Todos os itens já têm quem compre.' : 'Não falta comprar nada.') + '</p>';
     trocar($('#lista'), html);
+    $('#nova-oca').hidden = pref.ver !== 'oca'; $('#nova-cat').hidden = pref.ver !== 'cat';
   }
 
   // só mexe na tela se algo mudou, e devolve o foco a quem usa teclado
@@ -176,7 +185,24 @@
   }
   function marcados(el) { return Array.prototype.map.call(el.querySelectorAll(':checked'), function (x) { return x.value; }).join(','); }
   function opcoes(l, v) { return l.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
-  function opcoesOca(v) { return opcoes(ocasioes().map(function (o) { return [o, nomeOca(o)]; }).concat([['', 'Sem ocasião']]), v); }
+  function opcoesOca(v) { return opcoes(ocasioes().map(function (o) { return [o, nomeOca(o)]; }).concat([['', 'Sem ocasião'], ['+', 'Criar ocasião…']]), v); }
+  function opcoesCat(v) { return opcoes(categorias().concat([['+', 'Criar categoria…']]), v); }
+  function escolher(sel, v, nome) {
+    if (!Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) sel.add(new Option(nome, v), sel.options[sel.options.length - 1]);
+    sel.value = v; sel._antes = v;
+  }
+  // "Criar…" dentro do seletor: abre o nome por cima e volta com a opção nova já escolhida
+  ['#form-novo', '#form-item'].forEach(function (q) {
+    var f = $(q).elements;
+    [['oca', function (fn) { abrirOca(null, fn); }], ['cat', function (fn) { abrirCat(null, fn); }]].forEach(function (x) {
+      var s = f[x[0]];
+      s.addEventListener('change', function () {
+        if (s.value !== '+') { s._antes = s.value; return; }
+        s.value = s._antes;
+        x[1](function (v, nome) { escolher(s, v, nome); if (s === $('#form-novo').elements.cat) catManual = catFixa = true; });
+      });
+    });
+  });
   function faisca(x, y) {
     var d = document.createElement('div');
     d.className = 'faisca'; d.style.left = x + 'px'; d.style.top = y + 'px';
@@ -227,12 +253,12 @@
   }
   function abrirNovo(ocaPadrao, catPadrao) {
     var f = $('#form-novo').elements, o = ocaPadrao != null ? ocaPadrao : pref.oca;
-    f.nome.value = ''; f.oca.innerHTML = opcoesOca(dados.ocasioes[o] ? o : ''); f.cat.innerHTML = opcoes(COMPRAS.categorias, catPadrao || 'outros');
-    catManual = !!catPadrao; $('#dn-ja').textContent = '';
+    f.nome.value = ''; f.oca.innerHTML = opcoesOca(dados.ocasioes[o] ? o : ''); f.cat.innerHTML = opcoesCat('outros'); escolher(f.cat, catPadrao || 'outros', nomeCat(catPadrao)); f.oca._antes = f.oca.value;
+    catManual = catFixa = !!catPadrao; $('#dn-ja').textContent = '';
     $('#dlg-novo').showModal(); f.nome.focus();
   }
-  $('#dn-nome').addEventListener('input', function () { if (!catManual) $('#form-novo').elements.cat.value = palpite(this.value); });
-  $('#form-novo').elements.cat.addEventListener('change', function () { catManual = true; });
+  $('#dn-nome').addEventListener('input', function () { if (catManual) return; var c = palpite(this.value); escolher($('#form-novo').elements.cat, c, nomeCat(c)); });
+  $('#form-novo').elements.cat.addEventListener('change', function () { catManual = true; if (this.value !== '+') catFixa = false; });
   $('#form-novo').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var f = this.elements, nome = f.nome.value.trim(), m = {};
@@ -242,8 +268,8 @@
     if (igual) { $('#dn-ja').textContent = nome + ' já está em ' + nomeOca(f.oca.value) + '.'; return; }
     m['itens/' + novoId()] = { nome: nome, qtd: '', cat: f.cat.value, oca: f.oca.value, resp: pref.de === 'meus' ? pref.eu : '', obs: '', em: Date.now() };
     pref.oca = f.oca.value; guardar(); Banco.mudar(m);
-    $('#dn-ja').textContent = nome + ' entrou em ' + nomeOca(f.oca.value) + ', ' + CAT[f.cat.value] + '. Pode escrever o próximo.';
-    f.nome.value = ''; catManual = false;
+    $('#dn-ja').textContent = nome + ' entrou em ' + nomeOca(f.oca.value) + ', ' + nomeCat(f.cat.value) + '. Pode escrever o próximo.';
+    f.nome.value = ''; catManual = catFixa;
   });
 
   /* ---------- item ---------- */
@@ -253,7 +279,7 @@
     editando = { id: id, antes: i };
     $('#di-t').textContent = i.nome;
     f.nome.value = i.nome; f.qtd.value = i.qtd || ''; f.obs.value = i.obs || '';
-    f.cat.innerHTML = opcoes(COMPRAS.categorias, cat(i)); f.oca.innerHTML = opcoesOca(oca(i));
+    f.cat.innerHTML = opcoesCat(cat(i)); f.oca.innerHTML = opcoesOca(oca(i)); f.cat._antes = f.cat.value; f.oca._antes = f.oca.value;
     fichas($('#di-gente'), gente(i));
     $('#dlg-item').showModal(); $('#dlg-item').scrollTop = 0;
   }
@@ -299,6 +325,7 @@
     if (livres.length) a.push([livres.length === 1 ? 'Eu levo o item que está sem ninguém' : 'Eu levo os ' + livres.length + ' itens sem ninguém', '', function () { pegar(livres); }]);
     if (g.ids.length) a.push(['Definir quem compra', 'Para o grupo inteiro', function () { abrirQuem(g); }]);
     if (pref.ver !== 'resp') a.push(['Adicionar itens aqui', '', function () { abrirNovo(pref.ver === 'oca' ? g.chave : null, pref.ver === 'cat' ? g.chave : null); }]);
+    if (pref.ver === 'cat' && !CAT[g.chave]) a.push(['Mudar o nome da categoria', '', function () { abrirCat(g.chave); }]);
     if (pref.ver === 'oca' && g.chave) a.push(['Editar nome e recado', '', function () { abrirOca(g.chave); }]);
     menu(g.nome, '', a);
   }
@@ -313,25 +340,58 @@
     mudarCampo(grupoAberto.ids, 'resp', r, plural(n, 'item', 'itens') + (r ? ' com ' + nomes(r.split(',')) : ' sem ninguém'));
   });
 
+  function recusar(campo, txt) {
+    campo.setCustomValidity(txt); campo.reportValidity();
+    campo.addEventListener('input', function () { campo.setCustomValidity(''); }, { once: true });
+  }
+
+  /* ---------- categoria ---------- */
+  var editandoCat = null;
+  function abrirCat(c, volta) {
+    var f = $('#form-cat').elements;
+    editandoCat = { de: c, volta: volta };
+    $('#dc-t').textContent = c ? 'Mudar o nome da categoria' : 'Nova categoria';
+    $('#dc-ajuda').textContent = c ? 'Muda em todos os itens dela.' : volta ? '' : 'Em seguida você adiciona o primeiro item. Categoria sem item não aparece na lista.';
+    f.nome.value = c || ''; f.nome.setCustomValidity('');
+    $('#dlg-cat').showModal(); f.nome.focus();
+  }
+  $('#form-cat').addEventListener('submit', function (ev) {
+    var f = this.elements, nome = f.nome.value.trim(), e = editandoCat;
+    if (!nome) { ev.preventDefault(); f.nome.value = ''; f.nome.reportValidity(); return; }
+    var igual = categorias().find(function (c) { return c[0] !== e.de && (plano(c[1]) === plano(nome) || c[0] === plano(nome)); });
+    if (igual && e.de) { ev.preventDefault(); recusar(f.nome, 'Já existe a categoria ' + igual[1] + '.'); return; }
+    var v = igual ? igual[0] : nome;
+    if (e.volta) e.volta(v, nomeCat(v));
+    else if (!e.de) { pref.ver = 'cat'; guardarPref(); setTimeout(function () { abrirNovo(null, v); }, 0); }
+    else if (nome !== e.de) mudarCampo(Object.keys(dados.itens).filter(function (id) { return cat(dados.itens[id]) === e.de; }), 'cat', nome, 'A categoria agora é ' + nome);
+  });
+
   /* ---------- ocasião ---------- */
-  function abrirOca(id) {
+  function abrirOca(id, volta) {
     var o = id ? dados.ocasioes[id] : { nome: '', nota: '' }, f = $('#form-oca').elements;
     if (!o) return;
-    editandoOca = { id: id, antes: o };
+    editandoOca = { id: id, antes: o, volta: volta };
     $('#do-t').textContent = id ? 'Editar ocasião' : 'Nova ocasião';
-    f.nome.value = o.nome; f.nota.value = o.nota || ''; $('#do-apagar').hidden = !id;
+    f.nome.setCustomValidity(''); f.nome.value = o.nome; f.nota.value = o.nota || ''; $('#do-apagar').hidden = !id;
     $('#dlg-oca').showModal();
     (id ? $('#do-t') : f.nome).focus();
   }
   $('#form-oca').addEventListener('submit', function (ev) {
     var f = this.elements, nome = f.nome.value.trim(), nota = f.nota.value.trim(), m = {}, id = editandoOca.id;
     if (!nome) { ev.preventDefault(); f.nome.value = ''; f.nome.reportValidity(); return; }
-    if (!id) m['ocasioes/' + novoId()] = { nome: nome, nota: nota, em: Date.now() };
+    var igual = ocasioes().find(function (o) { return o !== id && plano(nomeOca(o)) === plano(nome); });
+    if (igual) {
+      if (editandoOca.volta) { editandoOca.volta(igual, nomeOca(igual)); return; }
+      ev.preventDefault(); recusar(f.nome, 'Já existe a ocasião ' + nomeOca(igual) + '.'); return;
+    }
+    var criada = id || novoId();
+    if (!id) m['ocasioes/' + criada] = { nome: nome, nota: nota, em: Date.now() };
     else {
       if (nome !== editandoOca.antes.nome) m['ocasioes/' + id + '/nome'] = nome;
       if (nota !== (editandoOca.antes.nota || '')) m['ocasioes/' + id + '/nota'] = nota;
     }
     if (Object.keys(m).length) Banco.mudar(m);
+    if (editandoOca.volta) { editandoOca.volta(criada, nome); return; }
     if (!id) { pref.ver = 'oca'; pref.de = ''; pref.falta = false; guardarPref(); recado(nome + ' foi criada'); }
   });
   $('#do-apagar').addEventListener('click', function () {
@@ -375,13 +435,14 @@
   });
   $('#novo').addEventListener('click', function () { abrirNovo(null, null); });
   $('#nova-oca').addEventListener('click', function () { abrirOca(null); });
+  $('#nova-cat').addEventListener('click', function () { abrirCat(null); });
   $('#recado button').addEventListener('click', function () { var d = desfaz; $('#recado').hidden = true; desfaz = null; if (d) d(); });
   document.querySelectorAll('dialog').forEach(function (d) {
     d.querySelector('[data-fechar]').addEventListener('click', function () { d.close(); });
     d.addEventListener('click', function (ev) {
       if (ev.target !== d) return;
       if (d.id === 'dlg-item' && Object.keys(mexidos()).length) return;   // toque fora não joga edição fora
-      if (d.id === 'dlg-oca' || d.id === 'dlg-grupo') return;
+      if (d.id === 'dlg-oca' || d.id === 'dlg-cat' || d.id === 'dlg-grupo') return;
       d.close();
     });
   });
