@@ -89,8 +89,20 @@
   function nomeOca(id) { return id ? dados.ocasioes[id].nome : 'Sem ocasião'; }
   function ocasioes() { return Object.keys(dados.ocasioes).sort(function (a, b) { return dados.ocasioes[a].em - dados.ocasioes[b].em; }); }
   function plural(n, um, muitos) { return n + ' ' + (n === 1 ? um : muitos); }
+  // um desenho por categoria, para achar o item de relance; categoria criada no app usa a etiqueta
+  var ICONES = {
+    horti: '<path d="M5 19C4.5 10 10 4.5 19.5 4.5 19.5 14 14 19.5 5 19z"/><path d="M4 20.5L13.5 10.5"/>',
+    carnes: '<path d="M4 13.5C3 8 7.5 4 13 4.5c5 .4 8 3.6 7.5 7-.4 3-3 3.5-5.5 4s-3 4-6.5 4c-2.8 0-4-3-4.5-6z"/><circle cx="14" cy="10" r="2.2"/><path d="M7.5 15.5c.8-1.2 1.8-2 3-2.300"/>',
+    frios: '<path d="M3 12.5L15.5 5c3.3.3 5.5 3.3 5.5 7.5V19H3z"/><path d="M3 12.5h18"/><circle cx="8.5" cy="16" r=".8"/><circle cx="15.5" cy="15.8" r=".8"/>',
+    padaria: '<path d="M5 11.5C2 10 3 5 7 5h10c4 0 5 5 2 6.5V19H5z"/><path d="M9.5 9v2.5M14.5 9v2.5"/>',
+    mercearia: '<path d="M7.5 3.5h9v3.5h-9z"/><path d="M8 7c-1.5.8-2 1.8-2 3v8.5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10c0-1.2-.5-2.2-2-3M6 12h12M6 16.5h12"/>',
+    bebidas: '<path d="M6 8h12l-1.5 12.5h-9z"/><path d="M12 8l1.5-4.5H17M6.7 13h10.6"/>',
+    casa: '<path d="M8 20.5v-7L10 10V7h4v3l2 3.5v7zM10 7V3.5h5L17.5 6"/><path d="M8 15.5h8"/>',
+    outros: '<path d="M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5z"/><circle cx="8.3" cy="8.3" r="1"/>'
+  };
+  function icone(c) { return '<span class="ic ic-' + (ICONES[c] ? c : 'outros') + '" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICONES[c] || ICONES.outros) + '</svg></span>'; }
   function foto(s) {
-    if (COMPRAS.semFoto.indexOf(s) >= 0) return '<span class="foto" aria-hidden="true">' + GENTE[s][0] + '</span>';
+    if (COMPRAS.semFoto.indexOf(s) >= 0) return '<span class="foto ini-' + s + '" aria-hidden="true">' + GENTE[s][0] + '</span>';
     return '<img class="foto" alt="" width="30" height="30" src="fotos/' + s + '.jpg">';
   }
 
@@ -172,15 +184,14 @@
       var sos = ids.filter(function (id) { return !gente(dados.itens[id]).length; });
       if (g.length && sos.length && !i.ok) meta.push('Sem ninguém para ' + junta(onde(sos)));
     } else if (pref.ver !== 'oca') meta.push(junta(onde(ids)));
-    if (pref.ver === 'oca') meta.push(nomeCat(cat(i)));
     ids.forEach(function (id) { if (dados.itens[id].obs) meta.push(dados.itens[id].obs); });
     if (COMPRAS.extras) meta = meta.concat(extras(ids, pref.ver === 'tudo' || pref.ver === 'resp'));
     var q = total(ids);
     return '<li class="item' + (i.ok ? ' feito' : '') + '" data-ids="' + esc(ids.join(' ')) + '"><label class="marca"><input type="checkbox" data-ok="' + n + '"' + (i.ok ? ' checked' : '') + ' aria-label="' + esc(i.nome) + ', comprado"></label>' +
-      '<button type="button" class="abre" data-abre="' + n + '"><span class="nome">' + esc(i.nome) + '</span>' + (q ? ' <span class="qtd">' + esc(q) + '</span>' : '') +
-      '<span class="meta' + (COMPRAS.extras && atrasado(ids) ? ' tarde' : '') + '">' + esc(meta.join('. ')) + '</span></button>' +
+      '<button type="button" class="abre" data-abre="' + n + '">' + (pref.ver === 'cat' ? '' : icone(cat(i))) + '<span class="a-txt"><span class="nome">' + esc(i.nome) + '</span>' + (q ? ' <span class="qtd">' + esc(q) + '</span>' : '') +
+      (meta.length ? '<span class="meta' + (COMPRAS.extras && atrasado(ids) ? ' tarde' : '') + '">' + esc(meta.join('. ')) + '</span>' : '') + (pref.ver === 'cat' ? '' : '<span class="so-leitor">. ' + esc(nomeCat(cat(i))) + '</span>') + '</span></button>' +
       (g.length ? '<button type="button" class="dono' + (g.indexOf(pref.eu) >= 0 ? ' meu' : '') + '" data-abre="' + n + '" aria-label="' + esc(i.nome) + ': quem compra é ' + esc(nomes(g)) + '. Mudar"><span class="fotos">' + g.slice(0, 3).map(foto).join('') + '</span><span>' + (g.length > 1 ? g.length + ' pessoas' : g[0] === pref.eu ? 'Você' : GENTE[g[0]]) + '</span></button>'
-        : i.ok ? '' : '<button type="button" class="pega" data-pega="' + n + '" aria-label="Eu levo ' + esc(i.nome) + '"><span>Eu levo</span></button>') + '</li>';
+        : i.ok ? '' : '<button type="button" class="pega" data-pega="' + n + '" aria-label="Eu levo ' + esc(i.nome) + '"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14"/><path d="M15 9.5v11M9.5 15h11"/></svg></button>') + '</li>';
   }
 
   /* ---------- modo mercado: só o que falta, por corredor, com letra grande e tela acesa ---------- */
@@ -196,7 +207,7 @@
     var html = categorias().map(function (c) {
       var l = prods.filter(function (x) { return cat(dados.itens[x[0]]) === c[0]; }).sort(function (a, b) { return dados.itens[a[0]].nome.localeCompare(dados.itens[b[0]].nome, 'pt-BR'); });
       if (!l.length) return '';
-      return '<section class="grupo"><div class="g-topo"><h2>' + esc(c[1]) + '</h2></div><ul class="itens">' + l.map(function (x) {
+      return '<section class="grupo"><div class="g-topo">' + icone(c[0]) + '<h2>' + esc(c[1]) + '</h2></div><ul class="itens">' + l.map(function (x) {
         var i = dados.itens[x[0]], n = linhas.push(x) - 1, q = total(x), ok = feito(x), g = donos(x), sem = q ? x.filter(function (id) { return !dados.itens[id].qtd; }) : [], m = [];
         if (g.length && !mMeus) m.push(junta(g.map(function (p) { return GENTE[p]; })));
         if (sem.length) m.push('Falta a quantidade de ' + junta(onde(sem)));
@@ -230,6 +241,17 @@
   $('#merc-todos').addEventListener('click', function () { mMeus = false; semAncora = true; desenhar(); scrollTo(0, 0); });
   $('#merc-meus').addEventListener('click', function () { comigo(function () { mMeus = true; semAncora = true; desenhar(); scrollTo(0, 0); }); });
 
+  // contagem regressiva: em dias, e em horas e minutos no dia 31
+  function virada(quando) {
+    var h = quando || new Date(), falta = new Date(2027, 0, 1) - h, dias = Math.round((new Date(2026, 11, 31) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5), m = Math.ceil(falta / 6e4);
+    var x = falta <= 0 ? ['Feliz 2027!', ''] : dias > 1 ? [dias, 'dias para a virada'] : dias === 1 ? ['Amanhã', 'é a virada'] : [(m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60 || m < 60 ? m % 60 + 'min' : ''), 'para 2027'];
+    var t = '<b>' + x[0] + '</b>' + (x[1] ? ' <span>' + x[1] + '</span>' : ''), el = $('#virada');
+    if (el._t !== t) { el._t = t; el.innerHTML = t; }
+    document.body.classList.toggle('dia-31', dias <= 0);
+  }
+  setInterval(function () { if (!document.hidden) virada(); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) virada(); });
+
   function desenhar() {
     var tudo = function () { pintar(); depois.forEach(function (f) { f(); }); };
     if (semAncora) { semAncora = false; tudo(); } else manter($('#lista'), tudo);
@@ -241,9 +263,9 @@
     var ids = Object.keys(dados.itens), todos = ids.map(function (k) { return dados.itens[k]; });
     var ok = todos.filter(function (i) { return i.ok; }).length, sem = todos.filter(function (i) { return !i.ok && !gente(i).length; }).length;
     var pronto = todos.length && ok === todos.length;
-    $('#resumo').textContent = pronto ? 'Tudo comprado. Feliz 2027!' : ok + ' de ' + todos.length + ' comprados' + (sem ? ', ' + sem + ' sem ninguém.' : '.');
-    var h = new Date(), dias = Math.round((new Date(2026, 11, 31) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5);
-    $('#virada').textContent = dias > 1 ? dias + ' dias para a virada.' : dias === 1 ? 'A virada é amanhã.' : dias === 0 ? 'A virada é hoje!' : '';
+    $('#resumo').textContent = pronto ? 'Tudo comprado!' : ok + ' de ' + todos.length + ' comprados';
+    virada();
+    document.querySelector('[data-filtro=livres]').textContent = 'Sem ninguém' + (sem ? ' (' + sem + ')' : '');
 
     $('#eu').className = 'eu' + (pref.eu ? '' : ' ninguem');
     $('#eu').innerHTML = pref.eu ? foto(pref.eu) + '<span><span class="so-leitor">Você é </span>' + GENTE[pref.eu] + '</span>' : 'Quem é você?';
@@ -262,6 +284,7 @@
     $('#aviso').hidden = !t; if ($('#aviso').textContent !== t) $('#aviso').textContent = t;
 
     document.querySelectorAll('[data-ver]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.ver === pref.ver); });
+    mostrarAtivo();
     document.querySelectorAll('[data-filtro]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.filtro === 'falta' ? pref.falta : pref.de === b.dataset.filtro); });
 
     var html = grupos.map(function (g, k) {
@@ -271,7 +294,7 @@
       var custo = !pv.v ? '' : unica ? ' Previsto: ' + real(pv.v) + (busca || pref.de || pref.falta ? '' : ', cerca de ' + real(Math.round(pv.v / COMPRAS.pessoas.length)) + ' por pessoa') + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.' : 'Previsto: ' + real(pv.v) + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.';
       var nota = unica ? 'Cada produto aparece uma vez, com o total de todas as ocasiões.' + custo : custo ? custo : pref.ver === 'oca' && g.chave && dados.ocasioes[g.chave].nota;
       return '<section class="grupo' + (unica ? ' unica' : '') + '" id="g-' + esc(g.chave) + '"><div class="g-topo">' +
-        (pref.ver === 'oca' && g.chave ? fogo([], CORES_CLARO[cor[g.chave]], true) : pref.ver === 'resp' && g.chave ? foto(g.chave) : '') +
+        (pref.ver === 'oca' && g.chave ? fogo([], CORES_CLARO[cor[g.chave]], true) : pref.ver === 'resp' && g.chave ? foto(g.chave) : pref.ver === 'cat' ? icone(g.chave) : '') +
         '<h2>' + esc(g.nome) + '</h2><span class="conta">' + (conta.length ? feitos + ' de ' + conta.length : 'nenhum item') + '</span>' +
         (unica ? '' : '<button type="button" class="pontos" data-menu="' + k + '" aria-label="Opções de ' + esc(g.nome) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>') + '</div>' +
         (nota ? '<p class="g-nota">' + esc(nota) + '</p>' : '') +
@@ -282,7 +305,7 @@
       if (parados.length) html += '<p class="sem-nada">Ainda não ' + (parados.length === 1 ? 'pegou' : 'pegaram') + ' nada: ' + esc(junta(parados)) + '.</p>';
     }
     if (busca && !grupos.length) html = '<p class="vazio">Nada com “' + esc(busca) + '” na lista.<br><button type="button" class="link" data-novo-busca>Adicionar “' + esc(busca) + '”</button></p>';
-    else if (!grupos.length) html = '<p class="vazio">' + (!todos.length ? 'A lista está vazia.' : pref.de === 'meus' ? 'Você ' + (pref.falta && todos.some(function (i) { return gente(i).indexOf(pref.eu) >= 0; }) ? 'já comprou tudo o que pegou.' : 'ainda não pegou nada. Toque em “Eu levo” nos itens que vai comprar.') : pref.de === 'livres' ? 'Todos os itens já têm quem compre.' : 'Não falta comprar nada.') + '</p>';
+    else if (!grupos.length) html = '<p class="vazio">' + (!todos.length ? 'A lista está vazia.' : pref.de === 'meus' ? 'Você ' + (pref.falta && todos.some(function (i) { return gente(i).indexOf(pref.eu) >= 0; }) ? 'já comprou tudo o que pegou.' : 'ainda não pegou nada. Toque no + dos itens que vai comprar.') : pref.de === 'livres' ? 'Todos os itens já têm quem compre.' : 'Não falta comprar nada.') + '</p>';
     trocar($('#lista'), html);
     $('#nova-oca').hidden = pref.ver !== 'oca' || !!busca; $('#nova-cat').hidden = pref.ver !== 'cat' || !!busca;
   }
@@ -321,11 +344,13 @@
     if (txt) recado(txt, function () { mudar(volta); });
   }
   function fichas(el, sim) {
-    el.innerHTML = COMPRAS.pessoas.map(function (p) {
-      return '<label><input type="checkbox" value="' + p[0] + '"' + (sim.indexOf(p[0]) >= 0 ? ' checked' : '') + '>' + foto(p[0]) + p[1] + '</label>';
+    var l = COMPRAS.pessoas.slice(), peso = function (p) { return (sim.indexOf(p[0]) >= 0 ? 0 : 2) + (p[0] === pref.eu ? 0 : 1); };
+    if (el.classList.contains('fila')) { l.sort(function (a, b) { return peso(a) - peso(b); }); el.scrollLeft = 0; }   // na faixa, quem já está e você vêm primeiro
+    el.innerHTML = l.map(function (p) {
+      return '<label><input type="checkbox" value="' + p[0] + '"' + (sim.indexOf(p[0]) >= 0 ? ' checked' : '') + '>' + foto(p[0]) + '<span>' + p[1] + '</span></label>';
     }).join('');
   }
-  function marcados(el) { return Array.prototype.map.call(el.querySelectorAll(':checked'), function (x) { return x.value; }).join(','); }
+  function marcados(el) { var l = Array.prototype.map.call(el.querySelectorAll(':checked'), function (x) { return x.value; }); return COMPRAS.pessoas.map(function (p) { return p[0]; }).filter(function (p) { return l.indexOf(p) >= 0; }).join(','); }
   function opcoes(l, v) { return l.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
   function opcoesOca(v) { return opcoes(ocasioes().map(function (o) { return [o, nomeOca(o)]; }).concat([['', 'Sem ocasião'], ['+', 'Criar ocasião…']]), v); }
   function opcoesCat(v) { return opcoes(categorias().concat([['+', 'Criar categoria…']]), v); }
@@ -609,11 +634,19 @@
     });
   });
   /* ---------- busca ---------- */
+  function painel(sim) { $('#painel').hidden = !sim; $('#buscar').setAttribute('aria-expanded', sim); mostrarAtivo(); }
+  // com o painel fechado, o filtro ligado continua à vista
+  function mostrarAtivo() {
+    var l = [pref.de === 'meus' ? 'só os meus' : pref.de === 'livres' ? 'sem ninguém' : '', pref.falta ? 'falta comprar' : ''].filter(Boolean);
+    $('#ativo').hidden = !l.length || !$('#painel').hidden; $('#ativo span').textContent = l.length ? 'Filtro: ' + junta(l) : '';
+    $('#buscar').classList.toggle('ligado', !!l.length);
+  }
+  $('#ativo button').addEventListener('click', function () { pref.de = ''; pref.falta = false; guardarPref(); $('#buscar').focus({ preventScroll: true }); });
   function fecharBusca() {
-    $('.busca').hidden = true; $('.filtros').hidden = false; $('#busca').value = '';
+    painel(false); $('#busca').value = '';
     if (busca) { busca = ''; semAncora = true; desenhar(); }
   }
-  $('#buscar').addEventListener('click', function () { $('.filtros').hidden = true; $('.busca').hidden = false; $('#busca').focus(); });
+  $('#buscar').addEventListener('click', function () { if ($('#painel').hidden) painel(true); else fecharBusca(); });
   $('#busca').addEventListener('input', function () { busca = this.value.trim(); noFim = null; semAncora = true; desenhar(); subir(); });
   $('#busca').addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); fecharBusca(); $('#buscar').focus(); } else if (ev.key === 'Enter') this.blur(); });
   $('#busca-x').addEventListener('click', function () { fecharBusca(); $('#buscar').focus(); });
@@ -624,11 +657,12 @@
   $('#recado button').addEventListener('click', function () { var d = desfaz; $('#recado').hidden = true; desfaz = null; if (d) d(); });
   document.querySelectorAll('dialog').forEach(function (d) {
     // com a janela aberta, o dedo não rola a lista de trás (o CSS trava; isto cobre iPhones em que só o CSS não basta)
-    var y0 = 0;
-    d.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; }, { passive: true });
+    var y0 = 0, x0 = 0;
+    d.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; x0 = ev.touches[0].clientX; }, { passive: true });
     d.addEventListener('touchmove', function (ev) {
       if (ev.touches.length > 1 || !ev.cancelable || window.visualViewport && visualViewport.scale > 1.01) return;
       var dy = ev.touches[0].clientY - y0, fim = d.scrollHeight - d.clientHeight;
+      if (Math.abs(ev.touches[0].clientX - x0) > Math.abs(dy) && ev.target.closest('.fila')) return;   // a faixa de pessoas rola de lado
       if (ev.target === d || fim < 1 || dy > 0 && d.scrollTop <= 0 || dy < 0 && d.scrollTop >= fim - 1) ev.preventDefault();
     }, { passive: false });
     d.querySelector('[data-fechar]').addEventListener('click', function () { d.close(); });
@@ -668,6 +702,7 @@
 
   // o que a tela de Contas usa daqui
   window.App = {
+    CORES: CORES, CORES_CLARO: CORES_CLARO, virada: virada, mercado: function () { return mercado; },
     $: $, esc: esc, GENTE: GENTE, foto: foto, junta: junta, opcoes: opcoes, fichas: fichas, recado: recado, copiar: copiar, menu: menu, trocar: trocar,
     comigo: comigo, perguntar: perguntar, eu: function () { return pref.eu; }, aoTrocarEu: function (f) { trocouEu = f; }, souEu: function (p) { pref.eu = p; guardar(); desenhar(); },
     dados: function () { return dados; }, nomeOca: function (i) { return nomeOca(oca(i)); },

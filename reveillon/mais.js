@@ -116,11 +116,14 @@
     if (novas.length) $('#nv-t').textContent = 'Desde sua última visita: ' + A.junta([[conta.novo, 'novo', 'novos'], [conta.comprado, 'comprado', 'comprados'], [conta.mudado, 'mudado', 'mudados'], [conta.apagado, 'apagado', 'apagados']].filter(function (x) { return x[0]; }).map(function (x) { return A.plural(x[0], x[1], x[2]); })) + '.';
     $('#sugerir').hidden = !semQtd().length;
     $('#inst').hidden = !!novas.length || !convite;
+    var it = A.dados().itens, eu = A.eu();
+    $('#dica').hidden = !!novas.length || !!convite || !!ler('sem-dica', 0) || !Object.keys(it).length || !!eu && Object.keys(it).some(function (id) { return A.gente(it[id]).indexOf(eu) >= 0; });
   }
   $('#nv-ver').addEventListener('click', function () {
     $('#dw-lista').innerHTML = novas.map(function (x) { return '<li>' + esc(x[1]) + '</li>'; }).join('');
     $('#dlg-novid').showModal(); $('#dlg-novid').scrollTop = 0;
   });
+  $('#dica-ok').addEventListener('click', function () { gravar('sem-dica', 1); olhar(); });
   function visto() { novas = []; olhar(); }
   $('#nv-ok').addEventListener('click', visto);
   $('#dlg-novid').addEventListener('close', visto);

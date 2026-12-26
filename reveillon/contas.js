@@ -348,7 +348,7 @@ window.Contas = (function () {
     var total = C.soma(vivas.map(function (id) { return dados.despesas[id].total; }));
 
     $('#c-saldo').innerHTML = !meu ? '<b>' + real(total) + '</b><span>Total do grupo até agora</span>' :
-      (meu.saldo ? '<span>' + (meu.saldo > 0 ? 'Você tem a receber' : 'Você tem a pagar') + '</span><b>' + real(Math.abs(meu.saldo)) + '</b>' : '<b>' + (vivas.length ? 'Você está em dia' : 'Nada para acertar') + '</b>') +
+      (meu.saldo ? '<span>' + (meu.saldo > 0 ? 'Você tem a receber' : 'Você tem a pagar') + '</span><b class="' + (meu.saldo > 0 ? 'v-rec' : 'v-pag') + '">' + real(Math.abs(meu.saldo)) + '</b>' : '<b>' + (vivas.length ? 'Você está em dia' : 'Nada para acertar') + '</b>') +
       '<span>Você pagou ' + real(meu.pagou) + '. Sua parte é ' + real(meu.parte) + ' de ' + real(total) + '.</span>';
 
     var t = estado === 'sem-sinal' ? 'Sem conexão. ' + (fila.length ? 'O que você lançou sobe quando a internet voltar.' : 'Os valores podem estar desatualizados.') : estado === 'ligando' ? 'Abrindo as contas…' : '';
@@ -391,14 +391,14 @@ window.Contas = (function () {
     var max = Math.max.apply(null, C.ORDEM.map(function (p) { return Math.abs(s[p].saldo); })) || 1;
     if (vivas.length) h += '<section class="c-sec"><h2>Saldo de cada um</h2><ul class="c-saldos">' + C.ORDEM.slice().sort(function (a, b) { return s[b].saldo - s[a].saldo; }).map(function (p) {
       var v = s[p].saldo, w = Math.abs(v) / max * 50;
-      return '<li data-ids="saldo-' + p + '">' + foto(p) + '<span class="c-quem">' + esc(Nome(p)) + '</span><span class="c-barra" aria-hidden="true"><i class="' + (v < 0 ? 'deve' : '') + '" style="width:' + w.toFixed(1) + '%"></i></span><span class="c-num">' + (v > 0 ? 'recebe ' : v < 0 ? 'paga ' : '') + real(Math.abs(v)) + '</span></li>';
+      return '<li data-ids="saldo-' + p + '">' + foto(p) + '<span class="c-quem">' + esc(Nome(p)) + '</span><span class="c-barra" aria-hidden="true"><i class="' + (v < 0 ? 'deve' : '') + '" style="width:' + w.toFixed(1) + '%"></i></span><span class="c-num' + (v > 0 ? ' v-rec' : v < 0 ? ' v-pag' : '') + '">' + (v > 0 ? 'recebe ' : v < 0 ? 'paga ' : '') + real(Math.abs(v)) + '</span></li>';
     }).join('') + '</ul></section>';
 
     var feitos = pend.filter(function (id) { return esperando.indexOf(id) < 0; });
     if (feitos.length) h += '<section class="c-sec"><h2>Pagamentos</h2><ul class="itens">' + feitos.map(function (id) {
-      var a = dados.acertos[id], st = { pago: 'Aguardando ' + nome(a.para) + ' confirmar', confirmado: 'Recebimento confirmado', cancelado: 'Cancelado' }[a.status];
-      return '<li data-ids="' + esc(id) + '" class="c-lin' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.de) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.de)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + '. ' + esc(st) + '</span></span><b>' + real(a.valor) + '</b>' +
-        (a.status === 'pago' && a.de === eu || a.status === 'confirmado' && a.para === eu ? '<button type="button" class="btn peq" data-nao="' + esc(id) + '">Desfazer</button>' : '') + '</li>';
+      var a = dados.acertos[id], st = { pago: 'Aguardando', confirmado: 'Recebido', cancelado: 'Cancelado' }[a.status], volta = a.status === 'pago' && a.de === eu || a.status === 'confirmado' && a.para === eu, tag = volta ? 'button' : 'div';
+      return '<li data-ids="' + esc(id) + '"><' + tag + (volta ? ' type="button" data-nao="' + esc(id) + '"' : '') + ' class="c-lin c-desp' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.de) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.de)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + '</span></span><span class="c-val"><b>' + real(a.valor) + '</b><span class="selo s-' + a.status + '">' + st + '</span></span>' +
+        (volta ? '<span class="so-leitor">. Toque para desfazer</span><svg class="seta" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>' : '') + '</' + tag + '></li>';
     }).join('') + '</ul></section>';
     if (eu && dados.pix[eu]) h += '<p class="c-dica">Sua chave Pix termina em <b>' + esc(dados.pix[eu].chave.slice(-4)) + '</b>, ' + (dados.pix[eu].trocada ? 'trocada' : 'cadastrada') + ' em ' + dia(dados.pix[eu].em) + '. Não foi você? Troque abaixo e avise o grupo.</p>';
     if (eu) h += '<div class="c-fim"><button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button></div>';
