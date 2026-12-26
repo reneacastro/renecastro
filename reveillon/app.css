@@ -195,7 +195,9 @@ dialog h2:focus-visible{outline:0}
 body:has(#c-aberta[hidden]) .rodape.so-contas{display:none!important}
 .rodape.so-contas .btn{padding-left:10px;padding-right:10px}
 #form-login .erro{margin:0 0 14px}
-.c-dica:has(+.link){padding-bottom:12px}
+.c-fim{display:flex;flex-direction:column;align-items:flex-start;margin-top:20px}
+.c-fim .link{margin:0}
+.c-dica:has(+.link),.c-dica:has(+.c-fim){padding-bottom:12px}
 #recado{pointer-events:none}#recado button{pointer-events:auto}
 .c-sub{margin:14px 0 4px;font-size:17px}
 #dd-mais{margin:-6px 0 12px}

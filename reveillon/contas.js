@@ -398,7 +398,7 @@ window.Contas = (function () {
         (a.status === 'pago' && a.de === eu || a.status === 'confirmado' && a.para === eu ? '<button type="button" class="btn peq" data-nao="' + esc(id) + '">Desfazer</button>' : '') + '</li>';
     }).join('') + '</ul></section>';
     if (eu && dados.pix[eu]) h += '<p class="c-dica">Sua chave Pix termina em <b>' + esc(dados.pix[eu].chave.slice(-4)) + '</b>, ' + (dados.pix[eu].trocada ? 'trocada' : 'cadastrada') + ' em ' + dia(dados.pix[eu].em) + '. Não foi você? Troque abaixo e avise o grupo.</p>';
-    if (eu) h += '<button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button>';
+    if (eu) h += '<div class="c-fim"><button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button></div>';
     A.trocar($('#c-corpo'), h);
   }
 
