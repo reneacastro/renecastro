@@ -336,6 +336,8 @@ body:not(.no-mercado) .merc,.no-mercado .ceu,.no-mercado .controles,.no-mercado 
 .tema-t{margin-top:22px}
 .tema{grid-template-columns:repeat(3,1fr)}
 .tema-a{margin:8px 0 0}
+.ver-app{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:44px;margin:14px 0 -10px;border-top:1px solid var(--linha);padding-top:4px;font-size:15px;color:var(--apagado)}
+.ver-app .link{margin:0}
 
 /* v17: menos peso na tela */
 .placar{display:flex;align-items:baseline;justify-content:space-between;gap:2px 14px;margin-top:6px}

@@ -28,7 +28,7 @@ window.Tema = (function () {
   return { ler: ler, mudar: function (t) { try { localStorage.setItem(K, t); } catch (e) {} por(); } };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=20">
+<link rel="stylesheet" href="app.css?v=21">
 </head>
 <body>
 <script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
@@ -121,6 +121,7 @@ window.Tema = (function () {
     <p class="c-rot tema-t" id="tema-t">Tema neste aparelho</p>
     <div class="abas tema" role="group" aria-labelledby="tema-t"><button type="button" data-tema="auto">Automático</button><button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button></div>
     <p class="ajuda tema-a">Automático segue o tema do celular.</p>
+    <p class="ver-app"><span id="ver-t" role="status"></span> <button type="button" class="link" id="ver-ir" hidden></button></p>
     <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Agora não</button></div>
   </form>
 </dialog>
@@ -304,11 +305,11 @@ window.Tema = (function () {
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=20"></script>
-<script src="banco.js?v=20"></script>
-<script src="app.js?v=20"></script>
-<script src="contas.js?v=20"></script>
-<script src="mais.js?v=20"></script>
-<script src="festa.js?v=20"></script>
+<script src="dados.js?v=21"></script>
+<script src="banco.js?v=21"></script>
+<script src="app.js?v=21"></script>
+<script src="contas.js?v=21"></script>
+<script src="mais.js?v=21"></script>
+<script src="festa.js?v=21"></script>
 </body>
 </html>

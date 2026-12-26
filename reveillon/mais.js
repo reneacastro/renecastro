@@ -161,16 +161,24 @@
     if (sw && sw.controller) Promise.race([sw.getRegistration().then(function (r) { return r && r.update(); }), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(vai, vai); else vai();
   }
   function ocupado() { var a = document.activeElement; return !!document.querySelector('dialog[open]') || A.mercado() || !$('#recado').hidden || !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); }
+  function dizer(t, botao, fn) { $('#ver-t').textContent = 'Versão ' + minha + '. ' + t; $('#ver-ir').hidden = !botao; $('#ver-ir').textContent = botao || ''; $('#ver-ir').onclick = fn || null; }
   function conferir(sozinho) {
     if (document.hidden) return;
-    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+    dizer('Conferindo…');
+    fetch(location.pathname + '?conferir=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
       var v = versao(t), foi = 0;
       try { foi = +sessionStorage.getItem(K + 'foi') || 0; } catch (e) {}
-      if (v <= minha) return;
+      if (!v) throw 0;
+      if (v <= minha) { dizer('É a mais recente.'); return; }
+      dizer('Saiu a versão ' + v + '.', 'Atualizar', function () { dizer('Atualizando…'); atualizar(v); });
       if (sozinho && foi !== v && !ocupado()) atualizar(v);   // uma vez por versão, para nunca ficar recarregando
       else { $('#versao').hidden = false; $('#versao-ir').onclick = function () { atualizar(v); }; }
-    }).catch(function () {});
+    }).catch(function () { dizer('Sem internet para conferir se é a mais recente.', 'Tentar de novo', function () { conferir(false); }); });
   }
+  $('#eu').addEventListener('click', function () { conferir(false); });
+  var anterior = ler('versao', 0);
+  gravar('versao', minha);
+  if (anterior && anterior < minha) A.recado('App atualizado para a versão ' + minha);
   conferir(true);
   document.addEventListener('visibilitychange', function () { conferir(true); });
   setInterval(function () { conferir(false); }, 6e5);
