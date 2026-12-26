@@ -44,7 +44,7 @@
     extras: true,   // prazo, local, preço e quem mudou: precisa das regras do banco que aceitam esses campos
     categorias: [['horti', 'Hortifrúti'], ['carnes', 'Carnes e peixes'], ['frios', 'Frios e laticínios'], ['padaria', 'Padaria'], ['mercearia', 'Mercearia'], ['bebidas', 'Bebidas'], ['casa', 'Limpeza e descartáveis'], ['outros', 'Outros']],
     pessoas: [['carla', 'Carla'], ['gustavo', 'Gustavo'], ['heloize', 'Helô'], ['marcelo', 'Marcelo'], ['natalia', 'Natalia'], ['guilherme', 'Nego'], ['rene', 'Renê'], ['tassiane', 'Tassiane'], ['tato', 'Tato'], ['valquiria', 'Valquíria']],
-    semFoto: ['natalia', 'tato'],
+    semFoto: [],
     semente: semente
   };
 })();
