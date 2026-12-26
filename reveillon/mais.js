@@ -151,6 +151,30 @@
   });
   $('#inst-nao').addEventListener('click', function () { convite = ''; gravar('sem-convite', 1); olhar(); });
 
+  /* ---------- versão nova ----------
+     Ao abrir ou voltar para o app, confere se saiu versão nova e recarrega sozinho. No meio de alguma coisa, só avisa. */
+  function versao(t) { return +(/app\.js\?v=(\d+)/.exec(t) || [])[1] || 0; }
+  var minha = versao(document.querySelector('script[src*="app.js"]').getAttribute('src'));
+  function atualizar(v) {
+    try { sessionStorage.setItem(K + 'foi', v); } catch (e) {}
+    var sw = navigator.serviceWorker, vai = function () { location.reload(); };
+    if (sw && sw.controller) Promise.race([sw.getRegistration().then(function (r) { return r && r.update(); }), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(vai, vai); else vai();
+  }
+  function ocupado() { var a = document.activeElement; return !!document.querySelector('dialog[open]') || A.mercado() || !$('#recado').hidden || !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); }
+  function conferir(sozinho) {
+    if (document.hidden) return;
+    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var v = versao(t), foi = 0;
+      try { foi = +sessionStorage.getItem(K + 'foi') || 0; } catch (e) {}
+      if (v <= minha) return;
+      if (sozinho && foi !== v && !ocupado()) atualizar(v);   // uma vez por versão, para nunca ficar recarregando
+      else { $('#versao').hidden = false; $('#versao-ir').onclick = function () { atualizar(v); }; }
+    }).catch(function () {});
+  }
+  conferir(true);
+  document.addEventListener('visibilitychange', function () { conferir(true); });
+  setInterval(function () { conferir(false); }, 6e5);
+
   A.aoDesenhar(olhar);
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) convidar('iphone');
 })();

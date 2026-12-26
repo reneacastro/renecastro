@@ -28,7 +28,7 @@ window.Tema = (function () {
   return { ler: ler, mudar: function (t) { try { localStorage.setItem(K, t); } catch (e) {} por(); } };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=18">
+<link rel="stylesheet" href="app.css?v=19">
 </head>
 <body>
 <script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
@@ -80,6 +80,7 @@ window.Tema = (function () {
 
 <main class="wrap so-lista">
   <p id="aviso" class="aviso" role="status" hidden></p>
+  <div id="versao" class="c-dica faixa" hidden><span role="status">Saiu uma versão nova do app.</span><span class="f-b"><button type="button" class="link" id="versao-ir">Atualizar</button></span></div>
   <div id="novid" class="c-dica faixa" hidden><span id="nv-t" role="status"></span><span class="f-b"><button type="button" class="link" id="nv-ver">Ver</button><button type="button" class="link" id="nv-ok">Dispensar</button></span></div>
   <div id="inst" class="c-dica faixa" hidden><span>Dá para instalar este app.</span><span class="f-b"><button type="button" class="link" id="inst-ir">Instalar</button><button type="button" class="link" id="inst-nao">Agora não</button></span></div>
   <div id="dica" class="c-dica faixa" hidden><span>Toque no + para levar um item e no círculo quando comprar.</span><span class="f-b"><button type="button" class="link" id="dica-ok">Entendi</button></span></div>
@@ -303,11 +304,11 @@ window.Tema = (function () {
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=18"></script>
-<script src="banco.js?v=18"></script>
-<script src="app.js?v=18"></script>
-<script src="contas.js?v=18"></script>
-<script src="mais.js?v=18"></script>
-<script src="festa.js?v=18"></script>
+<script src="dados.js?v=19"></script>
+<script src="banco.js?v=19"></script>
+<script src="app.js?v=19"></script>
+<script src="contas.js?v=19"></script>
+<script src="mais.js?v=19"></script>
+<script src="festa.js?v=19"></script>
 </body>
 </html>
