@@ -9,6 +9,60 @@
   var dados = { itens: {}, ocasioes: {} }, grupos = [], linhas = [], editando = null, editandoOca = null, grupoAberto = null;
   var trocouEu = function () {}, desfaz = null, relogio = null, noFim = null, aoEscolher = null, catManual = false, catFixa = false;
 
+  var mercado = false, feitosAqui = {}, mMeus = false, busca = '', semAncora = true, depois = [];
+
+  // toda mudança em item leva quem fez, para o "o que mudou"
+  function mudar(m) {
+    if (COMPRAS.extras) Object.keys(m).forEach(function (k) {
+      var p = k.split('/');
+      if (p[0] !== 'itens') return;
+      if (p.length > 2) m['itens/' + p[1] + '/por'] = pref.eu;
+      else if (m[k]) m[k] = Object.assign({}, m[k], { por: pref.eu });
+    });
+    Banco.mudar(m);
+  }
+  /* A lista é redesenhada inteira a cada mudança do grupo. Para ela não andar debaixo do dedo, a primeira linha
+     visível que continuar existindo volta para a mesma altura da tela. */
+  function manter(raiz, fn) {
+    if (!raiz.getClientRects().length || scrollY < 1) return fn();
+    var topo = 0, ver = [];
+    ['.controles', '#merc'].forEach(function (q) { var c = $(q); if (c.getClientRects().length && getComputedStyle(c).position === 'sticky') topo = Math.max(topo, c.getBoundingClientRect().bottom); });
+    raiz.querySelectorAll('[data-ids]').forEach(function (e) { var r = e.getBoundingClientRect(); if (r.bottom > topo + 8 && r.top < innerHeight) ver.push([e.dataset.ids.split(' ')[0], r.top]); });
+    fn();
+    if (!ver.length) return;
+    var agora = {};
+    raiz.querySelectorAll('[data-ids]').forEach(function (e) { e.dataset.ids.split(' ').forEach(function (id) { if (!agora[id]) agora[id] = e; }); });
+    var v = ver.find(function (x) { return agora[x[0]]; });
+    if (!v) return;
+    var d = agora[v[0]].getBoundingClientRect().top - v[1];
+    if (Math.abs(d) >= 1) scrollBy(0, d);
+  }
+  function real(c) { return 'R$\u00a0' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.'); }
+  function diaCurto(p) { return p.slice(8) + '/' + p.slice(5, 7); }
+  function hoje() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function preco(i) { return Number.isFinite(i.preco) && i.preco > 0 ? i.preco : 0; }
+  // prazo, local e preço de uma linha (que pode somar vários itens)
+  function extras(ids, comPreco) {
+    var l = ids.map(function (id) { return dados.itens[id]; }), r = [];
+    var pz = l.filter(function (i) { return !i.ok && /^\d{4}-\d\d-\d\d$/.test(i.prazo || ''); }).map(function (i) { return i.prazo; }).sort()[0];
+    if (pz) r.push(pz < hoje() ? 'Atrasado, era até ' + diaCurto(pz) : pz === hoje() ? 'Comprar hoje' : 'Até ' + diaCurto(pz));
+    unicos(l.map(function (i) { return i.local; }).filter(Boolean)).forEach(function (x) { r.push(x); });
+    var v = comPreco && l.reduce(function (a, i) { return a + preco(i); }, 0);
+    if (v) r.push('Previsto ' + real(v));
+    return r;
+  }
+  function atrasado(ids) { return ids.some(function (id) { var i = dados.itens[id]; return !i.ok && i.prazo && i.prazo < hoje(); }); }
+  // soma dos preços previstos; com pessoa, só a parte dela (item de dois donos divide por dois)
+  function previsto(ids, p) {
+    var v = 0, sem = 0;
+    ids.forEach(function (id) { var i = dados.itens[id], x = preco(i); if (!x) sem++; v += p ? x / Math.max(1, gente(i).length) : x; });
+    return { v: Math.round(v), sem: sem };
+  }
+  function bate(i) {
+    var t = plano([i.nome, i.obs, i.local, nomeOca(oca(i)), nomeCat(cat(i))].concat(gente(i).map(function (p) { return GENTE[p]; })).join(' '));
+    return plano(busca).split(/\s+/).every(function (p) { return t.indexOf(p) >= 0; });
+  }
+
   function mapa(l) { var m = Object.create(null); l.forEach(function (x) { m[x[0]] = x[1]; }); return m; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -60,6 +114,7 @@
     if (!noFim) { noFim = {}; todos.forEach(function (id) { if (dados.itens[id].ok) noFim[id] = 1; }); }
     var ids = todos.filter(function (id) {
       var i = dados.itens[id], g = gente(i);
+      if (busca) return bate(i);   // a busca olha a lista inteira, sem os filtros
       if (pref.falta && i.ok) return false;
       if (pref.de === 'livres') return !g.length;
       return pref.de !== 'meus' || g.indexOf(pref.eu) >= 0;
@@ -70,7 +125,7 @@
     else if (pref.ver === 'oca') chaves = ocasioes().map(function (o) { return [o, nomeOca(o)]; }).concat([['', 'Sem ocasião']]);
     else {
       chaves = COMPRAS.pessoas.slice().sort(function (a, b) { return (b[0] === pref.eu) - (a[0] === pref.eu); }).concat([['', 'Ninguém pegou ainda']]);
-      if (pref.de === 'meus') chaves = chaves.slice(0, 1);
+      if (pref.de === 'meus' && !busca) chaves = chaves.slice(0, 1);
     }
     grupos = chaves.map(function (c) {
       var l = ids.filter(function (id) {
@@ -97,7 +152,7 @@
         juntos.sort(function (a, b) { var x = dados.itens[a[0]], y = dados.itens[b[0]]; return (x.ok && a.some(function (id) { return noFim[id]; }) ? 1 : 0) - (y.ok && b.some(function (id) { return noFim[id]; }) ? 1 : 0) || x.nome.localeCompare(y.nome, 'pt-BR'); });
       }
       return { chave: c[0], nome: c[0] && c[0] === pref.eu && pref.ver === 'resp' ? c[1] + ' (você)' : c[1], ids: l, juntos: juntos };
-    }).filter(function (g) { return g.ids.length || (pref.ver === 'oca' && g.chave && !pref.de && !pref.falta); });
+    }).filter(function (g) { return g.ids.length || (pref.ver === 'oca' && g.chave && !pref.de && !pref.falta && !busca); });
   }
 
   function donos(ids) { return COMPRAS.pessoas.map(function (p) { return p[0]; }).filter(function (s) { return ids.some(function (id) { return gente(dados.itens[id]).indexOf(s) >= 0; }); }); }
@@ -119,16 +174,69 @@
     } else if (pref.ver !== 'oca') meta.push(junta(onde(ids)));
     if (pref.ver === 'oca') meta.push(nomeCat(cat(i)));
     ids.forEach(function (id) { if (dados.itens[id].obs) meta.push(dados.itens[id].obs); });
+    if (COMPRAS.extras) meta = meta.concat(extras(ids, pref.ver === 'tudo' || pref.ver === 'resp'));
     var q = total(ids);
-    return '<li class="item' + (i.ok ? ' feito' : '') + '"><label class="marca"><input type="checkbox" data-ok="' + n + '"' + (i.ok ? ' checked' : '') + ' aria-label="' + esc(i.nome) + ', comprado"></label>' +
+    return '<li class="item' + (i.ok ? ' feito' : '') + '" data-ids="' + esc(ids.join(' ')) + '"><label class="marca"><input type="checkbox" data-ok="' + n + '"' + (i.ok ? ' checked' : '') + ' aria-label="' + esc(i.nome) + ', comprado"></label>' +
       '<button type="button" class="abre" data-abre="' + n + '"><span class="nome">' + esc(i.nome) + '</span>' + (q ? ' <span class="qtd">' + esc(q) + '</span>' : '') +
-      '<span class="meta">' + esc(meta.join('. ')) + '</span></button>' +
+      '<span class="meta' + (COMPRAS.extras && atrasado(ids) ? ' tarde' : '') + '">' + esc(meta.join('. ')) + '</span></button>' +
       (g.length ? '<button type="button" class="dono' + (g.indexOf(pref.eu) >= 0 ? ' meu' : '') + '" data-abre="' + n + '" aria-label="' + esc(i.nome) + ': quem compra é ' + esc(nomes(g)) + '. Mudar"><span class="fotos">' + g.slice(0, 3).map(foto).join('') + '</span><span>' + (g.length > 1 ? g.length + ' pessoas' : g[0] === pref.eu ? 'Você' : GENTE[g[0]]) + '</span></button>'
         : i.ok ? '' : '<button type="button" class="pega" data-pega="' + n + '" aria-label="Eu levo ' + esc(i.nome) + '"><span>Eu levo</span></button>') + '</li>';
   }
 
+  /* ---------- modo mercado: só o que falta, por corredor, com letra grande e tela acesa ---------- */
+  function desenharMercado() {
+    linhas = [];
+    var ids = Object.keys(dados.itens).filter(function (id) { var i = dados.itens[id]; return (!i.ok || feitosAqui[id]) && (!mMeus || gente(i).indexOf(pref.eu) >= 0); });
+    ids.sort(function (a, b) { return dados.itens[a].em - dados.itens[b].em; });
+    var ja = {}, prods = [];
+    ids.forEach(function (id) { var k = produto(dados.itens[id].nome); if (ja[k]) ja[k].push(id); else prods.push(ja[k] = [id]); });
+    var feito = function (l) { return l.every(function (id) { return dados.itens[id].ok; }); }, faltam = prods.filter(function (l) { return !feito(l); }).length;
+    $('#merc-t').textContent = faltam ? (faltam === 1 ? 'Falta 1 produto' : 'Faltam ' + faltam + ' produtos') : 'Tudo comprado';
+    $('#merc-todos').setAttribute('aria-pressed', !mMeus); $('#merc-meus').setAttribute('aria-pressed', mMeus);
+    var html = categorias().map(function (c) {
+      var l = prods.filter(function (x) { return cat(dados.itens[x[0]]) === c[0]; }).sort(function (a, b) { return dados.itens[a[0]].nome.localeCompare(dados.itens[b[0]].nome, 'pt-BR'); });
+      if (!l.length) return '';
+      return '<section class="grupo"><div class="g-topo"><h2>' + esc(c[1]) + '</h2></div><ul class="itens">' + l.map(function (x) {
+        var i = dados.itens[x[0]], n = linhas.push(x) - 1, q = total(x), ok = feito(x), g = donos(x), sem = q ? x.filter(function (id) { return !dados.itens[id].qtd; }) : [], m = [];
+        if (g.length && !mMeus) m.push(junta(g.map(function (p) { return GENTE[p]; })));
+        if (sem.length) m.push('Falta a quantidade de ' + junta(onde(sem)));
+        x.forEach(function (id) { if (dados.itens[id].obs) m.push(dados.itens[id].obs); });
+        if (COMPRAS.extras) m = m.concat(extras(x));
+        return '<li data-ids="' + esc(x.join(' ')) + '"><label class="m-item' + (ok ? ' feito' : '') + '"><span class="marca"><input type="checkbox" data-ok="' + n + '"' + (ok ? ' checked' : '') + '></span><span class="m-txt"><span class="nome">' + esc(i.nome) + '</span>' + (q ? ' <span class="qtd">' + esc(q) + '</span>' : '') + (m.length ? '<span class="meta">' + esc(m.join('. ')) + '</span>' : '') + '</span></label></li>';
+      }).join('') + '</ul></section>';
+    }).join('');
+    trocar($('#lista'), html || '<p class="vazio">' + (mMeus ? 'Nada seu para comprar. Toque em “De todos” para ver o resto.' : 'Não falta comprar nada.') + '</p>');
+  }
+  var trava = null;
+  function acender() {
+    if (!mercado || document.hidden || !navigator.wakeLock) return;
+    navigator.wakeLock.request('screen').then(function (t) { if (!mercado) return t.release(); trava = t; }).catch(function () {});
+  }
+  function modoMercado(sim) {
+    if (mercado === sim) return;
+    mercado = sim; feitosAqui = {}; noFim = null; semAncora = true;
+    if (sim) { mMeus = pref.de === 'meus' && !!pref.eu; posLista = scrollY; fecharBusca(); acender(); }
+    else if (trava) { trava.release(); trava = null; }
+    document.body.classList.toggle('no-mercado', sim);
+    desenhar(); scrollTo(0, sim ? 0 : posLista);
+    $(sim ? '#merc-t' : '#mercado').focus({ preventScroll: true });
+  }
+  var posLista = 0;
+  $('#mercado').addEventListener('click', function () { history.pushState({ mercado: 1 }, ''); modoMercado(true); });
+  $('#merc-sair').addEventListener('click', function () { if (history.state && history.state.mercado) history.back(); else modoMercado(false); });
+  addEventListener('popstate', function () { modoMercado(false); });   // o voltar do celular também sai
+  if (history.state && history.state.mercado) history.replaceState(null, '');
+  document.addEventListener('visibilitychange', acender);
+  $('#merc-todos').addEventListener('click', function () { mMeus = false; semAncora = true; desenhar(); scrollTo(0, 0); });
+  $('#merc-meus').addEventListener('click', function () { comigo(function () { mMeus = true; semAncora = true; desenhar(); scrollTo(0, 0); }); });
+
   function desenhar() {
+    var tudo = function () { pintar(); depois.forEach(function (f) { f(); }); };
+    if (semAncora) { semAncora = false; tudo(); } else manter($('#lista'), tudo);
+  }
+  function pintar() {
     dados = Banco.visao();
+    if (mercado) return desenharMercado();
     montar(); linhas = [];
     var ids = Object.keys(dados.itens), todos = ids.map(function (k) { return dados.itens[k]; });
     var ok = todos.filter(function (i) { return i.ok; }).length, sem = todos.filter(function (i) { return !i.ok && !gente(i).length; }).length;
@@ -159,7 +267,9 @@
     var html = grupos.map(function (g, k) {
       var unica = pref.ver === 'tudo', conta = unica ? g.juntos.map(function (l) { return l[0]; }) : g.ids;
       var feitos = conta.filter(function (id) { return dados.itens[id].ok; }).length;
-      var nota = unica ? 'Cada produto aparece uma vez, com o total de todas as ocasiões.' : pref.ver === 'oca' && g.chave && dados.ocasioes[g.chave].nota;
+      var pv = COMPRAS.extras && (unica || pref.ver === 'resp' && g.chave) ? previsto(g.ids, unica ? '' : g.chave) : { v: 0 };
+      var custo = !pv.v ? '' : unica ? ' Previsto: ' + real(pv.v) + (busca || pref.de || pref.falta ? '' : ', cerca de ' + real(Math.round(pv.v / COMPRAS.pessoas.length)) + ' por pessoa') + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.' : 'Previsto: ' + real(pv.v) + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.';
+      var nota = unica ? 'Cada produto aparece uma vez, com o total de todas as ocasiões.' + custo : custo ? custo : pref.ver === 'oca' && g.chave && dados.ocasioes[g.chave].nota;
       return '<section class="grupo' + (unica ? ' unica' : '') + '" id="g-' + esc(g.chave) + '"><div class="g-topo">' +
         (pref.ver === 'oca' && g.chave ? fogo([], CORES_CLARO[cor[g.chave]], true) : pref.ver === 'resp' && g.chave ? foto(g.chave) : '') +
         '<h2>' + esc(g.nome) + '</h2><span class="conta">' + (conta.length ? feitos + ' de ' + conta.length : 'nenhum item') + '</span>' +
@@ -167,27 +277,30 @@
         (nota ? '<p class="g-nota">' + esc(nota) + '</p>' : '') +
         (g.ids.length ? '<ul class="itens">' + g.juntos.map(linha).join('') + '</ul>' : '') + '</section>';
     }).join('');
-    if (pref.ver === 'resp' && !pref.de && !pref.falta) {
+    if (pref.ver === 'resp' && !pref.de && !pref.falta && !busca) {
       var parados = COMPRAS.pessoas.filter(function (p) { return !grupos.some(function (g) { return g.chave === p[0]; }); }).map(function (p) { return p[1]; });
       if (parados.length) html += '<p class="sem-nada">Ainda não ' + (parados.length === 1 ? 'pegou' : 'pegaram') + ' nada: ' + esc(junta(parados)) + '.</p>';
     }
-    if (!grupos.length) html = '<p class="vazio">' + (!todos.length ? 'A lista está vazia.' : pref.de === 'meus' ? 'Você ' + (pref.falta && todos.some(function (i) { return gente(i).indexOf(pref.eu) >= 0; }) ? 'já comprou tudo o que pegou.' : 'ainda não pegou nada. Toque em “Eu levo” nos itens que vai comprar.') : pref.de === 'livres' ? 'Todos os itens já têm quem compre.' : 'Não falta comprar nada.') + '</p>';
+    if (busca && !grupos.length) html = '<p class="vazio">Nada com “' + esc(busca) + '” na lista.<br><button type="button" class="link" data-novo-busca>Adicionar “' + esc(busca) + '”</button></p>';
+    else if (!grupos.length) html = '<p class="vazio">' + (!todos.length ? 'A lista está vazia.' : pref.de === 'meus' ? 'Você ' + (pref.falta && todos.some(function (i) { return gente(i).indexOf(pref.eu) >= 0; }) ? 'já comprou tudo o que pegou.' : 'ainda não pegou nada. Toque em “Eu levo” nos itens que vai comprar.') : pref.de === 'livres' ? 'Todos os itens já têm quem compre.' : 'Não falta comprar nada.') + '</p>';
     trocar($('#lista'), html);
-    $('#nova-oca').hidden = pref.ver !== 'oca'; $('#nova-cat').hidden = pref.ver !== 'cat';
+    $('#nova-oca').hidden = pref.ver !== 'oca' || !!busca; $('#nova-cat').hidden = pref.ver !== 'cat' || !!busca;
   }
 
   // só mexe na tela se algo mudou, e devolve o foco a quem usa teclado
   function trocar(el, html) {
     if (el._html === html) return;
     var a = document.activeElement, tem = a && el.contains(a), k = tem && Object.keys(a.dataset)[0], v = k && a.dataset[k];
+    var lado = el.scrollLeft;
     el._html = html; el.innerHTML = html;
+    if (lado) el.scrollLeft = lado;
     if (!k) return;
     var alvo = Array.prototype.find.call(el.querySelectorAll('button, input'), function (x) { return x.dataset[k] === v; }) || (k === 'pega' && el.querySelector('[data-abre="' + v + '"]'));
     if (alvo) alvo.focus({ preventScroll: true });
   }
 
   function guardar() { try { localStorage.setItem('reveillon-compras:pref2', JSON.stringify(pref)); } catch (e) {} }
-  function guardarPref() { guardar(); noFim = null; desenhar(); }
+  function guardarPref() { guardar(); noFim = null; semAncora = true; desenhar(); }
   function subir() { var c = $('.controles'), y = $('main').getBoundingClientRect().top + scrollY - c.offsetHeight; if (scrollY > y) scrollTo(0, y); }
   function recado(txt, desfazer) {
     clearTimeout(relogio); desfaz = desfazer || null;
@@ -204,8 +317,8 @@
       volta['itens/' + id + '/' + campo] = antes == null ? (campo === 'ok' ? false : '') : antes;
     });
     if (!Object.keys(m).length) return;
-    Banco.mudar(m);
-    if (txt) recado(txt, function () { Banco.mudar(volta); });
+    mudar(m);
+    if (txt) recado(txt, function () { mudar(volta); });
   }
   function fichas(el, sim) {
     el.innerHTML = COMPRAS.pessoas.map(function (p) {
@@ -294,11 +407,12 @@
     var x = PISTAS.find(function (r) { return r[1].test(p); });
     return x ? x[0] : 'outros';
   }
-  function abrirNovo(ocaPadrao, catPadrao) {
+  function abrirNovo(ocaPadrao, catPadrao, nome) {
     var f = $('#form-novo').elements, o = ocaPadrao != null ? ocaPadrao : pref.oca;
     f.nome.value = ''; f.qn.value = ''; f.qm.value = 'un'; f.oca.innerHTML = opcoesOca(dados.ocasioes[o] ? o : ''); f.cat.innerHTML = opcoesCat('outros'); escolher(f.cat, catPadrao || 'outros', nomeCat(catPadrao)); f.oca._antes = f.oca.value;
     catManual = catFixa = !!catPadrao; $('#dn-ja').textContent = '';
-    $('#dlg-novo').showModal(); f.nome.focus();
+    if (nome) { f.nome.value = nome; if (!catPadrao) { var c = palpite(nome); escolher(f.cat, c, nomeCat(c)); } }
+    $('#dlg-novo').showModal(); f.nome.focus(); f.nome.dispatchEvent(new Event('input', { bubbles: true }));
   }
   $('#dn-nome').addEventListener('input', function () { if (catManual) return; var c = palpite(this.value); escolher($('#form-novo').elements.cat, c, nomeCat(c)); });
   $('#form-novo').elements.cat.addEventListener('change', function () { catManual = true; if (this.value !== '+') catFixa = false; });
@@ -310,9 +424,9 @@
     var igual = Object.keys(dados.itens).some(function (id) { return oca(dados.itens[id]) === f.oca.value && plano(dados.itens[id].nome) === plano(nome); });
     if (igual) { $('#dn-ja').textContent = nome + ' já está em ' + nomeOca(f.oca.value) + '.'; return; }
     m['itens/' + novoId()] = { nome: nome, qtd: qtd, cat: f.cat.value, oca: f.oca.value, resp: pref.de === 'meus' ? pref.eu : '', obs: '', em: Date.now() };
-    pref.oca = f.oca.value; guardar(); Banco.mudar(m);
+    pref.oca = f.oca.value; guardar(); mudar(m);
     $('#dn-ja').textContent = nome + (qtd ? ', ' + qtd + ',' : '') + ' entrou em ' + nomeOca(f.oca.value) + ', ' + nomeCat(f.cat.value) + '. Pode escrever o próximo.';
-    f.nome.value = ''; f.qn.value = ''; f.qm.value = 'un'; catManual = catFixa;
+    f.nome.value = ''; f.qn.value = ''; f.qm.value = 'un'; catManual = catFixa; $('#dn-dica').innerHTML = '';
   });
 
   /* ---------- item ---------- */
@@ -324,15 +438,20 @@
     f.nome.value = i.nome; var q = lerQtd(i.qtd); f.qn.value = q ? String(q.n / 1000).replace('.', ',') : ''; f.qm.value = q ? q.m : 'un'; f.obs.value = i.obs || '';
     f.cat.innerHTML = opcoesCat(cat(i)); f.oca.innerHTML = opcoesOca(oca(i)); f.cat._antes = f.cat.value; f.oca._antes = f.oca.value;
     fichas($('#di-gente'), gente(i));
-    $('#dlg-item').showModal(); $('#dlg-item').scrollTop = 0;
+    f.prazo.value = i.prazo || ''; f.local.value = i.local || ''; f.preco.value = preco(i) ? (i.preco / 100).toFixed(2).replace('.', ',') : '';
+    $('#di-mais').hidden = !COMPRAS.extras; $('#di-mais').open = !!(i.prazo || i.local || preco(i)); $('#di-erro').textContent = '';
+    $('#di-locais').innerHTML = unicos(Object.keys(dados.itens).map(function (k) { return dados.itens[k].local; }).filter(Boolean)).sort().map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+    $('#dlg-item').showModal(); $('#dlg-item').scrollTop = 0; f.nome.dispatchEvent(new Event('input', { bubbles: true }));
   }
   function lerItem() {
     var f = $('#form-item').elements;
-    return { nome: f.nome.value.trim(), qtd: qtdDe(f) || (lerQtd(editando.antes.qtd) ? '' : editando.antes.qtd || ''), cat: f.cat.value, oca: f.oca.value, resp: marcados($('#di-gente')), obs: f.obs.value.trim() };
+    var r = { nome: f.nome.value.trim(), qtd: qtdDe(f) || (lerQtd(editando.antes.qtd) ? '' : editando.antes.qtd || ''), cat: f.cat.value, oca: f.oca.value, resp: marcados($('#di-gente')), obs: f.obs.value.trim() };
+    if (COMPRAS.extras) { r.prazo = f.prazo.value; r.local = f.local.value.trim(); r.preco = f.preco.value.trim() ? Contas.lerValor(f.preco.value) || -1 : null; }
+    return r;
   }
   // só os campos mexidos: duas pessoas editando o mesmo item não se atropelam
   function mexidos() {
-    var n = lerItem(), i = editando.antes, a = { nome: i.nome, qtd: i.qtd || '', cat: cat(i), oca: oca(i), resp: '', obs: i.obs || '' }, m = {};
+    var n = lerItem(), i = editando.antes, a = { nome: i.nome, qtd: i.qtd || '', cat: cat(i), oca: oca(i), resp: '', obs: i.obs || '', prazo: i.prazo || '', local: i.local || '', preco: preco(i) || null }, m = {};
     a.resp = COMPRAS.pessoas.map(function (p) { return p[0]; }).filter(function (s) { return gente(i).indexOf(s) >= 0; }).join(',');
     Object.keys(n).forEach(function (k) { if (n[k] !== a[k]) m['itens/' + editando.id + '/' + k] = n[k]; });
     return m;
@@ -341,12 +460,18 @@
     var f = this.elements;
     if (!f.nome.value.trim()) { ev.preventDefault(); f.nome.value = ''; f.nome.reportValidity(); return; }
     var m = mexidos();
-    if (Object.keys(m).length) Banco.mudar(m);
+    if (m['itens/' + editando.id + '/preco'] < 0) { ev.preventDefault(); $('#di-erro').textContent = 'Escreva o preço só com números, por exemplo 45,90.'; $('#di-mais').open = true; f.preco.focus(); return; }
+    if (Object.keys(m).length) mudar(m);
+  });
+  // o "voltar" do celular fecha a janela: com mudança não salva, avisa antes
+  $('#dlg-item').addEventListener('cancel', function (ev) {
+    if (!Object.keys(mexidos()).length || $('#di-erro').textContent) return;
+    ev.preventDefault(); $('#di-erro').textContent = 'Há mudanças não salvas. Toque em Salvar, ou volte de novo para descartar.';
   });
   $('#di-apagar').addEventListener('click', function () {
     var id = editando.id, i = dados.itens[id] || editando.antes, m = {};
-    m['itens/' + id] = null; Banco.mudar(m); $('#dlg-item').close();
-    recado(i.nome + ' foi apagado', function () { var v = {}; v['itens/' + id] = i; Banco.mudar(v); });
+    m['itens/' + id] = null; mudar(m); $('#dlg-item').close();
+    recado(i.nome + ' foi apagado', function () { var v = {}; v['itens/' + id] = i; mudar(v); });
   });
 
   /* ---------- menus ---------- */
@@ -434,14 +559,14 @@
       if (nome !== editandoOca.antes.nome) m['ocasioes/' + id + '/nome'] = nome;
       if (nota !== (editandoOca.antes.nota || '')) m['ocasioes/' + id + '/nota'] = nota;
     }
-    if (Object.keys(m).length) Banco.mudar(m);
+    if (Object.keys(m).length) mudar(m);
     if (editandoOca.volta) { editandoOca.volta(criada, nome); return; }
     if (!id) { pref.ver = 'oca'; pref.de = ''; pref.falta = false; guardarPref(); recado(nome + ' foi criada'); }
   });
   $('#do-apagar').addEventListener('click', function () {
     var id = editandoOca.id, o = dados.ocasioes[id] || editandoOca.antes, m = {};
-    m['ocasioes/' + id] = null; Banco.mudar(m); $('#dlg-oca').close();
-    recado(o.nome + ' foi apagada; os itens continuam na lista', function () { var v = {}; v['ocasioes/' + id] = o; Banco.mudar(v); });
+    m['ocasioes/' + id] = null; mudar(m); $('#dlg-oca').close();
+    recado(o.nome + ' foi apagada; os itens continuam na lista', function () { var v = {}; v['ocasioes/' + id] = o; mudar(v); });
   });
 
   /* ---------- lista e controles ---------- */
@@ -449,6 +574,7 @@
     var ids = linhas[ev.target.dataset.ok];
     if (!ids) return;
     var ok = ev.target.checked, r = ev.target.getBoundingClientRect();
+    if (ok && mercado) ids.forEach(function (id) { feitosAqui[id] = 1; });
     if (ok) faisca(r.left + r.width / 2, r.top + r.height / 2);
     mudarCampo(ids, 'ok', ok, ok ? dados.itens[ids[0]].nome + ' comprado' : ids.length > 1 ? dados.itens[ids[0]].nome + ' voltou para a lista' : '');
     if (!ok && ids.length < 2) $('#recado').hidden = true;
@@ -456,14 +582,15 @@
   $('#lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.abre) abrirLinha(linhas[b.dataset.abre]);
+    if ('novoBusca' in b.dataset) { var nb = busca; fecharBusca(); abrirNovo(null, null, nb.charAt(0).toUpperCase() + nb.slice(1)); }
+    else if (b.dataset.abre) abrirLinha(linhas[b.dataset.abre]);
     else if (b.dataset.pega) pegar(linhas[b.dataset.pega]);
     else if (b.dataset.menu) abrirMenu(grupos[b.dataset.menu]);
   });
   $('#fogos').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-ir]');
     if (!b) return;
-    pref.ver = 'oca'; pref.de = ''; pref.falta = false; guardarPref();
+    pref.ver = 'oca'; pref.de = ''; pref.falta = false; fecharBusca(); guardarPref();
     var g = document.getElementById('g-' + b.dataset.ir);
     if (g) { document.documentElement.style.setProperty('--topo-fixo', $('.controles').offsetHeight - 8 + 'px'); g.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); g.querySelector('.pontos').focus({ preventScroll: true }); }
   });
@@ -477,11 +604,29 @@
       if (f === 'meus') comigo(ir); else ir();
     });
   });
+  /* ---------- busca ---------- */
+  function fecharBusca() {
+    $('.busca').hidden = true; $('.filtros').hidden = false; $('#busca').value = '';
+    if (busca) { busca = ''; semAncora = true; desenhar(); }
+  }
+  $('#buscar').addEventListener('click', function () { $('.filtros').hidden = true; $('.busca').hidden = false; $('#busca').focus(); });
+  $('#busca').addEventListener('input', function () { busca = this.value.trim(); noFim = null; semAncora = true; desenhar(); subir(); });
+  $('#busca').addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); fecharBusca(); $('#buscar').focus(); } else if (ev.key === 'Enter') this.blur(); });
+  $('#busca-x').addEventListener('click', function () { fecharBusca(); $('#buscar').focus(); });
+
   $('#novo').addEventListener('click', function () { abrirNovo(null, null); });
   $('#nova-oca').addEventListener('click', function () { abrirOca(null); });
   $('#nova-cat').addEventListener('click', function () { abrirCat(null); });
   $('#recado button').addEventListener('click', function () { var d = desfaz; $('#recado').hidden = true; desfaz = null; if (d) d(); });
   document.querySelectorAll('dialog').forEach(function (d) {
+    // com a janela aberta, o dedo não rola a lista de trás (o CSS trava; isto cobre iPhones em que só o CSS não basta)
+    var y0 = 0;
+    d.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; }, { passive: true });
+    d.addEventListener('touchmove', function (ev) {
+      if (ev.touches.length > 1 || !ev.cancelable || window.visualViewport && visualViewport.scale > 1.01) return;
+      var dy = ev.touches[0].clientY - y0, fim = d.scrollHeight - d.clientHeight;
+      if (ev.target === d || fim < 1 || dy > 0 && d.scrollTop <= 0 || dy < 0 && d.scrollTop >= fim - 1) ev.preventDefault();
+    }, { passive: false });
     d.querySelector('[data-fechar]').addEventListener('click', function () { d.close(); });
     d.addEventListener('click', function (ev) {
       if (ev.target !== d) return;
@@ -522,6 +667,7 @@
     $: $, esc: esc, GENTE: GENTE, foto: foto, junta: junta, opcoes: opcoes, fichas: fichas, recado: recado, copiar: copiar, menu: menu, trocar: trocar,
     comigo: comigo, perguntar: perguntar, eu: function () { return pref.eu; }, aoTrocarEu: function (f) { trocouEu = f; }, souEu: function (p) { pref.eu = p; guardar(); desenhar(); },
     dados: function () { return dados; }, nomeOca: function (i) { return nomeOca(oca(i)); },
+    manter: manter, aoDesenhar: function (f) { depois.push(f); f(); }, mudar: mudar, produto: produto, plano: plano, lerQtd: lerQtd, qtdDe: qtdDe, plural: plural, gente: gente, unicos: unicos, sujo: function () { return editando && Object.keys(mexidos()).length; }, editando: function () { return editando && editando.id; }, aberta: function () { return !document.body.classList.contains('nas-contas') && !mercado; },
     comprar: function (ids, quem) {
       var m = {};
       ids.forEach(function (id) {
@@ -530,7 +676,7 @@
         if (!i.ok) m['itens/' + id + '/ok'] = true;
         if (!gente(i).length) m['itens/' + id + '/resp'] = quem;
       });
-      if (Object.keys(m).length) Banco.mudar(m);
+      if (Object.keys(m).length) mudar(m);
     }
   };
 

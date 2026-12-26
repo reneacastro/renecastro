@@ -163,7 +163,7 @@ window.Contas = (function () {
   });
   function sair() {
     if (fila.length) return A.recado('Ainda há compra para subir. Espere a internet voltar para sair');
-    servidor = null; sala = ''; fotos = {}; gravarLocal('sala', ''); guardarServidor(); mostrar(true);
+    jogarRascunho(); servidor = null; sala = ''; fotos = {}; gravarLocal('sala', ''); guardarServidor(); mostrar(true);
   }
 
   /* ---------- fotos que esperam para subir ---------- */
@@ -314,11 +314,14 @@ window.Contas = (function () {
   }
 
   /* ---------- tela ---------- */
+  var pos = [0, 0];
   function mostrar(sim) {
+    var mesma = sim === aberta, y = mesma ? 0 : pos[+sim];
+    if (!mesma) pos[+aberta] = scrollY;
     aberta = sim;
     document.body.classList.toggle('nas-contas', sim);
     document.querySelectorAll('[data-tela]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.tela === 'contas') === sim); });
-    scrollTo(0, 0);
+    scrollTo(0, y);   // cada tela volta para onde estava; tocar na aba já aberta sobe ao topo
     if (!sim) {
       if (fluxo) { fluxo.close(); fluxo = null; }
       clearTimeout(espera); vez++;
@@ -376,47 +379,72 @@ window.Contas = (function () {
 
     h += '<section class="c-sec"><h2>Compras</h2>' + (ids.length ? '<ul class="itens">' + ids.map(function (id) {
       var d = dados.despesas[id], c = C.cotas(id, d), q = Object.keys(c).filter(function (p) { return c[p]; }).length;
-      return '<li><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + (C.pagos(d).length > 1 ? '<span class="fotos">' + C.pagos(d).slice(0, 3).map(function (x) { return foto(x.p); }).join('') + '</span>' : foto(C.pagos(d)[0].p)) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(quemPagou(d)) + ', ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.fotos.length > 1 ? '. Com ' + d.fotos.length + ' fotos' : d.fotos.length ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
+      return '<li data-ids="' + esc(id) + '"><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + (C.pagos(d).length > 1 ? '<span class="fotos">' + C.pagos(d).slice(0, 3).map(function (x) { return foto(x.p); }).join('') + '</span>' : foto(C.pagos(d)[0].p)) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(quemPagou(d)) + ', ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.fotos.length > 1 ? '. Com ' + d.fotos.length + ' fotos' : d.fotos.length ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
         (eu && !d.cancelada ? '<span class="meta">sua parte ' + real(c[eu] || 0) + '</span>' : '') + '</span></button></li>';
     }).join('') + '</ul>' : '<p class="vazio">Nenhuma compra lançada. Comprou algo para o grupo? Toque em “Lançar compra”.</p>') + '</section>';
 
     if (notas.length) h += '<section class="c-sec"><h2>Notas</h2><ul class="c-notas">' + notas.map(function (id) {
       var d = dados.despesas[id];
-      return '<li><button type="button" data-ver-desp="' + esc(id) + '"><span class="c-nota">' + (d.fotos[0].mini ? '<img alt="" src="' + d.fotos[0].mini + '">' : '') + (d.fotos.length > 1 ? '<span class="c-qtd">' + d.fotos.length + ' fotos</span>' : '') + '</span><b>' + esc(d.nome) + '</b><span class="meta">' + real(d.total) + '</span></button></li>';
+      return '<li data-ids="nota-' + esc(id) + '"><button type="button" data-ver-desp="' + esc(id) + '"><span class="c-nota">' + (d.fotos[0].mini ? '<img alt="" src="' + d.fotos[0].mini + '">' : '') + (d.fotos.length > 1 ? '<span class="c-qtd">' + d.fotos.length + ' fotos</span>' : '') + '</span><b>' + esc(d.nome) + '</b><span class="meta">' + real(d.total) + '</span></button></li>';
     }).join('') + '</ul></section>';
 
     var max = Math.max.apply(null, C.ORDEM.map(function (p) { return Math.abs(s[p].saldo); })) || 1;
     if (vivas.length) h += '<section class="c-sec"><h2>Saldo de cada um</h2><ul class="c-saldos">' + C.ORDEM.slice().sort(function (a, b) { return s[b].saldo - s[a].saldo; }).map(function (p) {
       var v = s[p].saldo, w = Math.abs(v) / max * 50;
-      return '<li>' + foto(p) + '<span class="c-quem">' + esc(Nome(p)) + '</span><span class="c-barra" aria-hidden="true"><i class="' + (v < 0 ? 'deve' : '') + '" style="width:' + w.toFixed(1) + '%"></i></span><span class="c-num">' + (v > 0 ? 'recebe ' : v < 0 ? 'paga ' : '') + real(Math.abs(v)) + '</span></li>';
+      return '<li data-ids="saldo-' + p + '">' + foto(p) + '<span class="c-quem">' + esc(Nome(p)) + '</span><span class="c-barra" aria-hidden="true"><i class="' + (v < 0 ? 'deve' : '') + '" style="width:' + w.toFixed(1) + '%"></i></span><span class="c-num">' + (v > 0 ? 'recebe ' : v < 0 ? 'paga ' : '') + real(Math.abs(v)) + '</span></li>';
     }).join('') + '</ul></section>';
 
     var feitos = pend.filter(function (id) { return esperando.indexOf(id) < 0; });
     if (feitos.length) h += '<section class="c-sec"><h2>Pagamentos</h2><ul class="itens">' + feitos.map(function (id) {
       var a = dados.acertos[id], st = { pago: 'Aguardando ' + nome(a.para) + ' confirmar', confirmado: 'Recebimento confirmado', cancelado: 'Cancelado' }[a.status];
-      return '<li class="c-lin' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.de) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.de)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + '. ' + esc(st) + '</span></span><b>' + real(a.valor) + '</b>' +
+      return '<li data-ids="' + esc(id) + '" class="c-lin' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.de) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.de)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + '. ' + esc(st) + '</span></span><b>' + real(a.valor) + '</b>' +
         (a.status === 'pago' && a.de === eu || a.status === 'confirmado' && a.para === eu ? '<button type="button" class="btn peq" data-nao="' + esc(id) + '">Desfazer</button>' : '') + '</li>';
     }).join('') + '</ul></section>';
     if (eu && dados.pix[eu]) h += '<p class="c-dica">Sua chave Pix termina em <b>' + esc(dados.pix[eu].chave.slice(-4)) + '</b>, ' + (dados.pix[eu].trocada ? 'trocada' : 'cadastrada') + ' em ' + dia(dados.pix[eu].em) + '. Não foi você? Troque abaixo e avise o grupo.</p>';
     if (eu) h += '<div class="c-fim"><button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button></div>';
-    A.trocar($('#c-corpo'), h);
+    A.manter($('#c-corpo'), function () { A.trocar($('#c-corpo'), h); });
   }
+
+  /* ---------- rascunho: o que foi digitado e fotografado fica no aparelho até lançar ---------- */
+  function guardarRascunho() {
+    if (!form || !form.nova || form.salvo || !$('#dlg-desp').open) return;
+    var f = $('#form-desp').elements;
+    var r = { id: form.id, nome: f.nome.value, total: f.total.value, pagou: f.pagou.value, outros: form.outros, partes: form.partes, quem: marcados($('#dd-gente')), itens: marcados($('#dd-lista')), fotos: form.fotos.map(function (x) { return { id: x.id, mini: x.mini }; }) };
+    gravarLocal('rascunho', r.nome.trim() || r.total.trim() || r.fotos.length || r.outros.length || r.partes.length ? r : null);
+  }
+  function tirarFotos(l) { l.forEach(function (x) { caixa('readwrite', function (o) { return o.delete(x.id); }).catch(function () {}); }); }
+  function jogarRascunho() { var r = ler('rascunho', null); if (r) tirarFotos(r.fotos || []); gravarLocal('rascunho', null); }
+  async function trazerFotos(r, meu) {
+    var perdeu = 0;
+    for (var x of r.fotos || []) {
+      var b = await caixa('readonly', function (o) { return o.get(x.id); }).catch(function () {});
+      if (form !== meu) return;
+      if (b) meu.fotos.push({ id: x.id, mini: x.mini, b64: b }); else perdeu++;
+    }
+    meu.preparando = 0; desenharFotos(); guardarRascunho();
+    if (perdeu) $('#dd-foto-e').textContent = 'A foto da nota não ficou guardada. Anexe de novo.';
+  }
+  function retrato() { var r = conferir(), f = $('#form-desp').elements; return JSON.stringify([f.nome.value, f.total.value, r.d, form.fotos.map(function (x) { return x.id; }), marcados($('#dd-lista'))]); }
 
   /* ---------- lançar / editar ---------- */
   function abrirForm(id) {
     A.comigo(function () {
-      var d = id ? dados.despesas[id] : null, f = $('#form-desp').elements;
+      var d = id ? dados.despesas[id] : null, f = $('#form-desp').elements, r = id ? null : ler('rascunho', null);
       form = { id: id || novoId(), nova: !id, base: id ? versao('despesas', id) : 0, antes: d, fotos: d ? d.fotos.slice() : [], preparando: 0, partes: [], outros: d ? C.pagos(d).slice(1).map(function (x) { return { p: x.p, valor: (x.valor / 100).toFixed(2).replace('.', ',') }; }) : [], todos: d ? d.partes[0].quem.slice() : C.ORDEM.slice() };
-      avisoDuplo = '';
+      if (r) { form.id = r.id; form.outros = r.outros || []; form.partes = r.partes || []; form.todos = (r.quem || C.ORDEM).filter(function (p) { return GENTE[p]; }); form.preparando = (r.fotos || []).length ? 1 : 0; }
+      avisoDuplo = ''; $('#dd-rasc').hidden = !r; $('#dlg-desp [data-fechar]').textContent = id ? 'Cancelar' : 'Fechar';
       $('#dd-t').textContent = id ? 'Editar compra' : 'Lançar compra';
       f.nome.value = d ? d.nome : ''; f.total.value = d ? (d.total / 100).toFixed(2).replace('.', ',') : '';
       f.pagou.innerHTML = A.opcoes(COMPRAS.pessoas, d ? C.pagos(d)[0].p : A.eu());
+      if (r) { f.nome.value = r.nome; f.total.value = r.total; f.pagou.value = GENTE[r.pagou] ? r.pagou : A.eu(); }
       if (d) form.partes = d.partes.slice(1).map(function (p) { return { nome: p.nome || '', valor: (p.valor / 100).toFixed(2).replace('.', ','), quem: p.quem.slice() }; });
       $('#dd-foto').value = ''; $('#dd-foto-e').textContent = ''; desenharFotos();
       A.fichas($('#dd-gente'), form.todos);
-      desenharOutros(); desenharPartes(); desenharItens(d ? d.itens || [] : []); $('#dd-itens').open = false;
+      desenharOutros(); desenharPartes(); desenharItens(d ? d.itens || [] : r ? r.itens || [] : []); $('#dd-itens').open = false;
       $('#dd-erro').textContent = ''; conferir();
       $('#dlg-desp').showModal(); $('#dlg-desp').scrollTop = 0;
+      form.inicio = retrato();
+      if (r && form.preparando) trazerFotos(r, form);
     });
   }
   function desenharFotos() {
@@ -487,8 +515,17 @@ window.Contas = (function () {
     $('#dd-previa').textContent = txt;
     return r;
   }
-  $('#form-desp').addEventListener('input', conferir);
-  $('#form-desp').addEventListener('change', conferir);
+  $('#form-desp').addEventListener('input', function () { conferir(); guardarRascunho(); });
+  $('#form-desp').addEventListener('change', function () { conferir(); guardarRascunho(); });
+  $('#form-desp').addEventListener('click', function () { setTimeout(guardarRascunho, 0); });   // tirar parte, foto ou pagador
+  $('#dd-zero').addEventListener('click', function () { jogarRascunho(); form = null; $('#dlg-desp').close(); abrirForm(null); });
+  $('#dlg-desp').addEventListener('close', function () {
+    if (form && form.nova && !form.salvo && ler('rascunho', null)) A.recado('Rascunho guardado. Ele volta em “Lançar compra”');
+  });
+  $('#dlg-desp').addEventListener('cancel', function (ev) {
+    if (!form || form.nova || form.avisado || retrato() === form.inicio) return;
+    ev.preventDefault(); form.avisado = 1; $('#dd-erro').textContent = 'Há mudanças não salvas. Toque em Salvar, ou volte de novo para descartar.'; $('#dd-erro').scrollIntoView({ block: 'nearest' });
+  });
   $('#dd-separar').addEventListener('click', function () { form.partes.push({ nome: '', valor: '', quem: [] }); desenharPartes(); conferir(); $('#dd-partes').lastChild.querySelector('input').focus(); });
   $('#dd-mais').addEventListener('click', function () { conferir(); form.outros.push({ p: '', valor: '' }); desenharOutros(); conferir(); $('#dd-pagaram').lastChild.querySelector('select').focus(); });
   $('#dd-pagaram').addEventListener('click', function (ev) { var b = ev.target.closest('[data-tirao]'); if (!b) return; conferir(); form.outros.splice(+b.dataset.tirao, 1); desenharOutros(); conferir(); $('#dd-mais').focus(); });
@@ -500,16 +537,20 @@ window.Contas = (function () {
     if (!arqs.length) return;
     $('#dd-foto-e').textContent = ''; meu.preparando = 1; desenharFotos();
     for (var a of arqs.slice(0, cabem)) {
-      try { var x = await reduzir(a); meu.fotos.push({ id: novoId(), mini: x.mini, b: x.b }); } catch (e) { falhou++; }
+      try {
+        var x = await reduzir(a), nova = { id: novoId(), mini: x.mini, b64: await lerB64(x.b) };
+        meu.fotos.push(nova);
+        if (meu.nova) await caixa('readwrite', function (o) { return o.put(nova.b64, nova.id); }).catch(function () {});
+      } catch (e) { falhou++; }
       if (form !== meu) return;
-      desenharFotos();
+      desenharFotos(); guardarRascunho();
     }
     meu.preparando = 0; desenharFotos();
     $('#dd-foto-e').textContent = (falhou ? 'Não consegui abrir ' + (falhou === 1 ? 'uma foto' : falhou + ' fotos') + '. Tente outra. ' : '') + (arqs.length > cabem ? 'Cabem até 4 fotos por compra. As que passaram ficaram de fora.' : '');
   });
   $('#dd-fotos').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-tiraf]'); if (!b || form.preparando) return;
-    form.fotos.splice(+b.dataset.tiraf, 1); $('#dd-foto-e').textContent = ''; desenharFotos(); $('#dd-foto').focus();
+    var fora = form.fotos.splice(+b.dataset.tiraf, 1); if (form.nova) tirarFotos(fora); $('#dd-foto-e').textContent = ''; desenharFotos(); $('#dd-foto').focus();
   });
   $('#form-desp').addEventListener('submit', async function (ev) {
     ev.preventDefault();
@@ -522,7 +563,7 @@ window.Contas = (function () {
     bot.disabled = true;
     try {
       var agora = Date.now(), a = form.antes, itens = marcados($('#dd-lista')), junto = {}, eu = A.eu(), minhas = form.fotos;
-      for (var x of minhas) if (x.b) junto['fotos/' + x.id] = await esperar(x.id, await lerB64(x.b), eu);
+      for (var x of minhas) if (x.b64) junto['fotos/' + x.id] = await esperar(x.id, x.b64, eu);
       var sairam = a ? a.fotos.filter(function (y) { return !minhas.some(function (z) { return z.id === y.id; }); }) : [];
       sairam.forEach(function (y) { junto['fotos/' + y.id] = null; });
       var mexeu = sairam.length || Object.keys(junto).length;
@@ -531,6 +572,7 @@ window.Contas = (function () {
       if (r.d.pagadores.length > 1) d.pagadores = r.d.pagadores; else d.pagou = f.pagou.value;
       if (!salvar('despesas', form.id, d, form.base, { por: eu }, junto)) { largar(junto); erro.textContent = 'Esta compra mudou agora há pouco. Feche e abra de novo para ver.'; return; }
       A.comprar(itens, quemS.join());
+      form.salvo = 1; if (form.nova) gravarLocal('rascunho', null);   // as fotos seguem na fila
       $('#dlg-desp').close();
       A.recado(form.nova ? 'Lançado: ' + nm + ', ' + real(d.total) : 'Compra atualizada');
     } finally { bot.disabled = false; }

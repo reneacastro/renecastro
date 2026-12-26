@@ -13,19 +13,21 @@
 <meta property="og:url" content="https://renecastro.com.br/reveillon/">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Compras">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" crossorigin media="print" onload="this.media='all'">
-<link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="app.css?v=14">
 </head>
 <body>
+<script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
 <header class="ceu">
   <div class="wrap">
     <div class="ceu-topo">
       <h1>Compras do Réveillon</h1>
       <button type="button" class="eu" id="eu"></button>
     </div>
-    <nav class="telas" aria-label="Telas"><button type="button" data-tela="lista" aria-pressed="true">Lista</button><button type="button" data-tela="contas" aria-pressed="false">Contas</button></nav>
+    <nav class="telas" aria-label="Telas"><button type="button" data-tela="lista" aria-pressed="true">Lista</button><button type="button" data-tela="contas" aria-pressed="false">Contas</button><button type="button" class="so-lista" id="mercado">Modo mercado</button></nav>
     <div class="c-saldo" id="c-saldo" role="status"></div>
     <p class="resumo"><b id="resumo"></b> <span id="virada"></span></p>
     <nav class="fogos" id="fogos" aria-label="Ir para uma ocasião"></nav>
@@ -46,7 +48,9 @@
       <button type="button" data-ver="resp">Quem compra</button>
       <button type="button" data-ver="tudo">Lista única</button>
     </div>
+    <div class="busca" role="search" hidden><input type="search" id="busca" aria-label="Buscar na lista" placeholder="Item, ocasião ou pessoa" autocomplete="off" enterkeyhint="search"><button type="button" class="link" id="busca-x">Fechar</button></div>
     <div class="filtros" role="group" aria-label="Filtrar">
+      <button type="button" id="buscar" aria-label="Buscar na lista"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
       <button type="button" data-filtro="meus">Só os meus</button>
       <button type="button" data-filtro="livres">Sem ninguém</button>
       <button type="button" data-filtro="falta">Falta comprar</button>
@@ -54,11 +58,19 @@
   </div>
 </div>
 
+<div class="merc" id="merc"><div class="wrap">
+  <h2 id="merc-t" tabindex="-1" role="status"></h2><button type="button" class="btn peq" id="merc-sair">Sair</button>
+  <div class="filtros" role="group" aria-label="Mostrar"><button type="button" id="merc-todos">De todos</button><button type="button" id="merc-meus">Só os meus</button></div>
+</div></div>
+
 <main class="wrap so-lista">
   <p id="aviso" class="aviso" role="status" hidden></p>
+  <div id="novid" class="c-dica faixa" hidden><span id="nv-t" role="status"></span><span class="f-b"><button type="button" class="link" id="nv-ver">Ver</button><button type="button" class="link" id="nv-ok">Dispensar</button></span></div>
+  <div id="inst" class="c-dica faixa" hidden><span>Dá para instalar este app.</span><span class="f-b"><button type="button" class="link" id="inst-ir">Instalar</button><button type="button" class="link" id="inst-nao">Agora não</button></span></div>
   <div id="lista"></div>
   <button type="button" class="link" id="nova-oca">Criar ocasião</button>
   <button type="button" class="link" id="nova-cat" hidden>Criar categoria</button>
+  <button type="button" class="link" id="sugerir" hidden>Sugerir as quantidades que faltam</button>
 </main>
 
 <section class="wrap so-contas" aria-label="Contas">
@@ -105,6 +117,7 @@
       <label class="campo">Ocasião<select name="oca"></select></label>
       <label class="campo">Categoria<select name="cat"></select></label>
     </div>
+    <div id="dn-dica" role="status"></div>
     <p class="ajuda" id="dn-ja" role="status"></p>
     <div class="acoes"><button type="button" class="btn" data-fechar>Pronto</button><span class="vao"></span><button type="submit" class="btn cheio">Adicionar</button></div>
   </form>
@@ -123,12 +136,41 @@
       <label class="campo">Ocasião<select name="oca"></select></label>
       <label class="campo">Categoria<select name="cat"></select></label>
     </div>
+    <div id="di-dica" role="status"></div>
     <label class="campo">Observação<input name="obs" maxlength="200" autocomplete="off"></label>
+    <details id="di-mais"><summary>Prazo, local e preço</summary>
+      <div class="dupla">
+        <label class="campo">Comprar até<input name="prazo" type="date" min="2026-12-01" max="2027-12-31"></label>
+        <label class="campo">Preço previsto (R$)<input name="preco" inputmode="decimal" maxlength="10" placeholder="45,90" autocomplete="off"></label>
+      </div>
+      <label class="campo">Onde comprar<input name="local" maxlength="40" list="di-locais" placeholder="Atacado, feira, açougue" autocomplete="off"></label>
+      <datalist id="di-locais"></datalist>
+      <p class="ajuda">O preço é o da quantidade toda, não o da unidade.</p>
+    </details>
+    <p class="erro" id="di-erro" role="alert"></p>
     <div class="acoes">
       <button type="button" class="btn perigo" id="di-apagar">Apagar</button><span class="vao"></span>
       <button type="button" class="btn" data-fechar>Cancelar</button>
       <button type="submit" class="btn cheio">Salvar</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-sug" aria-labelledby="ds-t">
+  <form method="dialog" id="form-sug">
+    <h2 id="ds-t" tabindex="-1" autofocus>Sugerir quantidades</h2>
+    <p class="ajuda" id="ds-ajuda"></p>
+    <button type="button" class="link" id="ds-todos">Marcar ou desmarcar todos</button>
+    <div id="ds-lista"></div>
+    <div class="acoes grudado"><span class="vao"></span><button type="button" class="btn" data-fechar>Cancelar</button><button type="submit" class="btn cheio" id="ds-ir">Preencher</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-novid" aria-labelledby="dw-t">
+  <form method="dialog">
+    <h2 id="dw-t" tabindex="-1" autofocus>O que mudou</h2>
+    <ul class="mudou" id="dw-lista"></ul>
+    <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Fechar</button></div>
   </form>
 </dialog>
 
@@ -181,6 +223,7 @@
 <dialog id="dlg-desp" aria-labelledby="dd-t">
   <form id="form-desp" novalidate>
     <h2 id="dd-t" tabindex="-1" autofocus></h2>
+    <p class="ajuda" id="dd-rasc" hidden>Este é o rascunho que você deixou. <button type="button" class="link" id="dd-zero">Começar do zero</button></p>
     <ul class="c-minis" id="dd-fotos"></ul>
     <label class="anexo" id="dd-anexo"><input type="file" id="dd-foto" accept="image/*" multiple><span id="dd-foto-t" role="status">Foto da nota fiscal</span></label>
     <p class="erro" id="dd-foto-e" role="alert"></p>
@@ -241,9 +284,10 @@
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=13"></script>
-<script src="banco.js?v=13"></script>
-<script src="app.js?v=13"></script>
-<script src="contas.js?v=13"></script>
+<script src="dados.js?v=14"></script>
+<script src="banco.js?v=14"></script>
+<script src="app.js?v=14"></script>
+<script src="contas.js?v=14"></script>
+<script src="mais.js?v=14"></script>
 </body>
 </html>

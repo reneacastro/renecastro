@@ -5,7 +5,7 @@
 window.Banco = (function () {
   var URL_BANCO = COMPRAS.banco, K = 'reveillon-compras:';
   var servidor = ler('servidor', null), fila = ler('fila', []);
-  var estado = 'ligando', fluxo = null, enviando = false, espera = null, avisar = function () {}, recusou = function () {};
+  var estado = 'ligando', lido = 0, fluxo = null, enviando = false, espera = null, avisar = function () {}, recusou = function () {};
 
   function ler(k, padrao) { try { var v = JSON.parse(localStorage.getItem(K + k)); return v == null ? padrao : v; } catch (e) { return padrao; } }
   function gravar(k, v) { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} }
@@ -61,7 +61,7 @@ window.Banco = (function () {
           servidor = d2 || {};
           if (!servidor.semeado) throw new Error('não semeou');
         });
-      }).then(function () { gravar('servidor', servidor); mudarEstado('ligado'); ouvir(); enviar(); });
+      }).then(function () { lido++; gravar('servidor', servidor); mudarEstado('ligado'); ouvir(); enviar(); });
     }).catch(function () { mudarEstado('sem-sinal'); maisTarde(8000); });
   }
   function achatar(s) {
@@ -114,6 +114,7 @@ window.Banco = (function () {
     iniciar: function (aoMudar, aoRecusar) { avisar = aoMudar; recusou = aoRecusar; avisar(); ligar(); },
     mudar: function (m) { fila.push(m); gravar('fila', fila); avisar(); enviar(); },
     visao: visao,
+    lido: function () { return lido; },   // quantas vezes leu tudo do banco
     estado: function () { return estado; },
     pendentes: function () { return fila.length; }
   };
