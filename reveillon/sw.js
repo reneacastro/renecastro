@@ -1,12 +1,18 @@
 /* Abre sem internet (mercado sem sinal). Sempre tenta a rede primeiro, para nunca servir versão velha com sinal. */
-var CACHE = 'reveillon-compras-19';
+var CACHE = 'reveillon-compras-20';
 var FOTOS = ['carla', 'guilherme', 'gustavo', 'heloize', 'marcelo', 'natalia', 'rene', 'tassiane', 'tato', 'valquiria'].map(function (s) { return 'fotos/' + s + '.jpg'; });
-var BASE = ['./', 'app.css?v=19', 'dados.js?v=19', 'banco.js?v=19', 'app.js?v=19', 'contas.js?v=19', 'mais.js?v=19', 'festa.js?v=19', 'icone.svg'].concat(FOTOS);
+var BASE = ['./', 'app.css?v=20', 'dados.js?v=20', 'banco.js?v=20', 'app.js?v=20', 'contas.js?v=20', 'mais.js?v=20', 'festa.js?v=20', 'icone.svg'].concat(FOTOS);
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASE.map(function (u) { return new Request(u, { cache: 'reload' }); })); })); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (k) {
-    return Promise.all(k.filter(function (n) { return n.indexOf('reveillon-compras-') === 0 && n !== CACHE; }).map(function (n) { return caches.delete(n); }));
-  }).then(function () { return self.clients.claim(); }));
+    var velhos = k.filter(function (n) { return n.indexOf('reveillon-compras-') === 0 && n !== CACHE; });
+    // até a 18, o app não sabia se atualizar: quem o trocou aqui também recarrega a página aberta
+    var antiga = velhos.some(function (n) { return +n.split('-').pop() < 19; });
+    return Promise.all(velhos.map(function (n) { return caches.delete(n); })).then(function () { return self.clients.claim(); }).then(function () { return antiga ? self.clients.matchAll({ type: 'window' }) : []; }).then(function (l) {
+      // sem esperar o resultado: a página nova só carrega depois que esta etapa termina
+      l.forEach(function (c) { c.navigate(c.url.split('#')[0]).catch(function () {}); });
+    });
+  }));
 });
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
