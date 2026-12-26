@@ -357,8 +357,12 @@
   function perguntar(fn) {
     aoEscolher = fn || null;
     $('#de-gente').innerHTML = COMPRAS.pessoas.map(function (p) { return '<button type="button" data-sou="' + p[0] + '" aria-pressed="' + (p[0] === pref.eu) + '">' + foto(p[0]) + p[1] + '</button>'; }).join('');
+    $('#dlg-eu [data-fechar]').textContent = pref.eu ? 'Fechar' : 'Agora não';
     $('#dlg-eu').showModal();
   }
+  function marcarTema() { document.querySelectorAll('[data-tema]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tema === Tema.ler()); }); }
+  document.querySelectorAll('[data-tema]').forEach(function (b) { b.addEventListener('click', function () { Tema.mudar(b.dataset.tema); marcarTema(); }); });
+  marcarTema();
   $('#eu').addEventListener('click', function () { perguntar(); });
   $('#de-gente').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-sou]');

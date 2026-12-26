@@ -17,7 +17,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" crossorigin media="print" onload="this.media='all'">
-<link rel="stylesheet" href="app.css?v=15">
+<script>
+/* tema: automático segue o celular; a escolha fica só neste aparelho */
+window.Tema = (function () {
+  var K = 'reveillon-compras:tema', m = matchMedia('(prefers-color-scheme:dark)');
+  function ler() { try { var v = localStorage.getItem(K); return v === 'claro' || v === 'escuro' ? v : 'auto'; } catch (e) { return 'auto'; } }
+  function por() { var t = ler(); document.documentElement.classList.toggle('escuro', t === 'escuro' || t === 'auto' && m.matches); }
+  if (m.addEventListener) m.addEventListener('change', por); else if (m.addListener) m.addListener(por);
+  por();
+  return { ler: ler, mudar: function (t) { try { localStorage.setItem(K, t); } catch (e) {} por(); } };
+})();
+</script>
+<link rel="stylesheet" href="app.css?v=16">
 </head>
 <body>
 <script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
@@ -101,6 +112,9 @@
     <h2 id="de-t" tabindex="-1" autofocus>Quem é você?</h2>
     <p class="ajuda">Assim dá para pegar um item com um toque e ver só a sua lista. Fica salvo neste aparelho.</p>
     <div class="gente" id="de-gente"></div>
+    <p class="c-rot tema-t" id="tema-t">Tema neste aparelho</p>
+    <div class="abas tema" role="group" aria-labelledby="tema-t"><button type="button" data-tema="auto">Automático</button><button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button></div>
+    <p class="ajuda tema-a">Automático segue o tema do celular.</p>
     <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Agora não</button></div>
   </form>
 </dialog>
@@ -284,10 +298,10 @@
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=15"></script>
-<script src="banco.js?v=15"></script>
-<script src="app.js?v=15"></script>
-<script src="contas.js?v=15"></script>
-<script src="mais.js?v=15"></script>
+<script src="dados.js?v=16"></script>
+<script src="banco.js?v=16"></script>
+<script src="app.js?v=16"></script>
+<script src="contas.js?v=16"></script>
+<script src="mais.js?v=16"></script>
 </body>
 </html>

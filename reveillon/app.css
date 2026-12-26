@@ -1,5 +1,5 @@
 /* Noite de réveillon: céu azul, fogos coloridos, lista branca */
-:root{color-scheme:light dark;--fundo:#fff;--fundo2:#f3f5fc;--link:#1c3fd6;--aba:#2a3a80;--forte:#0b1338;--sobre:#fff;--recado:#0b1338;--av:#fff2cc;--av-t:#573d00;--noite:#0f2170;--azul:#1c3fd6;--azul-claro:#e8edff;--texto:#0b1338;--apagado:#555d78;--linha:#dfe3ef;--borda:#7c849e;
+:root{color-scheme:light;--fundo:#fff;--fundo2:#f3f5fc;--link:#1c3fd6;--aba:#2a3a80;--forte:#0b1338;--sobre:#fff;--recado:#0b1338;--av:#fff2cc;--av-t:#573d00;--noite:#0f2170;--azul:#1c3fd6;--azul-claro:#e8edff;--texto:#0b1338;--apagado:#555d78;--linha:#dfe3ef;--borda:#7c849e;
 --ok:#0b7a53;--perigo:#b3261e;--topo-fixo:112px;--teclado:0px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -324,11 +324,12 @@ body:not(.no-mercado) .merc,.no-mercado .ceu,.no-mercado .controles,.no-mercado 
 }
 
 /* tema escuro: acompanha o do celular */
-@media (prefers-color-scheme:dark){
-:root{--fundo:#0c1230;--fundo2:#18204a;--texto:#eef1ff;--apagado:#aeb7da;--linha:#2a3360;--borda:#7f89b8;--azul:#3352e0;--link:#a3b6ff;--azul-claro:#1b2553;--aba:#c0cbff;--ok:#1f8f63;--perigo:#ff9d94;--forte:#eef1ff;--sobre:#0b1338;--recado:#33407f;--av:#40330f;--av-t:#ffe7a3}
-.btn.cheio:hover{background:#4562e6}
-.campo select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23eef1ff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
-.gente label:has(:checked),.gente button[aria-pressed=true]{color:#fff}
-.c-barra i{background:#35b483}
-.c-qtd{background:#33407f}
-}
+:root.escuro{color-scheme:dark;--fundo:#0c1230;--fundo2:#18204a;--texto:#eef1ff;--apagado:#aeb7da;--linha:#2a3360;--borda:#7f89b8;--azul:#3352e0;--link:#a3b6ff;--azul-claro:#1b2553;--aba:#c0cbff;--ok:#1f8f63;--perigo:#ff9d94;--forte:#eef1ff;--sobre:#0b1338;--recado:#33407f;--av:#40330f;--av-t:#ffe7a3}
+.escuro .btn.cheio:hover{background:#4562e6}
+.escuro .campo select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23eef1ff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+.escuro .gente label:has(:checked),.escuro .gente button[aria-pressed=true]{color:#fff}
+.escuro .c-barra i{background:#35b483}
+.escuro .c-qtd{background:#33407f}
+.tema-t{margin-top:22px}
+.tema{grid-template-columns:repeat(3,1fr)}
+.tema-a{margin:8px 0 0}
