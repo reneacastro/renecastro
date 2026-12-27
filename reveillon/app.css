@@ -108,6 +108,8 @@ dialog h2{margin:0 0 14px;font-size:25px;line-height:1.1;font-weight:700;letter-
 .campo legend{padding:0;margin-bottom:8px}
 .campo input:not([type=checkbox]),.campo select{display:block;width:100%;margin-top:5px;height:48px;padding:0 12px;border:1.5px solid var(--borda);border-radius:12px;background-color:var(--fundo);font-size:17px;font-weight:400}
 .campo select{appearance:none;-webkit-appearance:none;padding-right:32px;text-overflow:ellipsis;background:var(--fundo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230b1338' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") right 12px center/12px no-repeat}
+.campo input[type=date]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;min-width:0;text-align:left}
+.campo input[type=date]::-webkit-date-and-time-value{margin:0;min-height:0;text-align:left}
 .campo ::placeholder{color:var(--apagado)}
 .dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .larga{grid-template-columns:3fr 2fr}
@@ -395,4 +397,5 @@ body:not(.no-mercado) .merc,.no-mercado .ceu,.no-mercado .controles,.no-mercado 
 @media (max-width:350px){.c-linha .abas button{font-size:12.5px;letter-spacing:-.02em}}
 .quando{display:inline-block;margin-right:4px;padding:1px 9px;border-radius:99px;background:var(--azul-claro);color:var(--texto);font-weight:600;white-space:nowrap}
 .rot-d{margin-top:2px;font-size:12px;font-weight:600;color:#ffd34d;white-space:nowrap}
+#do-datas>.campo,.dupla>.campo{min-width:0}
 #do-datas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px}
