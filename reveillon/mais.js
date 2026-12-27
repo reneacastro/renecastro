@@ -50,7 +50,7 @@
   }
   function dica(form, caixa, menos) {
     var f = form.elements, n = f.nome.value.trim(), t = n ? avisoParecido(n, menos()) : '', s = n && !f.qn.value ? sugestao(n, f.oca.value) : '';
-    var h = (t ? '<p class="ajuda">' + esc(t) + '</p>' : '') + (s ? '<p class="ajuda">Para 10 pessoas em uma refeição: cerca de <b>' + s + '</b>. <button type="button" class="link" data-usar="' + s + '">Usar</button></p>' : '');
+    var h = (t ? '<p class="ajuda">' + esc(t) + '</p>' : '') + (s ? '<p class="ajuda">Para 10 pessoas em uma refeição: cerca de <b>' + s + '</b>. <button type="button" class="link" data-usar="' + s + '">Usar</button>' + (A.todoDia(f.oca.value) ? ' Como é todos os dias, multiplique pelo número de dias.' : '') + '</p>' : '');
     if (caixa._h !== h) { caixa._h = h; caixa.innerHTML = h; }
   }
   [['#form-novo', '#dn-dica', function () { return ''; }], ['#form-item', '#di-dica', A.editando]].forEach(function (x) {
@@ -67,7 +67,7 @@
   function semQtd() { var it = A.dados().itens; return Object.keys(it).filter(function (id) { return !it[id].qtd && !it[id].ok; }).sort(function (a, b) { return it[a].em - it[b].em; }); }
   $('#sugerir').addEventListener('click', function () {
     var it = A.dados().itens, l = semQtd(), com = l.filter(function (id) { return sugestao(it[id].nome, it[id].oca); });
-    $('#ds-ajuda').textContent = 'Estimativa para 10 pessoas em uma refeição, ou um dia no caso das bebidas. Desmarque o que não quiser; depois dá para mudar item por item.' + (l.length > com.length ? ' ' + A.plural(l.length - com.length, 'item ficou', 'itens ficaram') + ' sem sugestão.' : '');
+    $('#ds-ajuda').textContent = 'Estimativa para 10 pessoas em uma refeição, ou um dia no caso das bebidas. Desmarque o que não quiser; depois dá para mudar item por item.' + (com.some(function (id) { return A.todoDia(it[id].oca); }) ? ' O que é de todos os dias precisa ser multiplicado pelos dias.' : '') + (l.length > com.length ? ' ' + A.plural(l.length - com.length, 'item ficou', 'itens ficaram') + ' sem sugestão.' : '');
     $('#ds-lista').innerHTML = com.map(function (id) { var s = sugestao(it[id].nome, it[id].oca); return '<label class="c-item"><input type="checkbox" checked value="' + esc(id) + '" data-q="' + s + '"><span class="c-txt">' + esc(it[id].nome) + ' <span class="meta-l">' + esc(A.nomeOca(it[id])) + '</span></span><b>' + s + '</b></label>'; }).join('') || '<p class="ajuda">Nada para sugerir.</p>';
     contar(); $('#dlg-sug').showModal(); $('#dlg-sug').scrollTop = 0;
   });

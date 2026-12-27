@@ -393,3 +393,6 @@ body:not(.no-mercado) .merc,.no-mercado .ceu,.no-mercado .controles,.no-mercado 
 .escuro .c-barra i.deve{background:#ff8a75}
 @media (max-width:430px){.c-linha .abas button{font-size:13.5px;letter-spacing:-.01em}}
 @media (max-width:350px){.c-linha .abas button{font-size:12.5px;letter-spacing:-.02em}}
+.quando{display:inline-block;margin-right:4px;padding:1px 9px;border-radius:99px;background:var(--azul-claro);color:var(--texto);font-weight:600;white-space:nowrap}
+.rot-d{margin-top:2px;font-size:12px;font-weight:600;color:#ffd34d;white-space:nowrap}
+#do-datas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px}

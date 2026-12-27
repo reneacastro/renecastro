@@ -28,7 +28,7 @@ window.Tema = (function () {
   return { ler: ler, mudar: function (t) { try { localStorage.setItem(K, t); } catch (e) {} por(); } };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=21">
+<link rel="stylesheet" href="app.css?v=22">
 </head>
 <body>
 <script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
@@ -220,6 +220,11 @@ window.Tema = (function () {
   <form method="dialog" id="form-oca">
     <h2 id="do-t" tabindex="-1"></h2>
     <label class="campo">Nome<input name="nome" maxlength="60" required autocomplete="off"></label>
+    <div id="do-datas">
+      <label class="campo">Quando<select name="quando"><option value="">Sem data</option><option value="todos">Todos os dias</option><option value="dia">Em um dia</option></select></label>
+      <label class="campo" id="do-dia">Dia<input name="dia" type="date" min="2026-12-01" max="2027-12-31"></label>
+      <label class="campo">Período<select name="periodo"></select></label>
+    </div>
     <label class="campo">Quem prepara, ideias, recados<input name="nota" maxlength="200" autocomplete="off"></label>
     <div class="acoes">
       <button type="button" class="btn perigo" id="do-apagar">Apagar</button><span class="vao"></span>
@@ -305,11 +310,11 @@ window.Tema = (function () {
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=21"></script>
-<script src="banco.js?v=21"></script>
-<script src="app.js?v=21"></script>
-<script src="contas.js?v=21"></script>
-<script src="mais.js?v=21"></script>
-<script src="festa.js?v=21"></script>
+<script src="dados.js?v=22"></script>
+<script src="banco.js?v=22"></script>
+<script src="app.js?v=22"></script>
+<script src="contas.js?v=22"></script>
+<script src="mais.js?v=22"></script>
+<script src="festa.js?v=22"></script>
 </body>
 </html>

@@ -87,7 +87,30 @@
   }
   function oca(i) { return dados.ocasioes[i.oca] ? i.oca : ''; }
   function nomeOca(id) { return id ? dados.ocasioes[id].nome : 'Sem ocasião'; }
-  function ocasioes() { return Object.keys(dados.ocasioes).sort(function (a, b) { return dados.ocasioes[a].em - dados.ocasioes[b].em; }); }
+  // dia da ocasião: 'todos', 'AAAA-MM-DD' ou nada
+  function data(id) { var d = id && dados.ocasioes[id] && dados.ocasioes[id].data; return COMPRAS.datas && /^(todos|\d{4}-\d\d-\d\d)$/.test(d || '') ? d : ''; }
+  var PER = mapa(COMPRAS.periodos);
+  function periodo(id) { var p = id && dados.ocasioes[id] && dados.ocasioes[id].periodo; return COMPRAS.datas && PER[p] ? p : ''; }
+  // "Quinta, 31/12, jantar"; o período some quando a ocasião já se chama assim
+  function quando(id) {
+    var p = PER[periodo(id)] || '', d = dia(id);
+    if (p && plano(p) === plano(nomeOca(id))) p = '';
+    return d && p ? d + ', ' + p.charAt(0).toLowerCase() + p.slice(1) : d || p;
+  }
+  function dia(id, curto) {
+    var d = data(id);
+    if (!d || d === 'todos') return d && 'Todos os dias';
+    var p = d.split('-'), h = new Date(), falta = Math.round((new Date(+p[0], p[1] - 1, +p[2]) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5), dm = p[2] + '/' + p[1];
+    if (curto) return dm;
+    return (falta === 0 ? 'Hoje' : falta === 1 ? 'Amanhã' : ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(+p[0], p[1] - 1, +p[2]).getDay()]) + ', ' + dm;
+  }
+  function porCriacao(a, b) { return dados.ocasioes[a].em - dados.ocasioes[b].em; }
+  // todos os dias primeiro, depois pela data, e no fim as sem data
+  function ocasioes() {
+    var k = function (o) { var d = data(o); return d === 'todos' ? '0' : d || '9'; }, ORDEM = COMPRAS.periodos.map(function (p) { return p[0]; });
+    var h = function (o) { return data(o) && periodo(o) ? ORDEM.indexOf(periodo(o)) : 99; };
+    return Object.keys(dados.ocasioes).sort(function (a, b) { var x = k(a), y = k(b); return x < y ? -1 : x > y ? 1 : h(a) - h(b) || porCriacao(a, b); });
+  }
   function plural(n, um, muitos) { return n + ' ' + (n === 1 ? um : muitos); }
   // um desenho por categoria, para achar o item de relance; categoria criada no app usa a etiqueta
   var ICONES = {
@@ -271,11 +294,11 @@
     $('#eu').innerHTML = pref.eu ? foto(pref.eu) + '<span><span class="so-leitor">Você é </span>' + GENTE[pref.eu] + '</span>' : 'Quem é você?';
 
     var ocs = ocasioes(), cor = {};
-    ocs.forEach(function (o, k) { cor[o] = k % CORES.length; });
+    ocs.slice().sort(porCriacao).forEach(function (o, k) { cor[o] = k % CORES.length; });   // a cor não muda quando a data muda
     trocar($('#fogos'), ocs.map(function (o) {
       var l = ids.filter(function (id) { return oca(dados.itens[id]) === o; }).sort(function (a, b) { return (dados.itens[b].ok ? 2 : gente(dados.itens[b]).length ? 1 : 0) - (dados.itens[a].ok ? 2 : gente(dados.itens[a]).length ? 1 : 0); });
       var f = l.filter(function (id) { return dados.itens[id].ok; }).length;
-      return '<button type="button" class="fogo" data-ir="' + esc(o) + '" aria-label="' + esc(nomeOca(o)) + ', ' + f + ' de ' + l.length + ' comprados">' + fogo(l, CORES[cor[o]]) + '<span class="rot">' + esc(nomeOca(o)) + '</span></button>';
+      return '<button type="button" class="fogo" data-ir="' + esc(o) + '" aria-label="' + esc(nomeOca(o)) + (quando(o) ? ', ' + quando(o) : '') + ', ' + f + ' de ' + l.length + ' comprados">' + fogo(l, CORES[cor[o]]) + '<span class="rot">' + esc(nomeOca(o)) + '</span>' + (data(o) ? '<span class="rot-d">' + (data(o) === 'todos' ? 'Todo dia' : dia(o, true)) + '</span>' : '') + '</button>';
     }).join(''));
 
     var e = Banco.estado(), n = Banco.pendentes(), t = '';
@@ -293,11 +316,12 @@
       var pv = COMPRAS.extras && (unica || pref.ver === 'resp' && g.chave) ? previsto(g.ids, unica ? '' : g.chave) : { v: 0 };
       var custo = !pv.v ? '' : unica ? ' Previsto: ' + real(pv.v) + (busca || pref.de || pref.falta ? '' : ', cerca de ' + real(Math.round(pv.v / COMPRAS.pessoas.length)) + ' por pessoa') + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.' : 'Previsto: ' + real(pv.v) + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.';
       var nota = unica ? 'Cada produto aparece uma vez, com o total de todas as ocasiões.' + custo : custo ? custo : pref.ver === 'oca' && g.chave && dados.ocasioes[g.chave].nota;
+      var dt = pref.ver === 'oca' ? quando(g.chave) : '';
       return '<section class="grupo' + (unica ? ' unica' : '') + '" id="g-' + esc(g.chave) + '"><div class="g-topo">' +
         (pref.ver === 'oca' && g.chave ? fogo([], CORES_CLARO[cor[g.chave]], true) : pref.ver === 'resp' && g.chave ? foto(g.chave) : pref.ver === 'cat' ? icone(g.chave) : '') +
         '<h2>' + esc(g.nome) + '</h2><span class="conta">' + (conta.length ? feitos + ' de ' + conta.length : 'nenhum item') + '</span>' +
         (unica ? '' : '<button type="button" class="pontos" data-menu="' + k + '" aria-label="Opções de ' + esc(g.nome) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>') + '</div>' +
-        (nota ? '<p class="g-nota">' + esc(nota) + '</p>' : '') +
+        (nota || dt ? '<p class="g-nota">' + (dt ? '<b class="quando">' + dt + '</b> ' : '') + esc(nota || '') + '</p>' : '') +
         (g.ids.length ? '<ul class="itens">' + g.juntos.map(linha).join('') + '</ul>' : '') + '</section>';
     }).join('');
     if (pref.ver === 'resp' && !pref.de && !pref.falta && !busca) {
@@ -524,7 +548,7 @@
     if (g.ids.length) a.push(['Definir quem compra', 'Para o grupo inteiro', function () { abrirQuem(g); }]);
     if (pref.ver !== 'resp') a.push(['Adicionar itens aqui', '', function () { abrirNovo(pref.ver === 'oca' ? g.chave : null, pref.ver === 'cat' ? g.chave : null); }]);
     if (pref.ver === 'cat' && !CAT[g.chave]) a.push(['Mudar o nome da categoria', '', function () { abrirCat(g.chave); }]);
-    if (pref.ver === 'oca' && g.chave) a.push(['Editar nome e recado', '', function () { abrirOca(g.chave); }]);
+    if (pref.ver === 'oca' && g.chave) a.push([COMPRAS.datas ? 'Editar nome, dia, período e recado' : 'Editar nome e recado', '', function () { abrirOca(g.chave); }]);
     menu(g.nome, '', a);
   }
   function abrirQuem(g) {
@@ -570,23 +594,28 @@
     if (!o) return;
     editandoOca = { id: id, antes: o, volta: volta };
     $('#do-t').textContent = id ? 'Editar ocasião' : 'Nova ocasião';
-    f.nome.setCustomValidity(''); f.nome.value = o.nome; f.nota.value = o.nota || ''; $('#do-apagar').hidden = !id;
+    f.nome.setCustomValidity(''); f.nome.value = o.nome; f.nota.value = o.nota || ''; var d = data(id); f.quando.value = !d || d === 'todos' ? d : 'dia'; f.dia.value = d && d !== 'todos' ? d : ''; f.dia.setCustomValidity(''); f.periodo.innerHTML = opcoes([['', 'Sem período']].concat(COMPRAS.periodos), periodo(id)); $('#do-datas').hidden = !COMPRAS.datas; $('#do-dia').hidden = f.quando.value !== 'dia'; $('#do-apagar').hidden = !id;
     $('#dlg-oca').showModal();
     (id ? $('#do-t') : f.nome).focus();
   }
+  $('#form-oca').elements.quando.addEventListener('change', function () { var f = this.form.elements, sim = this.value === 'dia'; $('#do-dia').hidden = !sim; f.dia.setCustomValidity(''); if (sim) f.dia.focus(); });
   $('#form-oca').addEventListener('submit', function (ev) {
     var f = this.elements, nome = f.nome.value.trim(), nota = f.nota.value.trim(), m = {}, id = editandoOca.id;
     if (!nome) { ev.preventDefault(); f.nome.value = ''; f.nome.reportValidity(); return; }
+    var qd = f.quando.value === 'dia' ? f.dia.value : f.quando.value, pe = f.periodo.value;
+    if (COMPRAS.datas && f.quando.value === 'dia' && !qd) { ev.preventDefault(); recusar(f.dia, 'Escolha o dia.'); return; }
     var igual = ocasioes().find(function (o) { return o !== id && plano(nomeOca(o)) === plano(nome); });
     if (igual) {
       if (editandoOca.volta) { editandoOca.volta(igual, nomeOca(igual)); return; }
       ev.preventDefault(); recusar(f.nome, 'Já existe a ocasião ' + nomeOca(igual) + '.'); return;
     }
     var criada = id || novoId();
-    if (!id) m['ocasioes/' + criada] = { nome: nome, nota: nota, em: Date.now() };
+    if (!id) { m['ocasioes/' + criada] = { nome: nome, nota: nota, em: Date.now() }; if (COMPRAS.datas && qd) m['ocasioes/' + criada].data = qd; if (COMPRAS.datas && pe) m['ocasioes/' + criada].periodo = pe; }
     else {
       if (nome !== editandoOca.antes.nome) m['ocasioes/' + id + '/nome'] = nome;
       if (nota !== (editandoOca.antes.nota || '')) m['ocasioes/' + id + '/nota'] = nota;
+      if (COMPRAS.datas && qd !== data(id)) m['ocasioes/' + id + '/data'] = qd;
+      if (COMPRAS.datas && pe !== periodo(id)) m['ocasioes/' + id + '/periodo'] = pe;
     }
     if (Object.keys(m).length) mudar(m);
     if (editandoOca.volta) { editandoOca.volta(criada, nome); return; }
@@ -688,7 +717,7 @@
       return;
     }
     var t = grupos.filter(function (g) { return g.ids.length; }).map(function (g) {
-      return '*' + g.nome.replace(' (você)', '') + '*\n' + g.ids.map(function (id) {
+      return '*' + g.nome.replace(' (você)', '') + '*' + (pref.ver === 'oca' && quando(g.chave) ? ' (' + quando(g.chave).replace(/^(Hoje|Amanhã), /, '') + ')' : '') + '\n' + g.ids.map(function (id) {
         var i = dados.itens[id], x = gente(i).map(function (s) { return GENTE[s]; });
         return (i.ok ? '✅ ' : '▫️ ') + i.nome + (i.qtd ? ' ' + i.qtd : '') + (pref.ver !== 'oca' && oca(i) ? ' (' + nomeOca(oca(i)) + ')' : '') + (pref.ver !== 'resp' && x.length ? ': ' + junta(x) : '');
       }).join('\n');
@@ -706,6 +735,7 @@
     $: $, esc: esc, GENTE: GENTE, foto: foto, junta: junta, opcoes: opcoes, fichas: fichas, recado: recado, copiar: copiar, menu: menu, trocar: trocar,
     comigo: comigo, perguntar: perguntar, eu: function () { return pref.eu; }, aoTrocarEu: function (f) { trocouEu = f; }, souEu: function (p) { pref.eu = p; guardar(); desenhar(); },
     dados: function () { return dados; }, nomeOca: function (i) { return nomeOca(oca(i)); },
+    todoDia: function (o) { return data(o) === 'todos'; },
     manter: manter, aoDesenhar: function (f) { depois.push(f); f(); }, mudar: mudar, produto: produto, plano: plano, lerQtd: lerQtd, qtdDe: qtdDe, plural: plural, gente: gente, unicos: unicos, sujo: function () { return editando && Object.keys(mexidos()).length; }, editando: function () { return editando && editando.id; }, aberta: function () { return !document.body.classList.contains('nas-contas') && !mercado; },
     comprar: function (ids, quem) {
       var m = {};
