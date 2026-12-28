@@ -281,9 +281,9 @@ window.Contas = (function () {
   /* ---------- fotos ---------- */
   var fotos = {};
   function lerB64(b) { return new Promise(function (ok, erro) { var f = new FileReader(); f.onload = function () { ok(f.result.split(',')[1]); }; f.onerror = erro; f.readAsDataURL(b); }); }
-  function desenho(img, lado) {
-    var e = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth * e)); c.height = Math.max(1, Math.round(img.naturalHeight * e));
+  function desenho(img, lado) {   // img: imagem ou canvas (página de PDF)
+    var L = img.naturalWidth || img.width, H = img.naturalHeight || img.height, e = Math.min(1, lado / Math.max(L, H)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(L * e)); c.height = Math.max(1, Math.round(H * e));
     var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
     return c;
   }
@@ -291,6 +291,10 @@ window.Contas = (function () {
     var u = URL.createObjectURL(arq), img = new Image();
     try {
       await new Promise(function (ok, erro) { img.onload = ok; img.onerror = erro; img.src = u; });
+      return await encolher(img);
+    } finally { URL.revokeObjectURL(u); }
+  }
+  async function encolher(img) {
       for (var lado = 2000, q = .7, k = 0; k < 12; k++, lado *= .9, q = Math.max(.5, q - .04)) {
         var c = desenho(img, lado);
         var b = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', q); });
@@ -299,8 +303,37 @@ window.Contas = (function () {
           return { b: b, mini: mini };
         }
       }
-    } finally { URL.revokeObjectURL(u); }
     throw new Error('grande');
+  }
+  /* PDF: cada página vira uma imagem e segue o caminho das fotos. O leitor (1,4 MB) só é baixado no primeiro PDF. */
+  async function ehPdf(arq) {
+    if (arq.type === 'application/pdf' || /\.pdf$/i.test(arq.name || '')) return true;
+    if (/^image\//.test(arq.type)) return false;
+    return new TextDecoder().decode(await arq.slice(0, 5).arrayBuffer()) === '%PDF-';
+  }
+  var leitor;
+  function leitorPdf() {
+    return leitor = leitor || new Promise(function (ok, erro) {
+      var s = document.createElement('script'), p = 'pdfjs-3.11.174/';
+      s.src = p + 'pdf.min.js';
+      s.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = p + 'pdf.worker.min.js'; ok(window.pdfjsLib); };
+      s.onerror = function () { s.remove(); leitor = null; var e = new Error('leitor'); e.name = 'SemLeitor'; erro(e); };
+      document.head.appendChild(s);
+    });
+  }
+  async function abrirPdf(arq) {
+    var L = await leitorPdf();
+    // isEvalSupported: false fecha a CVE-2024-4367 (PDF malicioso rodando código na página)
+    return L.getDocument({ data: new Uint8Array(await arq.arrayBuffer()), isEvalSupported: false, enableXfa: false }).promise;
+  }
+  async function paginaPdf(doc, n) {
+    var p = await doc.getPage(n), v = p.getViewport({ scale: 1 }), c = document.createElement('canvas');
+    v = p.getViewport({ scale: 2000 / Math.max(v.width, v.height) });
+    c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
+    await p.render({ canvasContext: c.getContext('2d'), viewport: v, background: '#fff' }).promise;
+    var r = await encolher(c);
+    p.cleanup(); c.width = c.height = 0;   // devolve a memória (o iPhone tem pouca para canvas)
+    return r;
   }
   async function abrirFoto(id) {
     if (fotos[id]) return fotos[id];
@@ -451,7 +484,7 @@ window.Contas = (function () {
     var n = form.fotos.length;
     $('#dd-fotos').innerHTML = form.fotos.map(function (x, k) { return '<li><img alt="Foto ' + (k + 1) + ' da nota" src="' + x.mini + '"><button type="button" class="link" data-tiraf="' + k + '" aria-label="Tirar foto ' + (k + 1) + '">Tirar</button></li>'; }).join('');
     $('#dd-anexo').hidden = n >= 4 && !form.preparando; $('#dd-foto').disabled = !!form.preparando;
-    $('#dd-foto-t').textContent = form.preparando ? 'Preparando a foto…' : n ? 'Mais uma foto (' + n + ' de 4)' : 'Foto da nota fiscal';
+    $('#dd-foto-t').textContent = form.preparando ? 'Preparando a nota…' : n ? 'Mais uma foto ou PDF (' + n + ' de 4)' : 'Foto ou PDF da nota fiscal';
   }
   function desenharOutros() {
     $('#dd-pagaram').innerHTML = form.outros.map(function (o, k) {
@@ -532,21 +565,34 @@ window.Contas = (function () {
   $('#dd-partes').addEventListener('click', function (ev) { var b = ev.target.closest('[data-tira]'); if (!b) return; conferir(); form.partes.splice(+b.dataset.tira, 1); desenharPartes(); conferir(); });
   $('#dd-todos').addEventListener('click', function () { var tudo = marcados($('#dd-gente')).length < C.ORDEM.length; A.fichas($('#dd-gente'), tudo ? C.ORDEM : []); conferir(); });
   $('#dd-foto').addEventListener('change', async function () {
-    var arqs = Array.from(this.files), meu = form, cabem = 4 - form.fotos.length, falhou = 0;
+    var arqs = Array.from(this.files), meu = form, falhou = 0, senha = 0, semLeitor = 0, sobrou = 0;
     this.value = '';   // deixa escolher a mesma foto de novo
     if (!arqs.length) return;
     $('#dd-foto-e').textContent = ''; meu.preparando = 1; desenharFotos();
-    for (var a of arqs.slice(0, cabem)) {
-      try {
-        var x = await reduzir(a), nova = { id: novoId(), mini: x.mini, b64: await lerB64(x.b) };
-        meu.fotos.push(nova);
-        if (meu.nova) await caixa('readwrite', function (o) { return o.put(nova.b64, nova.id); }).catch(function () {});
-      } catch (e) { falhou++; }
+    async function juntar(x) {
+      var nova = { id: novoId(), mini: x.mini, b64: await lerB64(x.b) };
       if (form !== meu) return;
-      desenharFotos(); guardarRascunho();
+      meu.fotos.push(nova);
+      if (meu.nova) await caixa('readwrite', function (o) { return o.put(nova.b64, nova.id); }).catch(function () {});
+      if (form === meu) { desenharFotos(); guardarRascunho(); }
+    }
+    for (var a of arqs) {
+      if (meu.fotos.length >= 4) { sobrou = 1; break; }
+      var doc = null;
+      try {
+        if (await ehPdf(a)) {
+          doc = await abrirPdf(a);
+          for (var n = 1; n <= doc.numPages && form === meu; n++) {
+            if (meu.fotos.length >= 4) { sobrou = 1; break; }
+            await juntar(await paginaPdf(doc, n));
+          }
+        } else await juntar(await reduzir(a));
+      } catch (e) { if (e && e.name === 'PasswordException') senha = 1; else if (e && e.name === 'SemLeitor') semLeitor = 1; else falhou++; }
+      if (doc) doc.destroy();
+      if (form !== meu) return;
     }
     meu.preparando = 0; desenharFotos();
-    $('#dd-foto-e').textContent = (falhou ? 'Não consegui abrir ' + (falhou === 1 ? 'uma foto' : falhou + ' fotos') + '. Tente outra. ' : '') + (arqs.length > cabem ? 'Cabem até 4 fotos por compra. As que passaram ficaram de fora.' : '');
+    $('#dd-foto-e').textContent = (falhou ? 'Não consegui abrir ' + (falhou === 1 ? 'um arquivo' : falhou + ' arquivos') + '. Tente outra foto ou PDF. ' : '') + (senha ? 'Este PDF tem senha. Tire a senha ou anexe uma foto da tela. ' : '') + (semLeitor ? 'Para abrir PDF é preciso internet. Tente de novo quando a conexão voltar. ' : '') + (sobrou ? 'Cabem até 4 fotos ou páginas de PDF por compra. O que passou ficou de fora.' : '');
   });
   $('#dd-fotos').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-tiraf]'); if (!b || form.preparando) return;
@@ -557,7 +603,7 @@ window.Contas = (function () {
     var f = this.elements, r = conferir(), nm = f.nome.value.trim(), erro = $('#dd-erro'), bot = this.querySelector('[type=submit]');
     if (!nm) { erro.textContent = 'Diga o que foi a compra.'; f.nome.focus(); return; }
     if (r.erro) { erro.textContent = r.erro; return; }
-    if (form.preparando) { erro.textContent = 'A foto ainda está sendo preparada. Espere um instante e salve.'; return; }
+    if (form.preparando) { erro.textContent = 'A nota ainda está sendo preparada. Espere um instante e salve.'; return; }
     var igual = form.nova && Object.keys(dados.despesas).some(function (id) { var d = dados.despesas[id]; return !d.cancelada && d.total === r.d.total && mesmos(C.pagos(d), r.d.pagadores); }), quemS = r.d.pagadores.map(function (x) { return x.p; }), marca = r.d.total + quemS.join();
     if (igual && avisoDuplo !== marca) { avisoDuplo = marca; erro.textContent = 'Já existe uma compra de ' + real(r.d.total) + ' paga por ' + A.junta(quemS.map(function (p) { return GENTE[p]; })) + '. Se for outra, toque em Salvar de novo.'; return; }
     bot.disabled = true;

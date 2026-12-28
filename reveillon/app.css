@@ -1,6 +1,6 @@
 /* Noite de réveillon: céu azul, fogos coloridos, lista branca */
 :root{color-scheme:light;--fundo:#fff;--fundo2:#f3f5fc;--link:#1c3fd6;--aba:#2a3a80;--forte:#0b1338;--sobre:#fff;--recado:#0b1338;--av:#fff2cc;--av-t:#573d00;--noite:#0f2170;--azul:#1c3fd6;--azul-claro:#e8edff;--texto:#0b1338;--apagado:#555d78;--linha:#dfe3ef;--borda:#7c849e;
---ok:#0b7a53;--perigo:#b3261e;--topo-fixo:112px;--teclado:0px}
+--ok:#0b7a53;--perigo:#b3261e;--topo-fixo:112px;--teclado:0px;--sobe:0px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--fundo)}
@@ -103,7 +103,7 @@ dialog{overscroll-behavior:contain;background:var(--fundo);border:0;padding:0;wi
 dialog::backdrop{background:rgba(5,13,56,.6)}
 dialog form{padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
 dialog h2{margin:0 0 14px;font-size:25px;line-height:1.1;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
-@media (max-width:560px){dialog{margin:auto 0 var(--teclado);border-radius:22px 22px 0 0}}
+@media (max-width:560px){dialog{margin:auto 0 var(--sobe);border-radius:22px 22px 0 0}}
 .campo{display:block;margin:0 0 14px;padding:0;border:0;font-size:15px;font-weight:600}
 .campo legend{padding:0;margin-bottom:8px}
 .campo input:not([type=checkbox]),.campo select{display:block;width:100%;margin-top:5px;height:48px;padding:0 12px;border:1.5px solid var(--borda);border-radius:12px;background-color:var(--fundo);font-size:17px;font-weight:400}

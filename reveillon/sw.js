@@ -1,7 +1,7 @@
 /* Abre sem internet (mercado sem sinal). Sempre tenta a rede primeiro, para nunca servir versão velha com sinal. */
-var CACHE = 'reveillon-compras-23';
+var CACHE = 'reveillon-compras-24';
 var FOTOS = ['carla', 'guilherme', 'gustavo', 'heloize', 'marcelo', 'natalia', 'rene', 'tassiane', 'tato', 'valquiria'].map(function (s) { return 'fotos/' + s + '.jpg'; });
-var BASE = ['./', 'app.css?v=23', 'dados.js?v=23', 'banco.js?v=23', 'app.js?v=23', 'contas.js?v=23', 'mais.js?v=23', 'festa.js?v=23', 'icone.svg'].concat(FOTOS);
+var BASE = ['./', 'app.css?v=24', 'dados.js?v=24', 'banco.js?v=24', 'app.js?v=24', 'contas.js?v=24', 'mais.js?v=24', 'festa.js?v=24', 'icone.svg'].concat(FOTOS);
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASE.map(function (u) { return new Request(u, { cache: 'reload' }); })); })); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (k) {

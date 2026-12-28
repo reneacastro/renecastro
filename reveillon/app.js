@@ -702,11 +702,14 @@
       d.close();
     });
   });
-  // no iPhone o teclado cobre o que está preso embaixo: a folha sobe junto
-  if (window.visualViewport) visualViewport.addEventListener('resize', function () {
-    var t = Math.max(0, innerHeight - visualViewport.height);
-    document.documentElement.style.setProperty('--teclado', (visualViewport.scale > 1.01 || t < 80 ? 0 : t) + 'px');
-  });
+  // teclado aberto: a janela cabe acima dele. O Safari às vezes já desloca a tela (offsetTop);
+  // subir o tanto todo de novo jogaria a janela para fora, por isso só sobe o que falta.
+  if (window.visualViewport) ['resize', 'scroll'].forEach(function (e) { visualViewport.addEventListener(e, function () {
+    var v = visualViewport, t = innerHeight - v.height, r = document.documentElement.style;
+    if (v.scale > 1.01 || t < 80) t = 0;
+    r.setProperty('--teclado', t + 'px');
+    r.setProperty('--sobe', (t ? Math.max(0, t - Math.max(0, v.offsetTop)) : 0) + 'px');
+  }); });
 
   $('#copiar').addEventListener('click', function () {
     if (pref.ver === 'tudo') {
