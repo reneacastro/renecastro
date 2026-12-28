@@ -28,7 +28,7 @@ window.Tema = (function () {
   return { ler: ler, mudar: function (t) { try { localStorage.setItem(K, t); } catch (e) {} por(); } };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=24">
+<link rel="stylesheet" href="app.css?v=25">
 </head>
 <body>
 <script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
@@ -291,13 +291,18 @@ window.Tema = (function () {
   <form id="form-pagar" novalidate>
     <h2 id="dp-t" tabindex="-1" autofocus></h2>
     <label class="campo">Valor (R$)<input name="valor" inputmode="decimal" autocomplete="off"></label>
+    <details id="dp-mais"><summary>Pagar também por outra pessoa</summary><div class="gente" id="dp-gente"></div></details>
+    <p class="ajuda" id="dp-soma" role="status"></p>
     <p class="ajuda" id="dp-ajuda"></p>
     <button type="button" class="btn largo" id="dp-copiar">Copiar código Pix</button>
+    <ul class="c-minis" id="dp-mini"></ul>
+    <label class="anexo" id="dp-anexo"><input type="file" id="dp-comp" accept="image/*,application/pdf,.pdf"><span id="dp-comp-t" role="status">Anexar comprovante (opcional)</span></label>
     <p class="erro" id="dp-erro" role="alert"></p>
     <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Fechar</button><button type="submit" class="btn cheio">Já paguei</button></div>
   </form>
 </dialog>
 
+<input type="file" id="c-comp" accept="image/*,application/pdf,.pdf" hidden aria-label="Comprovante">
 <dialog id="dlg-pix" aria-labelledby="dx-t">
   <form id="form-pix" novalidate>
     <h2 id="dx-t" tabindex="-1" autofocus>Sua chave Pix</h2>
@@ -310,11 +315,11 @@ window.Tema = (function () {
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=24"></script>
-<script src="banco.js?v=24"></script>
-<script src="app.js?v=24"></script>
-<script src="contas.js?v=24"></script>
-<script src="mais.js?v=24"></script>
-<script src="festa.js?v=24"></script>
+<script src="dados.js?v=25"></script>
+<script src="banco.js?v=25"></script>
+<script src="app.js?v=25"></script>
+<script src="contas.js?v=25"></script>
+<script src="mais.js?v=25"></script>
+<script src="festa.js?v=25"></script>
 </body>
 </html>

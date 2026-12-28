@@ -167,6 +167,8 @@ section.so-contas h2{margin:0 0 6px;font-size:23px;line-height:1.15;letter-spaci
 .c-barra i.deve{left:auto;right:50%;background:#e8503a;border-radius:4px 0 0 4px}
 .anexo{position:relative;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 16px;margin-bottom:16px;border:2px dashed var(--borda);border-radius:14px;font-weight:600;color:var(--link);cursor:pointer}
 .anexo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#dp-copiar{margin-bottom:12px}
+.c-comp{margin:0 0 6px;min-height:44px}
 .anexo:focus-within{outline:3px solid var(--link);outline-offset:2px}
 .parte{border:1.5px solid var(--linha);border-radius:14px;padding:12px 14px 2px;margin:0 0 12px}
 .parte legend{font-weight:700;padding:0 6px;margin-left:-6px}
@@ -399,3 +401,7 @@ body:not(.no-mercado) .merc,.no-mercado .ceu,.no-mercado .controles,.no-mercado 
 .rot-d{margin-top:2px;font-size:12px;font-weight:600;color:#ffd34d;white-space:nowrap}
 #do-datas>.campo,.dupla>.campo{min-width:0}
 #do-datas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px}
+#dp-gente{margin:4px 0 12px}
+#dp-gente small{font-size:14px;font-weight:500;opacity:.85}
+#dp-soma:empty{display:none}
+#form-pagar input[readonly]{background:var(--fundo2);border-color:var(--linha)}

@@ -98,7 +98,7 @@ window.Contas = (function () {
       var o = JSON.parse(r.j);
       if (tipo === 'pix') return gente(id) && ['celular', 'cpf', 'email', 'aleatoria'].indexOf(o.tipo) >= 0 && normalizarPix(o.tipo, String(o.chave)) ? { tipo: o.tipo, chave: normalizarPix(o.tipo, String(o.chave)), em: Number.isFinite(o.em) ? o.em : 0, trocada: r.v > 1 } : null;
       if (!Number.isFinite(o.em)) return null;
-      if (tipo === 'acertos') return gente(r.de) && gente(r.para) && r.de !== r.para && cent(o.valor, 1) && ['pago', 'confirmado', 'cancelado'].indexOf(o.status) >= 0 ? { de: r.de, para: r.para, valor: o.valor, status: o.status, em: o.em } : null;
+      if (tipo === 'acertos') return gente(r.de) && gente(r.para) && r.de !== r.para && cent(o.valor, 1) && ['pago', 'confirmado', 'cancelado'].indexOf(o.status) >= 0 ? { de: r.de, para: r.para, valor: o.valor, status: o.status, em: o.em, quem: gente(o.quem) ? o.quem : r.de, g: /^[\w-]{1,40}$/.test(o.g || '') ? o.g : '', comp: /^[\w-]{1,40}$/.test(o.comp || '') ? o.comp : '' } : null;
       var pg = Array.isArray(o.pagadores) ? o.pagadores.map(function (x) { return { p: x.p, valor: x.valor }; }) : [{ p: o.pagou, valor: o.total }];
       if (!pg.length || !pg.every(function (x, k) { return gente(x.p) && cent(x.valor, 1) && pg.findIndex(function (y) { return y.p === x.p; }) === k; }) || soma(pg.map(function (x) { return x.valor; })) !== o.total) return null;
       if (!gente(r.por) || typeof o.nome !== 'string' || !cent(o.total, 1) || !Array.isArray(o.partes) || !o.partes.length) return null;
@@ -267,6 +267,12 @@ window.Contas = (function () {
     }).catch(function () { enviando = false; mudar('sem-sinal'); maisTarde(5000); });
   }
   // base = versão que a pessoa estava vendo; se mudou nesse meio tempo, não grava por cima
+  // vários pagamentos de uma vez: ou entram todos, ou nenhum
+  function salvarAcertos(l, junto) {
+    var m = Object.assign({}, junto);
+    l.forEach(function (x) { m['livro/acertos/' + x.id] = { j: JSON.stringify(x.o), v: versao('acertos', x.id) + 1, de: x.de, para: x.para }; });
+    fila.push(m); gravarLocal('fila', fila); atualizar(); enviar();
+  }
   function salvar(tipo, id, obj, base, fixos, junto) {
     var v = versao(tipo, id), m = Object.assign({}, junto);
     if (base != null && base !== v) return false;
@@ -389,9 +395,10 @@ window.Contas = (function () {
 
     var h = '', pend = Object.keys(dados.acertos).sort(function (a, b) { return dados.acertos[b].em - dados.acertos[a].em; });
     var esperando = pend.filter(function (id) { return dados.acertos[id].status === 'pago' && dados.acertos[id].para === eu; });
+    esperando = juntos(esperando);
     if (esperando.length) h += '<section class="c-sec destaque"><h2>Confirme o que recebeu</h2><ul class="itens">' + esperando.map(function (id) {
       var a = dados.acertos[id];
-      return '<li class="c-lin">' + foto(a.de) + '<span class="c-txt"><b>' + esc(GENTE[a.de]) + ' pagou ' + real(a.valor) + '</b><span class="meta">em ' + dia(a.em) + '</span></span><button type="button" class="btn peq cheio" data-recebi="' + esc(id) + '">Recebi</button><button type="button" class="btn peq" data-nao="' + esc(id) + '">Não</button></li>';
+      return '<li class="c-lin">' + foto(a.quem) + '<span class="c-txt"><b>' + esc(GENTE[a.quem]) + ' pagou ' + real(valorLote(id)) + '</b><span class="meta">em ' + dia(a.em) + porQuem(id) + (a.comp ? '' : ', sem comprovante') + '</span>' + verComp(id, a) + '</span><button type="button" class="btn peq cheio" data-recebi="' + esc(id) + '">Recebi</button><button type="button" class="btn peq" data-nao="' + esc(id) + '">Não</button></li>';
     }).join('') + '</ul></section>';
 
     var credor = meu && meu.saldo > 0;
@@ -427,11 +434,11 @@ window.Contas = (function () {
       return '<li data-ids="saldo-' + p + '">' + foto(p) + '<span class="c-quem">' + esc(Nome(p)) + '</span><span class="c-barra" aria-hidden="true"><i class="' + (v < 0 ? 'deve' : '') + '" style="width:' + w.toFixed(1) + '%"></i></span><span class="c-num' + (v > 0 ? ' v-rec' : v < 0 ? ' v-pag' : '') + '">' + (v > 0 ? 'recebe ' : v < 0 ? 'paga ' : '') + real(Math.abs(v)) + '</span></li>';
     }).join('') + '</ul></section>';
 
-    var feitos = pend.filter(function (id) { return esperando.indexOf(id) < 0; });
+    var feitos = juntos(pend.filter(function (id) { var a = dados.acertos[id]; return !(a.status === 'pago' && a.para === eu); }));
     if (feitos.length) h += '<section class="c-sec"><h2>Pagamentos</h2><ul class="itens">' + feitos.map(function (id) {
-      var a = dados.acertos[id], st = { pago: 'Aguardando', confirmado: 'Recebido', cancelado: 'Cancelado' }[a.status], volta = a.status === 'pago' && a.de === eu || a.status === 'confirmado' && a.para === eu, tag = volta ? 'button' : 'div';
-      return '<li data-ids="' + esc(id) + '"><' + tag + (volta ? ' type="button" data-nao="' + esc(id) + '"' : '') + ' class="c-lin c-desp' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.de) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.de)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + '</span></span><span class="c-val"><b>' + real(a.valor) + '</b><span class="selo s-' + a.status + '">' + st + '</span></span>' +
-        (volta ? '<span class="so-leitor">. Toque para desfazer</span><svg class="seta" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>' : '') + '</' + tag + '></li>';
+      var a = dados.acertos[id], st = { pago: 'Aguardando', confirmado: 'Recebido', cancelado: 'Cancelado' }[a.status], volta = a.status === 'pago' && a.quem === eu || a.status === 'confirmado' && a.para === eu, tag = volta ? 'button' : 'div';
+      return '<li data-ids="' + esc(id) + '"><' + tag + (volta ? ' type="button" data-nao="' + esc(id) + '"' : '') + ' class="c-lin c-desp' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.quem) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.quem)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + porQuem(id) + '</span></span><span class="c-val"><b>' + real(valorLote(id)) + '</b><span class="selo s-' + a.status + '">' + st + '</span></span>' +
+        (volta ? '<span class="so-leitor">. Toque para ' + (a.status === 'pago' ? 'anexar o comprovante ou ' : '') + 'desfazer</span><svg class="seta" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>' : '') + '</' + tag + '>' + (a.de === eu || a.quem === eu || a.para === eu ? verComp(id, a) : '') + '</li>';
     }).join('') + '</ul></section>';
     if (eu && dados.pix[eu]) h += '<p class="c-dica">Sua chave Pix termina em <b>' + esc(dados.pix[eu].chave.slice(-4)) + '</b>, ' + (dados.pix[eu].trocada ? 'trocada' : 'cadastrada') + ' em ' + dia(dados.pix[eu].em) + '. Não foi você? Troque abaixo e avise o grupo.</p>';
     if (eu) h += '<div class="c-fim"><button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button></div>';
@@ -651,13 +658,14 @@ window.Contas = (function () {
 
   /* ---------- nota em tela cheia: dois dedos ampliam, um dedo arrasta ou passa para a próxima ---------- */
   var nota = null, palco = $('#nt-palco'), im = $('#nt-img'), dedos = {}, gesto = null, toque = null;
-  function abrirNota(id, k) { nota = { fotos: dados.despesas[id].fotos, nome: dados.despesas[id].nome, k: k }; dedos = {}; $('#dlg-nota').showModal(); verNota(k); }
+  function abrirNota(id, k) { abrirImagens(dados.despesas[id].fotos, dados.despesas[id].nome, k, 'Nota de '); }
+  function abrirImagens(l, nome, k, antes) { nota = { fotos: l, nome: nome, k: k || 0, antes: antes || '' }; dedos = {}; $('#dlg-nota').showModal(); verNota(k || 0); }
   function verNota(k) {
     var x = nota.fotos[k], n = nota.fotos.length, minha = nota;
     nota.k = k; nota.z = 1; nota.x = nota.y = 0;
     $('#nt-t').textContent = nota.nome + (n > 1 ? ', ' + (k + 1) + ' de ' + n : '');
     $('#nt-antes').hidden = $('#nt-depois').hidden = n < 2; $('#nt-antes').disabled = !k; $('#nt-depois').disabled = k === n - 1;
-    im.alt = 'Nota de ' + nota.nome + (n > 1 ? ', foto ' + (k + 1) : ''); im.src = x.mini; $('#nt-erro').textContent = 'Abrindo a foto…'; porNota();
+    im.alt = nota.antes + nota.nome + (n > 1 ? ', foto ' + (k + 1) : ''); im.src = x.mini || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; $('#nt-erro').textContent = 'Abrindo a foto…'; porNota();
     abrirFoto(x.id).then(function (u) { if (nota === minha && nota.k === k) { im.src = u; $('#nt-erro').textContent = ''; } })
       .catch(function () { if (nota === minha && nota.k === k) $('#nt-erro').textContent = navigator.onLine === false ? 'Sem internet. A foto inteira abre quando a conexão voltar.' : 'A foto não abriu. Ela pode ainda estar subindo do celular de quem lançou.'; });
   }
@@ -737,11 +745,60 @@ window.Contas = (function () {
 
   /* ---------- pagar, confirmar, Pix ---------- */
   var pagando = null;
+  /* um Pix por várias pessoas: um registro para cada dívida, todos com o mesmo grupo (g) e com quem pagou (quem) */
+  function lote(id) { var a = dados.acertos[id]; return a.g ? Object.keys(dados.acertos).filter(function (x) { var b = dados.acertos[x]; return b.g === a.g && b.status === a.status && b.para === a.para; }).sort(function (x, y) { return (dados.acertos[y].de === a.quem) - (dados.acertos[x].de === a.quem) || C.ORDEM.indexOf(dados.acertos[x].de) - C.ORDEM.indexOf(dados.acertos[y].de); }) : [id]; }
+  function juntos(ids) { return ids.filter(function (id) { return lote(id)[0] === id; }); }
+  function valorLote(id) { return C.soma(lote(id).map(function (x) { return dados.acertos[x].valor; })); }
+  function porQuem(id) { var a = dados.acertos[id], l = lote(id); return l.length > 1 || a.de !== a.quem ? ', por ' + esc(A.junta(l.map(function (x) { return nome(dados.acertos[x].de); }))) : ''; }
+  function deve(p) { return Math.max(0, -C.saldos(dados.despesas, dados.acertos)[p].saldo); }
+  function extras() { return Array.prototype.map.call($('#dp-gente').querySelectorAll(':checked'), function (x) { return x.value; }); }
+  function somarExtras(ev) {
+    var l = extras(), cabe = C.saldos(dados.despesas, dados.acertos)[pagando.para].saldo, v = $('#form-pagar').elements.valor, t = pagando.meu + C.soma(l.map(function (p) { return pagando.dividas[p]; }));
+    $('#dp-erro').textContent = '';
+    if (t > cabe && ev) { ev.target.checked = false; $('#dp-erro').textContent = GENTE[pagando.para] + ' só tem ' + real(cabe) + ' a receber. Com mais essa pessoa passaria disso.'; return; }
+    pagando.sugerido = t; v.value = (t / 100).toFixed(2).replace('.', ','); v.readOnly = !!l.length;
+    $('#dp-soma').textContent = l.length ? 'Você: ' + real(pagando.meu) + '. ' + l.map(function (p) { return GENTE[p] + ': ' + real(pagando.dividas[p]); }).join('. ') + '. Todos ficam em dia com o grupo; entre vocês, acertem por fora.' : '';
+    atualizarPix();
+  }
+  $('#dp-gente').addEventListener('change', somarExtras);
+  // o comprovante aparece só para quem pagou, por quem pagou e para quem recebeu
+  function verComp(id, a) { return a.comp ? '<button type="button" class="link c-comp" data-comp="' + esc(id) + '">Ver comprovante</button>' : ''; }
+  async function umaImagem(a) {   // de um PDF, a primeira página
+    var x, doc;
+    if (await ehPdf(a)) { doc = await abrirPdf(a); try { x = await paginaPdf(doc, 1); } finally { doc.destroy(); } } else x = await reduzir(a);
+    return { id: novoId(), mini: x.mini, b64: await lerB64(x.b) };
+  }
+  function porque(e) { return e && e.name === 'PasswordException' ? 'Este PDF tem senha. Anexe uma foto da tela.' : e && e.name === 'SemLeitor' ? 'Para abrir PDF é preciso internet.' : 'Não consegui abrir o arquivo. Tente uma foto da tela.'; }
+  function desenharComp() {
+    var c = pagando.comp;
+    $('#dp-mini').innerHTML = c ? '<li><img alt="Comprovante anexado" src="' + c.mini + '"><button type="button" class="link" data-tirac>Tirar</button></li>' : '';
+    $('#dp-anexo').hidden = !!c; $('#dp-comp').disabled = !!pagando.preparando;
+    $('#dp-comp-t').textContent = pagando.preparando ? 'Preparando o comprovante…' : 'Anexar comprovante (opcional)';
+  }
+  $('#dp-comp').addEventListener('change', async function () {
+    var a = this.files[0], meu = pagando; this.value = '';
+    if (!a) return;
+    $('#dp-erro').textContent = ''; meu.preparando = 1; desenharComp();
+    try { meu.comp = await umaImagem(a); } catch (e) { if (pagando === meu) $('#dp-erro').textContent = porque(e); }
+    meu.preparando = 0; if (pagando === meu) desenharComp();
+  });
+  $('#dp-mini').addEventListener('click', function (ev) { if (!ev.target.closest('[data-tirac]')) return; pagando.comp = null; desenharComp(); $('#dp-comp').focus(); });
+  var compDe = '';   // pagamento já marcado que vai receber o comprovante
+  $('#c-comp').addEventListener('change', async function () {
+    var a = this.files[0], id = compDe, x; this.value = '';
+    if (!a) return;
+    A.recado('Preparando o comprovante…');
+    try { x = await umaImagem(a); } catch (e) { return A.recado(porque(e)); }
+    mudarAcerto(id, 'pago', 'Comprovante anexado', x);
+  });
   function abrirPagar(de, para, valor) {
-    pagando = { de: de, para: para, sugerido: valor };
+    pagando = { de: de, para: para, sugerido: valor, meu: valor, dividas: {} };
+    var l = C.ORDEM.filter(function (p) { return p !== de && p !== para && (pagando.dividas[p] = deve(p)); });
+    $('#dp-gente').innerHTML = l.map(function (p) { return '<label><input type="checkbox" value="' + p + '">' + foto(p) + '<span>' + esc(GENTE[p]) + ' <small>' + real(pagando.dividas[p]) + '</small></span></label>'; }).join('');
+    $('#dp-mais').hidden = !l.length; $('#dp-mais').open = false; $('#dp-soma').textContent = ''; $('#form-pagar').elements.valor.readOnly = false;
     $('#dp-t').textContent = 'Pagar ' + GENTE[para];
     $('#form-pagar').elements.valor.value = (valor / 100).toFixed(2).replace('.', ',');
-    $('#dp-erro').textContent = ''; atualizarPix(); $('#dlg-pagar').showModal();
+    $('#dp-erro').textContent = ''; atualizarPix(); desenharComp(); $('#dlg-pagar').showModal();
   }
   function atualizarPix() {
     var v = C.lerValor($('#form-pagar').elements.valor.value), k = dados.pix[pagando.para];
@@ -759,16 +816,32 @@ window.Contas = (function () {
     var v = atualizarPix();
     if (!v) { $('#dp-erro').textContent = 'Digite o valor que você pagou.'; return; }
     if (v > pagando.sugerido) { $('#dp-erro').textContent = 'O valor é maior que os ' + real(pagando.sugerido) + ' do acerto.'; return; }
+    if (pagando.preparando) { $('#dp-erro').textContent = 'O comprovante ainda está sendo preparado. Espere um instante.'; return; }
+    var pg = pagando, c = pg.comp, mais = extras();
+    if (mais.length && (mais.some(function (p) { return deve(p) !== pg.dividas[p]; }) || deve(pg.de) < pg.meu)) { $('#dp-erro').textContent = 'As contas mudaram agora há pouco. Feche e abra de novo para ver os valores.'; return; }
     $('#dlg-pagar').close();
-    A.comigo(function () {
-      salvar('acertos', novoId(), { valor: v, status: 'pago', em: Date.now() }, null, { de: pagando.de, para: pagando.para });
-      A.recado('Marcado como pago. ' + GENTE[pagando.para] + ' confirma quando receber');
+    A.comigo(async function () {
+      var junto = {}, o = { valor: v, status: 'pago', em: Date.now() };
+      if (c) { junto['fotos/' + c.id] = await esperar(c.id, c.b64, pg.de); o.comp = c.id; }
+      if (mais.length) {
+        o.quem = pg.de; o.g = novoId();
+        salvarAcertos([pg.de].concat(mais).map(function (p) { return { id: novoId(), o: Object.assign({}, o, { valor: p === pg.de ? pg.meu : pg.dividas[p] }), de: p, para: pg.para }; }), junto);
+      } else salvar('acertos', novoId(), o, null, { de: pg.de, para: pg.para }, junto);
+      A.recado('Marcado como pago' + (mais.length ? ' por você e ' + A.junta(mais.map(function (p) { return GENTE[p]; })) : '') + '. ' + GENTE[pg.para] + ' confirma quando receber');
     });
   });
-  function mudarAcerto(id, st, txt) {
-    A.comigo(function () {
-      var a = dados.acertos[id];
-      if (a) A.recado(salvar('acertos', id, { valor: a.valor, status: st, em: a.em }, versao('acertos', id), { de: a.de, para: a.para }) ? txt : 'Esse pagamento mudou agora há pouco');
+  function mudarAcerto(id, st, txt, novo) {
+    A.comigo(async function () {
+      var a = dados.acertos[id], junto = {}, o, ids = a && lote(id), antes = ids && ids.map(function (x) { return versao('acertos', x); }).join();
+      if (!a) return;
+      // quem recebe pode confirmar enquanto o comprovante é preparado: ele entra sem voltar o estado
+      o = { valor: a.valor, status: novo && a.status === 'confirmado' ? 'confirmado' : st, em: a.em };
+      if (novo && a.status === 'cancelado') return A.recado('Esse pagamento foi desfeito');
+      if (novo) { junto['fotos/' + novo.id] = await esperar(novo.id, novo.b64, a.quem); o.comp = novo.id; } else if (a.comp && st !== 'cancelado') o.comp = a.comp;
+      if (a.comp && a.comp !== o.comp) junto['fotos/' + a.comp] = null;   // trocado ou desfeito: a imagem antiga sai do banco
+      if (ids.map(function (x) { return versao('acertos', x); }).join() !== antes) return A.recado('Esse pagamento mudou agora há pouco');
+      salvarAcertos(ids.map(function (x) { var b = dados.acertos[x], n = Object.assign({}, o, { valor: b.valor }); if (b.g) n.g = b.g; if (b.quem !== b.de) n.quem = b.quem; return { id: x, o: n, de: b.de, para: b.para }; }), junto);
+      A.recado(txt);
     });
   }
   function abrirPix() {
@@ -799,10 +872,12 @@ window.Contas = (function () {
         A.comigo(function () { salvar('acertos', novoId(), { valor: +p[2], status: 'confirmado', em: Date.now() }, null, { de: p[0], para: p[1] }); A.recado('Recebimento registrado'); });
       }]]);
     }
+    else if (d.comp) { p = dados.acertos[d.comp]; abrirImagens([{ id: p.comp, mini: '' }], 'Comprovante de ' + GENTE[p.quem]); }
     else if (d.recebi) mudarAcerto(d.recebi, 'confirmado', 'Recebimento confirmado');
     else if (d.nao) {
       p = dados.acertos[d.nao];
-      A.menu('Desfazer este pagamento?', real(p.valor) + ' de ' + GENTE[p.de] + ' para ' + GENTE[p.para] + ' voltam para o acerto.', [['Desfazer pagamento', '', function () { mudarAcerto(d.nao, 'cancelado', 'Pagamento desfeito; o valor voltou para o acerto'); }]]);
+      var meu = p.status === 'pago' && p.quem === A.eu(), volta = real(valorLote(d.nao)) + ' de ' + A.junta(lote(d.nao).map(function (x) { return GENTE[dados.acertos[x].de]; })) + ' para ' + GENTE[p.para] + ' voltam para o acerto' + (p.comp ? ', e o comprovante é apagado' : '') + '.';
+      A.menu(meu ? 'Pagamento para ' + GENTE[p.para] : 'Desfazer este pagamento?', meu ? real(valorLote(d.nao)) + ', aguardando confirmação.' : volta, (meu ? [[p.comp ? 'Trocar comprovante' : 'Anexar comprovante', 'Foto ou PDF', function () { compDe = d.nao; $('#c-comp').click(); }]] : []).concat([['Desfazer pagamento', meu ? volta : '', function () { mudarAcerto(d.nao, 'cancelado', 'Pagamento desfeito; o valor voltou para o acerto'); }]]));
     }
     else if ('pix' in d) abrirPix();
     else if ('sair' in d) A.menu('Sair das contas?', 'Para voltar, é só digitar a senha do grupo.', [['Sair', '', sair]]);
