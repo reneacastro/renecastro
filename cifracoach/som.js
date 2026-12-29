@@ -32,11 +32,21 @@ const Som = (() => {
     g.gain.setValueAtTime(forte ? 0.7 : 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + (forte ? 0.4 : 0.18));
     o.connect(g).connect(saida); o.start(t); o.stop(t + 0.45);
   }
+  // com fone sem fio, o aparelho costuma trocar para o microfone do fone, que abafa o banjo: volta para o do próprio aparelho
+  async function melhorMic(f) {
+    try {
+      if (!/airpods|buds|bluetooth|headset|hands-?free|fone/i.test(f.getAudioTracks()[0].label)) return f;
+      const d = (await navigator.mediaDevices.enumerateDevices()).find((x) => x.kind === 'audioinput' && /iphone|ipad|built-?in|integrad|internal|intern|embutid|microfone do/i.test(x.label) && !/airpods|buds/i.test(x.label)); if (!d) return f;
+      const n = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: d.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      f.getTracks().forEach((t) => t.stop()); return n;
+    } catch { return f; }
+  }
   async function liga() {
     abre();
     if (an) return true;
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
     fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    fluxo = await melhorMic(fluxo);
     fonte = ctx.createMediaStreamSource(fluxo);
     const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 180;
     an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0;
