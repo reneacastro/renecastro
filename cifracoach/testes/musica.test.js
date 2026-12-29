@@ -41,3 +41,8 @@ test('músicas prontas: todo acorde tem posição e os compassos fecham', () => 
   const Pr = require('../musicas.js');
   for (const k in Pr) for (const [n, seq] of Pr[k].partes) { let c = 0; for (const x of seq.split(' ')) { const [a, b] = x.split(':'), ac = M.lerAcorde(a); as.ok(ac, k + n + a); for (let t = -5; t <= 6; t++) as.ok(M.posicao(M.transpoe(ac, t))); c += +(b || 1); } as.equal(c % 1, 0, k + ' ' + n); }
 });
+test('link do YouTube', () => {
+  const V = require('../video.js');
+  for (const l of ['https://www.youtube.com/watch?v=vtvquZGX5hU', 'https://youtu.be/vtvquZGX5hU?si=abc', 'https://m.youtube.com/watch?app=x&v=vtvquZGX5hU&t=3', 'https://youtube.com/shorts/vtvquZGX5hU', 'vtvquZGX5hU']) as.equal(V.lerLink(l), 'vtvquZGX5hU', l);
+  for (const l of ['', 'https://spotify.com/x', 'jogo de seducao']) as.equal(V.lerLink(l), null);
+});

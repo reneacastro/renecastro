@@ -13,12 +13,12 @@ const D = { flip: false, facil: true, modo: 'espera', vel: 0.75, cheia: false, f
 try { Object.assign(D, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch {}
 const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(D)); } catch { avisa('Não consegui guardar neste aparelho.'); } };
 const CURSO = { samba2: ['Samba de duas posições', 'G G D7 D7 G G D7 D7 G'], samba3: ['Samba de três posições', 'G C D7 G G C D7 G'] };
-function musica(id) {
+function musica(id, tomFixo) {
   const c = CURSO[id], m = c ? { id, titulo: c[0], texto: c[1], curso: true } : D.musicas.find((x) => x.id === id);
   if (!m) return null;
   const pronta = !m.texto && !c && Prontas[id] || null;
   const bruto = pronta ? pronta.partes.flatMap(([n, seq, vezes]) => Array.from({ length: vezes }, (_, v) => seq.split(' ').map((x) => { const [a, b] = x.split(':'); return { ac: M.lerAcorde(a), secao: n + (vezes > 1 ? ' · ' + (v + 1) + 'ª vez' : ''), parte: n, linha: '', bar: +(b || 1) }; })).flat()) : M.lerCifra(m.texto || ''), facil = !c && D.facil;
-  const tom = c ? 0 : m.tom ?? M.tomFacil(bruto, facil);
+  const tom = c ? 0 : tomFixo ?? m.tom ?? M.tomFacil(bruto, facil);
   const ev = bruto.map((e) => ({ ...e, pos: M.posicao(M.transpoe(facil ? M.simplifica(e.ac) : e.ac, tom)) })).filter((e) => e.pos);
   let ps = 0, conta = 0;
   ev.forEach((e, i) => { // sem seções na cifra: blocos de até 8 trocas
@@ -106,7 +106,7 @@ const poe = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textCo
 
 // ---------- telas ----------
 let S = {}, rota = [], quadro = null;
-const T = {};
+const T = {}, Q = {};
 T.inicio = () => {
   const passos = [['mao', 'Conheça a mão e o braço', 'Números, casas e cordas'], ['montar', 'Sua primeira posição', 'Um dedo de cada vez'], ['trocar', 'Troque sem parar', 'O que fica, o que sai, o que entra'], ['tocar-samba2', 'Toque um samba', 'Só com duas posições'], ['tocar-samba3', 'Agora com três', 'Sol, Dó e Ré 7']];
   const curso = `<nav class="trilha">${passos.map(([r, t, s], i) => `<a href="#${r}"><span class="n ${D.feito[r] ? 'feito' : ''}">${D.feito[r] ? '✓' : i + 1}</span><span><b>${t}</b><small>${s}</small></span></a>`).join('')}</nav>`;
@@ -178,7 +178,7 @@ T.musica = (id) => {
   const busca = 'https://www.cifraclub.com.br/?q=' + encodeURIComponent(m.titulo + ' ' + (m.artista || ''));
   if (S.edita || (!m.texto && !m.pronta)) return topo(m.texto || m.pronta ? 'musica-' + id : '', m.texto || m.pronta ? 'Editar' : 'Trazer a cifra') + `<div class="corpo"><h1>Cole a cifra. Você recebe dedos.</h1><p>Abra a música no <a href="${busca}" target="_blank" rel="noopener">Cifra Club</a>, copie a cifra inteira e cole aqui. Serve a de cavaquinho ou a de violão.</p>
    <label for="ft">Música<input id="ft" value="${esc(m.titulo)}"></label><label for="fa">Quem toca<input id="fa" value="${esc(m.artista)}"></label><label for="fx">Cifra<textarea id="fx" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="G            D7&#10;Letra da música…">${esc(m.texto)}</textarea></label><p id="achou" class="sub" aria-live="polite">A cifra fica só neste aparelho.</p><div class="cresce"></div><button class="b pri" data-a="guarda">Guardar</button><button class="b sec" data-a="apaga">${S.apaga ? 'Toque de novo para apagar' : 'Apagar música'}</button></div>`;
-  return topo('', m.artista || 'Minhas músicas') + `<div class="corpo"><h1>${esc(m.titulo)}</h1><a class="b pri" href="#tocar-${id}">Tocar inteira</a><div class="fila"><a class="b sec" href="#montar-${id}">Aprender posições</a><a class="b sec" href="#trocar-${id}">Treinar trocas</a></div>
+  return topo('', m.artista || 'Minhas músicas') + `<div class="corpo"><h1>${esc(m.titulo)}</h1><a class="b pri" href="#tocar-${id}">Tocar inteira</a><a class="b pre" href="#video-${id}">Tocar com o vídeo</a><div class="fila"><a class="b sec" href="#montar-${id}">Aprender posições</a><a class="b sec" href="#trocar-${id}">Treinar trocas</a></div>
   <h2>Treinar por partes</h2><nav class="trilha" style="margin-top:-10px">${m.partes.map((p, i) => p.ev.length < 2 ? '' : `<a href="#tocar-${id}-p${i}"><span class="n ${D.partes[id + 'p' + i] ? 'feito' : ''}">${D.partes[id + 'p' + i] ? '✓' : i + 1}</span><span><b>${esc(p.nome)}</b><small>${new Set(p.ev.map((e) => e.pos.id)).size} posições, repete até você parar</small></span></a>`).join('')}</nav>
   <h2>${m.pos.length} posições</h2><div class="minis">${m.pos.map((p, i) => `<button class="mini" data-a="vermini:${i}"><b>${p.nome}</b>${braco(p, { mini: 1 })}<span class="sub">${janela(p).base ? 'a partir da casa ' + (janela(p).base + 1) : dedos(p).length ? dedos(p).length + (dedos(p).length > 1 ? ' dedos' : ' dedo') : 'Cordas soltas'}</span></button>`).join('')}</div>
   <h2>Tom</h2><div class="toms"><button class="op" style="font-size:24px" data-a="tom:-1" aria-label="Descer o tom">−</button><span><b>${m.original ? 'Igual ao da cifra' : Math.abs(m.tom) + (Math.abs(m.tom) > 1 ? ' semitons ' : ' semitom ') + (m.tom > 0 ? 'acima' : 'abaixo') + ' da cifra'}</b><br><small class="sub">${m.m.tom == null ? 'Escolhi o mais fácil para os dedos' : 'Escolhido por você'}</small></span><button class="op" style="font-size:24px" data-a="tom:1" aria-label="Subir o tom">+</button></div>
@@ -211,6 +211,62 @@ T.tocar = (id, p) => {
   <div class="cresce"></div>${espera ? `<button class="b pri" data-a="toquei">Toquei ${e.pos.nome}</button>` : `<button class="b pre" data-a="pausa">${S.on ? 'Pausar' : 'Começar'}</button>`}
   <div class="ops"><button class="op" data-a="modo">${espera ? 'Me espera' : 'Com ritmo'}</button>${espera ? '<button class="op" data-a="ouviracorde">Ouvir</button><button class="op" data-a="volta1">Voltar um</button>' : `<button class="op" data-a="vel">${D.vel * 100}% vel.</button><button class="op" data-a="cheia">${D.cheia ? 'Batida cheia' : 'Batida fácil'}</button>`}<button class="op" data-a="encerra">Encerrar</button></div></div>`;
 };
+// ---------- tocar com o vídeo ----------
+// yt: { v: vídeo, tom: semitons em relação à cifra, t: [[segundo, troca]…], fim, aj: ajuste em segundos }
+const trechoDe = (e) => e.secao || 'p' + e.p;
+const yt = () => S.m.m.yt;
+T.video = (id) => {
+  const x = D.musicas.find((y) => y.id === id); if (!x) return T.inicio();
+  S.m = musica(id, x.yt?.tom ?? 0); if (!S.m.ev.length) return T.musica(id);
+  const sug = S.m.pronta?.video;
+  if (!x.yt?.v || S.troca) return topo('musica-' + id, x.titulo) + `<div class="corpo"><h1>Toque junto com o vídeo</h1><p>O vídeo do YouTube toca aqui e o braço acompanha. Na primeira vez, você marca as trocas ouvindo.</p>${sug ? `<button class="b pri" data-a="ytusa:${sug[0]}">Usar o vídeo sugerido</button><p class="sub">${esc(sug[1])}</p>` : ''}<label for="yl">${sug ? 'Ou cole outro link do YouTube' : 'Link do YouTube'}<input id="yl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://youtu.be/…"></label><button class="b ${sug ? 'sec' : 'pri'}" data-a="ytcola">Usar este link</button><a class="b sec" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.titulo + ' ' + (x.artista || ''))}">Procurar no YouTube</a></div>`;
+  return `<div class="palco" id="palco">${topo('musica-' + id, x.titulo)}<div id="vaga"></div><div id="din"></div></div>`;
+};
+function abreVideo() {
+  const v = $('#vaga'); if (!v) return;
+  S.fase ??= yt().t?.length > 1 && yt().fim ? 'toca' : yt().t?.length ? 'marca' : 'tom'; S.vel ??= 1; S.ve = -1; pintaVideo();
+  Video.monta(v, yt().v, (q, d) => {
+    if (q === 'erro') { S.erro = d; pintaVideo(); }
+    if (q === 'estado' || q === 'pronto') { S.t0 = 0; S.erro = ''; pintaVideo(); }
+    if (q === 'taxa') S.vel = d;
+  });
+}
+function posVideo() { // última marca que já passou
+  const t = yt().t, ag = Video.tempo() + (yt().aj || 0); let k = -1; while (k + 1 < t.length && t[k + 1][0] <= ag) k++;
+  return { k, ag, prox: t[k + 1] };
+}
+function pintaVideo() {
+  const ev = S.m.ev, y = yt(), t = y.t ??= [], el = $('#din'), palco = $('#palco'); if (!el) return;
+  const foco = S.fase === 'toca' && D.foco; palco.className = 'palco' + (foco ? ' foco' : '');
+  const play = `<button class="b ${S.fase === 'toca' ? 'pre' : 'sec'}" data-a="ytplay">${Video.rodando() ? 'Pausar' : 'Tocar o vídeo'}</button>`;
+  if (S.erro) { palco.className = 'palco'; el.innerHTML = `<h2>${esc(S.erro)}</h2><button class="b pri" data-a="yttroca">Escolher outro vídeo</button>`; return; }
+  if (S.fase === 'tom') {
+    const p = ev[0].pos;
+    el.innerHTML = `<h2>O vídeo está no mesmo tom?</h2><p>Toque o vídeo, pause no primeiro acorde e compare com o do app. Se não combinar, mude até combinar.</p><div class="toms"><button class="op" style="font-size:24px" data-a="yttom:-1" aria-label="Descer o tom">−</button><span><span class="nome">${p.nome}</span><br><small class="sub">${y.tom ? Math.abs(y.tom) + ' semitom' + (Math.abs(y.tom) > 1 ? 's' : '') + (y.tom > 0 ? ' acima' : ' abaixo') + ' da cifra' : 'Tom da cifra'}</small></span><button class="op" style="font-size:24px" data-a="yttom:1" aria-label="Subir o tom">+</button></div><div class="fila">${play}<button class="b sec" data-a="ytouve">Ouvir ${p.nome}</button></div>${braco(p)}<button class="b pri" data-a="ytfase:${y.fim ? 'toca' : 'marca'}">Combina, continuar</button>`;
+  } else if (S.fase === 'marca') {
+    const c = t.length ? t[t.length - 1][1] : -1, a = ev[c], n = ev[c + 1], ini = a ? ev.findIndex((e, i) => trechoDe(e) === trechoDe(a) && i <= c && ev.slice(i, c).every((x) => trechoDe(x) === trechoDe(a))) : -1, pula = a ? ev.findIndex((e, i) => i > c && trechoDe(e) !== trechoDe(a)) : -1;
+    S.ini = ini; S.pula = pula;
+    el.innerHTML = `${a ? `<div class="fila"><span class="nome cresce">${a.pos.nome}</span><span class="sub">${esc(a.secao || 'Troca ' + (c + 1))}</span></div>` : `<h2>Marque as trocas ouvindo</h2><p>Toque o vídeo. Quando soar o primeiro acorde, <b>${ev[0].pos.nome}</b>, aperte o botão vermelho. Depois, um toque a cada troca.</p>`}
+     ${Video.rodando() ? `<button class="b pri marcar" data-a="ytmarca:${n ? c + 1 : ini}">${a ? n ? 'Trocou para ' + n.pos.nome : 'Voltou para ' + ev[ini].pos.nome : 'Entrou ' + ev[0].pos.nome}${n?.secao && a && trechoDe(n) !== trechoDe(a) ? `<small>${esc(n.secao)}</small>` : ''}</button>` : `<button class="b pri marcar" data-a="ytplay">${a ? 'Continuar o vídeo' : 'Tocar o vídeo'}</button>`}
+     ${a ? `<div class="fila"><button class="b sec" data-a="ytmarca:${ini}">Repetiu o trecho</button>${pula > 0 ? `<button class="b sec" data-a="ytmarca:${pula}">Pulou para ${esc(ev[pula].secao || 'o próximo trecho')}</button>` : ''}</div><div class="fila"><button class="b sec" data-a="yterrei">Errei, voltar</button><button class="b pre" data-a="ytfim">A música acabou</button></div><p class="sub">${t.length} ${t.length > 1 ? 'trocas marcadas' : 'troca marcada'}. Já está guardado: dá para parar e continuar outro dia.</p>` : ''}`;
+  } else {
+    const { k, prox } = posVideo(), e = ev[t[Math.max(0, k)][1]], n = prox && k >= 0 ? ev[prox[1]] : null, H = foco ? Math.min(innerWidth, innerHeight) - 74 : 0;
+    S.kv = k; let q = k + 1; while (t[q] && ev[t[q][1]].pos.id === e.pos.id) q++; const dep = k < 0 ? null : t[q] && ev[t[q][1]];
+    el.innerHTML = `<div class="v-nome fila"><span class="nome">${e.pos.nome}</span><b id="conta" class="cresce"></b><span class="seguinte">${dep ? 'Depois <b>' + dep.pos.nome + '</b>' : ''}</span></div>
+     <div class="v-braco">${braco(e.pos, { H: H || undefined, prox: S.fantasma && n && n.pos.id !== e.pos.id ? n.pos : null, j: janela(e.pos, dep?.pos) })}</div>
+     <div class="v-ctl"><div class="tempo"><i id="falta"></i></div>${play}<div class="ops"><button class="op" data-a="ytvel">${S.vel * 100}% vel.</button><button class="op" data-a="ytlaco" aria-pressed="${!!S.laco}">${S.laco ? 'Repetindo' : 'Repetir trecho'}</button><button class="op" data-a="ytfoco">${foco ? 'Sair' : 'Tela cheia'}</button><button class="op" data-a="ytajuste" aria-pressed="${!!S.ajuste}">Ajustes</button></div>
+     ${S.ajuste && !foco ? `<p class="sub">Se o braço troca antes ou depois da música, corrija aqui.</p><div class="toms"><button class="op" data-a="ytaj:-1">Mais tarde</button><b>${(y.aj || 0) === 0 ? 'Sem ajuste' : Math.abs(y.aj).toFixed(1).replace('.', ',') + ' s ' + (y.aj > 0 ? 'mais cedo' : 'mais tarde')}</b><button class="op" data-a="ytaj:1">Mais cedo</button></div><div class="fila"><button class="b sec" data-a="ytfase:tom">Mudar o tom</button><button class="b sec" data-a="ytrefaz">${S.refaz ? 'Apagar e refazer?' : 'Marcar de novo'}</button></div><button class="b sec" data-a="yttroca">Trocar de vídeo</button>` : ''}</div>`;
+  }
+}
+Q.video = () => {
+  if (S.fase !== 'toca' || !$('#falta')) return;
+  const { k, ag, prox } = posVideo(), t = yt().t, fim = prox ? prox[0] : yt().fim, ini = k >= 0 ? t[k][0] : 0, falta = (fim - ag) / S.vel;
+  if (S.laco && Video.tocando() && ag >= S.laco[1]) { Video.vai(S.laco[0] - 1 - (yt().aj || 0)); return; }
+  const f = !!prox && falta < 2.5; if (k !== S.kv || f !== S.fantasma) { S.fantasma = f; pintaVideo(); }
+  poe('#conta', k < 0 ? 'Entra em ' + Math.max(0, Math.ceil(falta)) : f ? 'Troca em ' + Math.max(1, Math.ceil(falta)) : prox ? 'Segure' : 'Fim');
+  $('#falta').style.transform = `scaleX(${Math.max(0, Math.min(1, (ag - ini) / Math.max(0.1, fim - ini)))})`;
+  if (!prox && ag > yt().fim && !S.acabou) { S.acabou = true; marcaHoje('musica'); }
+};
 function resultado(id, m) {
   const l = Object.entries(S.rec || {}).map(([k, v]) => ({ k, s: v.reduce((a, b) => a + b, 0) / v.length })).sort((a, b) => b.s - a.s).slice(0, 5), pior = l[0], max = pior?.s || 1;
   const nm = (k) => k.split('>').map((x) => m.pos.find((p) => p.id === x)?.nome).join(' → ');
@@ -218,7 +274,6 @@ function resultado(id, m) {
 }
 
 // ---------- motores (rodam a cada quadro) ----------
-const Q = {};
 Q.afinador = () => {
   if (!Som.ligado()) return;
   const cal = Som.calado(), f = cal ? null : Som.altura(), h = S.h ??= [];
@@ -343,7 +398,7 @@ const A = {
   paratreino() { S.nota = `Você fez ${S.treino.n} trocas.`; S.treino = null; S.b = false; pinta(); },
   alvo(i) { i = +i; if (S.alvo === i) S.alvo = null; else { S.alvo = i; Som.nota(M.CORDAS[i]); } S.h = []; pinta(); },
   nova() { const id = 'm' + Date.now().toString(36); D.musicas.push({ id, titulo: '', artista: '', texto: '' }); salva(); vai('musica-' + id); },
-  guarda() { const x = $('#fx').value, t = $('#ft').value.trim(); if (!M.lerCifra(x).length) return avisa('Não achei acordes nesse texto. Cole a cifra com os acordes em cima da letra.'); S.edita = false; mexe((m) => { if (m.texto !== x) { delete m.dur; delete m.tom; } m.texto = x; m.titulo = t || 'Sem nome'; m.artista = $('#fa').value.trim(); }); scrollTo(0, 0); },
+  guarda() { const x = $('#fx').value, t = $('#ft').value.trim(); if (!M.lerCifra(x).length) return avisa('Não achei acordes nesse texto. Cole a cifra com os acordes em cima da letra.'); S.edita = false; mexe((m) => { if (m.texto !== x) { delete m.dur; delete m.tom; if (m.yt) m.yt.t = []; } m.texto = x; m.titulo = t || 'Sem nome'; m.artista = $('#fa').value.trim(); }); scrollTo(0, 0); },
   apaga() { if (!S.apaga) { S.apaga = true; $('[data-a=apaga]').textContent = 'Toque de novo para apagar'; return; } D.musicas = D.musicas.filter((m) => m.id !== rota[1]); salva(); vai(''); },
   edita() { S.edita = true; pinta(); scrollTo(0, 0); },
   vermini(i) { S = {}; proxS = { k: +i }; vai('montar-' + rota[1]); },
@@ -351,6 +406,22 @@ const A = {
   tomauto() { mexe((m) => delete m.tom); }, tomzero() { mexe((m) => (m.tom = 0)); },
   facil() { D.facil = !D.facil; salva(); pinta(); },
   foco() { D.foco = !D.foco; salva(); try { const p = D.foco ? document.documentElement.requestFullscreen?.() : document.fullscreenElement && document.exitFullscreen(); p?.catch?.(() => {}); } catch {} pinta(); },
+  ytusa(v) { const m = D.musicas.find((x) => x.id === rota[1]); if (m.yt?.v !== v) m.yt = { v, tom: 0, t: [], aj: 0 }; salva(); S = {}; app.innerHTML = ''; pinta(); abreVideo(); },
+  ytcola() { const v = Video.lerLink($('#yl').value); if (!v) return avisa('Não reconheci esse link. Copie o endereço de um vídeo do YouTube.'); A.ytusa(v); },
+  yttroca() { Video.fecha(); S = { troca: true }; pinta(); },
+  ytplay() { if (!Video.pronto()) return avisa('O vídeo ainda está carregando.'); if (Video.rodando()) return Video.pausa(); Video.toca(); const s = S; setTimeout(() => { if (s === S && !Video.rodando()) avisa('Se o vídeo não começar, toque direto nele.'); }, 2000); },
+  yttom(n) { let t = (yt().tom || 0) + +n; t = t > 6 ? t - 12 : t < -5 ? t + 12 : t; yt().tom = t; salva(); S.m = musica(rota[1], t); Som.acorde(S.m.ev[0].pos); pintaVideo(); },
+  ytouve() { Som.acorde(S.m.ev[0].pos); },
+  ytfase(f) { S.fase = f; S.ajuste = false; pintaVideo(); },
+  ytmarca(i) { const t = yt().t, ag = +Video.tempo().toFixed(2); if (!Video.tocando()) return; if (t.length && ag - t[t.length - 1][0] < 0.2) { if (ag < t[t.length - 1][0]) avisa('Este ponto já foi marcado. Espere passar da última marca.'); return; } t.push([ag, +i]); delete yt().fim; salva(); pintaVideo(); },
+  yterrei() { const t = yt().t; t.pop(); salva(); Video.vai(t.length ? t[t.length - 1][0] - 3 : 0); pintaVideo(); },
+  ytfim() { const t = yt().t; if (t.length < 2) return avisa('Marque pelo menos duas trocas.'); yt().fim = Math.max(+Video.tempo().toFixed(2), t[t.length - 1][0] + 1); salva(); S.fase = 'toca'; Video.pausa(); Video.vai(t[0][0] - 4); pintaVideo(); avisa('Pronto. Agora o braço acompanha este vídeo.'); },
+  ytvel() { S.vel = S.vel >= 1 ? 0.5 : S.vel + 0.25; Video.velocidade(S.vel); pintaVideo(); },
+  ytlaco() { if (S.laco) S.laco = null; else { const t = yt().t, { k } = posVideo(), ev = S.m.ev, c = Math.max(0, k), g = trechoDe(ev[t[c][1]]); let a = c, b = c + 1; while (a > 0 && t[a][1] === t[a - 1][1] + 1 && trechoDe(ev[t[a - 1][1]]) === g) a--; while (b < t.length && t[b][1] === t[b - 1][1] + 1 && trechoDe(ev[t[b][1]]) === g) b++; S.laco = [t[a][0], t[b]?.[0] ?? yt().fim]; } pintaVideo(); },
+  ytfoco() { A.foco(); },
+  ytajuste() { if (D.foco) { D.foco = false; salva(); } S.ajuste = !S.ajuste; pintaVideo(); },
+  ytaj(n) { yt().aj = Math.round(((yt().aj || 0) + n * 0.1) * 10) / 10; salva(); pintaVideo(); },
+  ytrefaz() { if (!S.refaz) { S.refaz = true; return pintaVideo(); } yt().t = []; delete yt().fim; salva(); S.refaz = S.ajuste = false; S.laco = null; S.fase = 'marca'; Video.pausa(); Video.vai(0); pintaVideo(); },
   afinou() { marcaHoje('afina'); vai(noTreino() ? 'hoje' : ''); },
   reteste() { S = {}; pinta(); },
   trocahoje(id) { D.ultima = id; D.hoje = null; planoHoje(); pinta(); },
@@ -364,18 +435,19 @@ const A = {
   treinapior(...k) { vai('trocar-' + rota[1] + '-' + k.join(':').replace('>', '~')); }
 };
 let proxS = null, trava, clicou = false;
-function pinta() { const y = scrollY; app.innerHTML = (T[rota[0]] || T.inicio)(...rota.slice(1)); const c = $('.chips'), s = c && $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 40; scrollTo(0, y); }
+function pinta() { if (rota[0] === 'video' && $('#vaga') && !S.troca) return pintaVideo(); const y = scrollY; app.innerHTML = (T[rota[0]] || T.inicio)(...rota.slice(1)); const c = $('.chips'), s = c && $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 40; scrollTo(0, y); }
 async function abre() {
   const h = decodeURIComponent(location.hash.slice(1)), p = h.split('-'); rota = h ? [p[0], p[1], p.slice(2).join('-').replace('~', '>')].filter(Boolean) : ['inicio'];
   if (h === '') { if (D.hoje) D.hoje.on = false; }
-  S = proxS || {}; proxS = null; picoAntes = 0; quadro = Q[rota[0]] || null; if (!quadro) Som.desliga();
-  pinta(); scrollTo(0, 0);
+  Video.fecha(); S = proxS || {}; proxS = null; picoAntes = 0; quadro = Q[rota[0]] || null; if (!quadro || rota[0] === 'video') Som.desliga();
+  pinta(); scrollTo(0, 0); if (rota[0] === 'video') abreVideo();
   if (D.mic && clicou && !Som.ligado() && rota[0] === 'tocar' && D.modo === 'espera') { const r = S; if (await ligaMic() && r === S) pinta(); }
   try { if (quadro && navigator.wakeLock) trava ??= await navigator.wakeLock.request('screen'); else if (!quadro) { trava?.release(); trava = null; } } catch {}
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target.closest('a[href^="#"]')) { clicou = true; Som.abre(); } return; } Som.abre(); const [n, ...a] = b.dataset.a.split(':'); A[n](...a); });
 document.addEventListener('input', (e) => { if (e.target.id !== 'fx') return; const u = M.unicos(M.lerCifra(e.target.value)); poe('#achou', u.length ? 'Achei ' + u.length + ' acordes: ' + u.map(M.cifra).join(', ') : 'Ainda não achei acordes.'); });
-addEventListener('hashchange', abre); addEventListener('resize', () => { if ($('.foco')) pinta(); }); document.addEventListener('visibilitychange', async () => { try { if (!document.hidden && quadro) trava = await navigator.wakeLock?.request('screen'); } catch {} });
+addEventListener('hashchange', abre); addEventListener('resize', () => { if ($('.foco')) pinta(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) Video.pausa(); }); document.addEventListener('visibilitychange', async () => { try { if (!document.hidden && quadro) trava = await navigator.wakeLock?.request('screen'); } catch {} });
 addEventListener('som-parou', () => { trava = null; S.on = false; pinta(); });
 let antes = performance.now();
 (function gira(n) { const dt = Math.min(0.1, Math.max(0, (n - antes) / 1000)); antes = n; try { quadro?.(dt); } catch (e) { console.error(e); quadro = null; } requestAnimationFrame(gira); })(antes);
