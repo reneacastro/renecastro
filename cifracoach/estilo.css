@@ -28,13 +28,13 @@ label{display:grid;gap:6px;font-weight:700}
 .braco{position:relative;height:198px;background:var(--pau);border-radius:12px;overflow:hidden}
 .braco i{position:absolute;display:block}
 .nut{left:0;top:0;width:11%;height:100%;background:#2A160C}
-.traste{top:10px;width:4px;height:178px;background:#B9AFA3}.pest{width:8px;background:#F4EFE8}
+.traste{top:10px;width:4px;bottom:10px;background:#B9AFA3}.pest{width:8px;background:#F4EFE8}
 .corda{left:9%;right:0;height:3px;background:#E8DFD3}
 .num{position:absolute;left:0;width:9%;text-align:center;color:#fff;font-size:16px;font-weight:800;line-height:26px}
-.dedo{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:900;line-height:1}
+.dedo{position:absolute;width:var(--d,44px);height:var(--d,44px);margin:calc(var(--d,44px)/-2) 0 0 calc(var(--d,44px)/-2);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--d,44px)*.55);font-weight:900;line-height:1}
 .d1{background:#FFC531;color:#15120F}.d2{background:#E4481F;color:#15120F}.d3{background:#2456CF;color:#fff}.d4{background:#0C6B50;color:#fff}
 .vai{background:var(--pau);color:#fff;border:3px dashed}.vai.d1{border-color:#FFC531}.vai.d2{border-color:#FF7A55}.vai.d3{border-color:#8FB0FF}.vai.d4{border-color:#5FD6B0}
-.barra{position:absolute;width:44px;margin-left:-22px;border-radius:22px;background:#FFC531}
+.barra{position:absolute;width:var(--d,44px);margin-left:calc(var(--d,44px)/-2);border-radius:22px;background:#FFC531}
 .anda .dedo{transition:left .6s,top .6s,opacity .4s}
 .casas{display:grid;padding:4px 0 0 11%;text-align:center;font-size:14px;font-weight:600;color:var(--fala)}
 .bola{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:22px;font-weight:900}
@@ -55,7 +55,7 @@ label{display:grid;gap:6px;font-weight:700}
 .capa svg{position:absolute;right:-50px;top:-22px}.capa>*:not(svg){position:relative}
 .minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
 .mini{background:var(--cinza);border-radius:12px;padding:12px;display:grid;gap:8px;text-align:left}
-.mini b{font-size:17px;line-height:1.1}.mini .braco{height:84px;border-radius:6px}.mini .traste{top:0;height:100%;width:2px}.mini .corda{height:1px}.mini .dedo{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:14px}.mini .barra{width:20px;margin-left:-10px;border-radius:10px}
+.mini b{font-size:17px;line-height:1.1}.mini .braco{height:84px;border-radius:6px}.mini .traste{top:0;bottom:0;width:2px}.mini .corda{height:1px}.mini .dedo{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:14px}.mini .barra{width:20px;margin-left:-10px;border-radius:10px}
 .toms{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;text-align:center}
 .ticks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ticks button{min-height:64px;border-radius:12px;background:var(--cinza);font-weight:800;font-size:17px;line-height:1.15;padding:4px}.ticks .sel{outline:3px solid var(--tinta)}.ticks .ok{background:#0C6B50;color:#fff}.ticks .ok small::before{content:'✓ '}.ticks small{display:block;font-size:13px;font-weight:600}
@@ -69,3 +69,11 @@ label{display:grid;gap:6px;font-weight:700}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .braco.bateu{box-shadow:0 0 0 6px #1FA97C}
+.cheia{padding:4px 12px;min-height:44px}
+.foco{position:fixed;left:0;top:0;width:100vw;height:100dvh;background:#fff;z-index:5;display:flex;flex-direction:column;gap:6px;padding:4px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.foco .fila{min-height:48px;flex:none}.foco .nome{font-size:40px;margin-right:8px}.foco .op{min-height:44px;padding:4px 16px}
+.foco .toca{background:none;padding:0;display:block;width:100%;flex:none}.foco .casas{display:none}.foco .num{font-size:18px}
+.seguinte{font-size:20px;font-weight:600;white-space:nowrap;margin-right:8px}.seguinte b{font-weight:900}
+.foco .ouvido{min-height:0;height:60px;padding:6px 16px;font-size:20px}.foco .nivel{height:44px}.foco .b{min-height:56px}
+.foco .pista{height:62px;margin:0;border-radius:12px;flex:none}.foco .alvo{top:4px;width:54px;height:54px;left:55px}.foco .seta{top:9px}
+@media(orientation:portrait){.foco{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);padding:4px max(12px,env(safe-area-inset-bottom)) 6px max(12px,env(safe-area-inset-top))}}

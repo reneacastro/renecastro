@@ -1,5 +1,5 @@
 // Funciona sem internet: tenta a rede e cai na cópia guardada.
-const C = 'cifracoach-2', A = ['./', 'estilo.css', 'musica.js', 'musicas.js', 'som.js', 'app.js', 'manifest.webmanifest', 'icone.svg', 'icone-180.png', 'icone-512.png'];
+const C = 'cifracoach-3', A = ['./', 'estilo.css', 'musica.js', 'musicas.js', 'som.js', 'app.js', 'manifest.webmanifest', 'icone.svg', 'icone-180.png', 'icone-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(C).then((c) => c.addAll(A)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('cifracoach-') && x !== C).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

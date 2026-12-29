@@ -65,13 +65,13 @@ const falaPos = (p) => p.d.some(Boolean) ? dedos(p).map((n) => 'dedo ' + n + ' n
 const dedos = (p) => [...new Set(p.d.filter(Boolean))].sort();
 const ondeEsta = (p, n) => p.d.map((d, i) => d === n ? { casa: p.f[i], corda: 4 - i, i } : null).filter(Boolean);
 function braco(p, o = {}) {
-  const j = o.j || janela(p, o.prox), mini = o.mini, H = mini ? 84 : 198, y = (r) => mini ? 12 + 20 * r : 30 + 46 * r;
-  let h = `<div class="braco" role="img" aria-label="${esc(p.nome + ': ' + falaPos(p))}">` + (mini ? '' : '<i class="nut"></i>');
+  const j = o.j || janela(p, o.prox), mini = o.mini, H = o.H || 198, y = (r) => mini ? 12 + 20 * r : (H - 14) * 0.13 + 6 + (H - 14) * 0.25 * r;
+  let h = `<div class="braco" ${o.H ? `style="height:${H}px;--d:${Math.round((H - 14) * 0.235)}px"` : ''} role="img" aria-label="${esc(p.nome + ': ' + falaPos(p))}">` + (mini ? '' : '<i class="nut"></i>');
   for (let k = 0; k <= j.n; k++) h += `<i class="traste${k || j.base ? '' : ' pest'}" style="left:calc(${11 + 89 / j.n * k}% - ${k ? 4 : 0}px)"></i>`;
   for (let r = 0; r < 4; r++) h += `<i class="corda" style="top:${y(r) - 1}px"></i>` + (mini ? '' : `<span class="num" style="top:${y(r) - 13}px">${D.flip ? 4 - r : r + 1}</span>`);
   const por = (q, cls, filtro) => {
     let s = '';
-    if (q.pestana && filtro(1)) { const l = ondeEsta(q, 1).map((a) => linha(a.i)), a = Math.min(...l), b = Math.max(...l), pt = ponto(q, ondeEsta(q, 1)[0].i, j), m = mini ? 10 : 22; if (!cls) s += `<div class="barra" style="left:${pt.x}%;top:${y(a) - m}px;height:${y(b) - y(a) + 2 * m}px"></div>`; }
+    if (q.pestana && filtro(1)) { const l = ondeEsta(q, 1).map((a) => linha(a.i)), a = Math.min(...l), b = Math.max(...l), pt = ponto(q, ondeEsta(q, 1)[0].i, j), m = mini ? 10 : o.H ? (H - 14) * 0.118 : 22; if (!cls) s += `<div class="barra" style="left:${pt.x}%;top:${y(a) - m}px;height:${y(b) - y(a) + 2 * m}px"></div>`; }
     q.d.forEach((d, i) => { if (d && filtro(d, i)) { const a = ponto(q, i, j); s += `<div class="dedo d${d} ${cls}" style="left:${a.x}%;top:${y(a.y)}px">${d}</div>`; } });
     return s;
   };
@@ -198,7 +198,13 @@ T.tocar = (id, p) => {
   if (S.fim) return resultado(id, m);
   S.i ??= 0; const e = m.ev[S.i], n = m.ev[S.i + 1], espera = D.modo === 'espera';
   let k = S.i + 1; while (m.ev[k] && m.ev[k].pos.id === e.pos.id) k++; const px = m.ev[k] || (m.parte && m.ev[0].pos.id !== e.pos.id ? m.ev[0] : null);
-  return topo(m.curso ? '' : 'musica-' + id, m.titulo + (m.parte ? ' · ' + m.parte : '')) + `<div class="corpo" style="gap:10px">${e.secao && e.linha ? `<div class="fila sub" style="font-weight:700"><span class="cresce">${esc(e.secao)}</span>${m.parte ? `<span>Voltas: ${S.voltas || 0}</span>` : ''}</div>` : ''}<div class="letra" id="letra">${trecho(e)}</div><div class="fila"><span class="nome cresce">${e.pos.nome}</span><b id="conta">${S.i + 1} de ${m.ev.length}</b></div>
+  if (D.foco) { // deitado, só o braço: tocar nele vale como o botão
+    const H = Math.min(innerWidth, innerHeight) - 134;
+    return `<div class="foco"><div class="fila"><span class="nome">${e.pos.nome}</span><b id="conta" class="cresce">${S.i + 1} de ${m.ev.length}</b>${px ? `<span class="seguinte">Depois <b>${px.pos.nome}</b></span>` : '<span class="seguinte">Última</span>'}<button class="op" data-a="foco">Sair</button></div>
+    <button class="toca" data-a="${espera ? 'toquei' : 'pausa'}" aria-label="${espera ? 'Toquei ' + e.pos.nome : S.on ? 'Pausar' : 'Começar'}">${braco(e.pos, { H, prox: espera && n ? (n.pos.id !== e.pos.id ? n.pos : null) : S.fantasma && n ? n.pos : null, j: janela(e.pos, px?.pos) })}</button>
+    ${espera ? (Som.ligado() ? ouvido(S.falhas ? 'Tente de novo, sem pressa' : 'Toque. Eu passo quando soar certo.') : '<div class="fila"><button class="b pre" data-a="mic">Me ouvir pelo microfone</button><span class="sub cresce">ou toque no braço da tela para passar</span></div>') : S.on ? '<div class="pista"><div class="alvo"></div><div id="setas"></div></div>' : '<button class="b pri" data-a="pausa">Começar</button>'}</div>`;
+  }
+  return topo(m.curso ? '' : 'musica-' + id, m.titulo + (m.parte ? ' · ' + m.parte : '')).replace('</div>', '<button class="op cheia" data-a="foco">Tela cheia</button></div>') + `<div class="corpo" style="gap:10px">${e.secao && e.linha ? `<div class="fila sub" style="font-weight:700"><span class="cresce">${esc(e.secao)}</span>${m.parte ? `<span>Voltas: ${S.voltas || 0}</span>` : ''}</div>` : ''}<div class="letra" id="letra">${trecho(e)}</div><div class="fila"><span class="nome cresce">${e.pos.nome}</span><b id="conta">${S.i + 1} de ${m.ev.length}</b></div>
   ${braco(e.pos, { prox: espera && n ? (n.pos.id !== e.pos.id ? n.pos : null) : S.fantasma && n ? n.pos : null, j: janela(e.pos, px?.pos) })}
   <div class="depois"><b>${px ? 'Depois vem ' + px.pos.nome : 'Última posição'}</b><div class="movs">${px ? movs(e.pos, px.pos) : ''}</div></div>
   ${espera ? (Som.ligado() ? ouvido(S.falhas ? 'Tente de novo, sem pressa' : 'Toque as quatro cordas para baixo') : '<button class="b pre" data-a="mic">Me ouvir pelo microfone</button>') : `<b style="font-size:15px">Mão direita: ${D.cheia ? 'a palheta desce e sobe' : 'a palheta só desce'}</b><div class="pista"><div class="alvo"></div><div id="setas"></div></div>`}
@@ -329,7 +335,7 @@ const A = {
     Som.acorde(para); if (calmo()) return pinta();
     const c = $('.braco').parentElement; c.className = 'anda'; c.querySelectorAll('.vai').forEach((e) => (e.style.opacity = 0));
     const els = [...c.querySelectorAll('.dedo:not(.vai)')], livre = [1, 2, 3, 4].flatMap((n) => ondeEsta(para, n).map((o) => ({ n, o })));
-    els.forEach((e) => { const n = +e.textContent, k = livre.findIndex((x) => x.n === n); if (k < 0) { e.style.opacity = 0; return; } const p = ponto(para, livre[k].o.i, j); e.style.left = p.x + '%'; e.style.top = 30 + 46 * p.y + 'px'; livre.splice(k, 1); });
+    els.forEach((e) => { const n = +e.textContent, k = livre.findIndex((x) => x.n === n); if (k < 0) { e.style.opacity = 0; return; } const p = ponto(para, livre[k].o.i, j); e.style.left = p.x + '%'; e.style.top = 184 * 0.13 + 6 + 46 * p.y + 'px'; livre.splice(k, 1); });
     const r = S; setTimeout(() => { if (S === r) pinta(); }, 650);
   },
   async treino() { Som.abre(); if (!Som.ligado()) await ligaMic(); S.treino = { t0: performance.now(), n: 0 }; S.b = false; S.nota = ''; pinta(); },
@@ -344,6 +350,7 @@ const A = {
   tom(n) { const t = musica(rota[1]).tom + +n; mexe((m) => (m.tom = t > 6 ? t - 12 : t < -5 ? t + 12 : t)); },
   tomauto() { mexe((m) => delete m.tom); }, tomzero() { mexe((m) => (m.tom = 0)); },
   facil() { D.facil = !D.facil; salva(); pinta(); },
+  foco() { D.foco = !D.foco; salva(); try { const p = D.foco ? document.documentElement.requestFullscreen?.() : document.fullscreenElement && document.exitFullscreen(); p?.catch?.(() => {}); } catch {} pinta(); },
   afinou() { marcaHoje('afina'); vai(noTreino() ? 'hoje' : ''); },
   reteste() { S = {}; pinta(); },
   trocahoje(id) { D.ultima = id; D.hoje = null; planoHoje(); pinta(); },
@@ -368,7 +375,7 @@ async function abre() {
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target.closest('a[href^="#"]')) { clicou = true; Som.abre(); } return; } Som.abre(); const [n, ...a] = b.dataset.a.split(':'); A[n](...a); });
 document.addEventListener('input', (e) => { if (e.target.id !== 'fx') return; const u = M.unicos(M.lerCifra(e.target.value)); poe('#achou', u.length ? 'Achei ' + u.length + ' acordes: ' + u.map(M.cifra).join(', ') : 'Ainda não achei acordes.'); });
-addEventListener('hashchange', abre); document.addEventListener('visibilitychange', async () => { try { if (!document.hidden && quadro) trava = await navigator.wakeLock?.request('screen'); } catch {} });
+addEventListener('hashchange', abre); addEventListener('resize', () => { if ($('.foco')) pinta(); }); document.addEventListener('visibilitychange', async () => { try { if (!document.hidden && quadro) trava = await navigator.wakeLock?.request('screen'); } catch {} });
 addEventListener('som-parou', () => { trava = null; S.on = false; pinta(); });
 let antes = performance.now();
 (function gira(n) { const dt = Math.min(0.1, Math.max(0, (n - antes) / 1000)); antes = n; try { quadro?.(dt); } catch (e) { console.error(e); quadro = null; } requestAnimationFrame(gira); })(antes);
