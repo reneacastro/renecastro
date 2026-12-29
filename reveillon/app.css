@@ -405,3 +405,5 @@ body:not(.no-mercado) .merc,.no-mercado .ceu,.no-mercado .controles,.no-mercado 
 #dp-gente small{font-size:14px;font-weight:500;opacity:.85}
 #dp-soma:empty{display:none}
 #form-pagar input[readonly]{background:var(--fundo2);border-color:var(--linha)}
+#dias:empty{display:none}
+.c-dias{flex-wrap:wrap;margin:0 0 4px}

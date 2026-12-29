@@ -28,7 +28,7 @@ window.Tema = (function () {
   return { ler: ler, mudar: function (t) { try { localStorage.setItem(K, t); } catch (e) {} por(); } };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=25">
+<link rel="stylesheet" href="app.css?v=26">
 </head>
 <body>
 <script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
@@ -62,12 +62,13 @@ window.Tema = (function () {
     <button type="button" id="buscar" aria-label="Buscar e filtrar" aria-expanded="false" aria-controls="painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18M3 12h5M3 18.5h6"/><circle cx="15" cy="14" r="4.2"/><path d="M18.2 17.2L21.5 20.5"/></svg></button>
     </div>
     <div id="painel" hidden>
-      <div class="busca" role="search"><input type="search" id="busca" aria-label="Buscar na lista" placeholder="Item, ocasião ou pessoa" autocomplete="off" enterkeyhint="search"><button type="button" class="link" id="busca-x">Fechar</button></div>
+      <div class="busca" role="search"><input type="search" id="busca" aria-label="Buscar na lista" placeholder="Item, ocasião, pessoa ou dia" autocomplete="off" enterkeyhint="search"><button type="button" class="link" id="busca-x">Fechar</button></div>
       <div class="filtros" role="group" aria-label="Filtrar">
         <button type="button" data-filtro="meus">Só os meus</button>
         <button type="button" data-filtro="livres">Sem ninguém</button>
         <button type="button" data-filtro="falta">Falta comprar</button>
       </div>
+      <div class="filtros" id="dias" role="group" aria-label="Filtrar pelo dia da ocasião"></div>
     </div>
     <p id="ativo" class="ativo" hidden><span role="status"></span><button type="button" class="link">Limpar</button></p>
   </div>
@@ -315,11 +316,11 @@ window.Tema = (function () {
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=25"></script>
-<script src="banco.js?v=25"></script>
-<script src="app.js?v=25"></script>
-<script src="contas.js?v=25"></script>
-<script src="mais.js?v=25"></script>
-<script src="festa.js?v=25"></script>
+<script src="dados.js?v=26"></script>
+<script src="banco.js?v=26"></script>
+<script src="app.js?v=26"></script>
+<script src="contas.js?v=26"></script>
+<script src="mais.js?v=26"></script>
+<script src="festa.js?v=26"></script>
 </body>
 </html>

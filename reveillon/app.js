@@ -3,7 +3,7 @@
   var CAT = mapa(COMPRAS.categorias), GENTE = mapa(COMPRAS.pessoas);
   var CORES = ['#ffd34d', '#ff7a66', '#7fe7d4', '#ff9cc7', '#c4f04d'];
   var CORES_CLARO = ['#d99a00', '#e8503a', '#0f9c86', '#d9487f', '#5c8500'];   // as mesmas, legíveis no branco
-  var pref = { ver: 'oca', de: '', falta: false, eu: '', oca: '' };
+  var pref = { ver: 'oca', dia: '', de: '', falta: false, eu: '', oca: '' };
   try { Object.assign(pref, JSON.parse(localStorage.getItem('reveillon-compras:pref2')) || {}); } catch (e) {}
   if (!GENTE[pref.eu]) { pref.eu = ''; if (pref.de === 'meus') pref.de = ''; }
   var dados = { itens: {}, ocasioes: {} }, grupos = [], linhas = [], editando = null, editandoOca = null, grupoAberto = null;
@@ -60,8 +60,22 @@
   }
   function bate(i) {
     var t = plano([i.nome, i.obs, i.local, nomeOca(oca(i)), nomeCat(cat(i))].concat(gente(i).map(function (p) { return GENTE[p]; })).join(' '));
-    return plano(busca).split(/\s+/).every(function (p) { return t.indexOf(p) >= 0; });
+    var d = data(oca(i)), dm = d && d !== 'todos' && d.split('-');
+    t += ' ' + plano(d === 'todos' ? 'todos os dias' : dm ? dia(oca(i)) + ' ' + SEMANA[semana(d)] + '-feira ' + +dm[2] + ' de ' + MESES[dm[1] - 1] : '');
+    return plano(busca).replace(/,/g, ' ').split(/\s+/).every(function (p) {
+      var x = /^(\d{1,2})\/(\d{0,2})(\/\d*)?$/.exec(p);   // 31/12, 1/1, 01/01 ou ainda digitando
+      if (!x) return t.indexOf(p) >= 0;
+      return !!dm && +x[1] === +dm[2] && (dm[1].indexOf(x[2]) === 0 || String(+dm[1]).indexOf(x[2]) === 0);
+    });
   }
+  /* filtro por dia: vale o dia da ocasião; o que é de todos os dias entra em qualquer dia */
+  function diasUsados() {
+    var l = unicos(Object.keys(dados.ocasioes).map(data).filter(function (d) { return d && d !== 'todos'; })).sort();
+    if (l.length && Object.keys(dados.itens).some(function (id) { return !data(oca(dados.itens[id])); })) l.push('sem');
+    return l;
+  }
+  function diaAtivo() { return diasUsados().indexOf(pref.dia) >= 0 ? pref.dia : ''; }
+  function noDia(o, d) { var x = data(o); return !d || (d === 'sem' ? !x : x === d || x === 'todos'); }
 
   function mapa(l) { var m = Object.create(null); l.forEach(function (x) { m[x[0]] = x[1]; }); return m; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -97,12 +111,14 @@
     if (p && plano(p) === plano(nomeOca(id))) p = '';
     return d && p ? d + ', ' + p.charAt(0).toLowerCase() + p.slice(1) : d || p;
   }
-  function dia(id, curto) {
-    var d = data(id);
+  var SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function semana(d) { var p = d.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).getDay(); }
+  function dia(id, curto) { return textoDia(data(id), curto); }
+  function textoDia(d, curto) {
     if (!d || d === 'todos') return d && 'Todos os dias';
     var p = d.split('-'), h = new Date(), falta = Math.round((new Date(+p[0], p[1] - 1, +p[2]) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5), dm = p[2] + '/' + p[1];
     if (curto) return dm;
-    return (falta === 0 ? 'Hoje' : falta === 1 ? 'Amanhã' : ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(+p[0], p[1] - 1, +p[2]).getDay()]) + ', ' + dm;
+    return (falta === 0 ? 'Hoje' : falta === 1 ? 'Amanhã' : SEMANA[semana(d)]) + ', ' + dm;
   }
   function porCriacao(a, b) { return dados.ocasioes[a].em - dados.ocasioes[b].em; }
   // todos os dias primeiro, depois pela data, e no fim as sem data
@@ -147,9 +163,10 @@
     var todos = Object.keys(dados.itens);
     // quem acabou de ser marcado fica no lugar: a lista não pula debaixo do dedo. Só desce ao trocar de visão.
     if (!noFim) { noFim = {}; todos.forEach(function (id) { if (dados.itens[id].ok) noFim[id] = 1; }); }
-    var ids = todos.filter(function (id) {
+    var dd = diaAtivo(), ids = todos.filter(function (id) {
       var i = dados.itens[id], g = gente(i);
       if (busca) return bate(i);   // a busca olha a lista inteira, sem os filtros
+      if (!noDia(oca(i), dd)) return false;
       if (pref.falta && i.ok) return false;
       if (pref.de === 'livres') return !g.length;
       return pref.de !== 'meus' || g.indexOf(pref.eu) >= 0;
@@ -187,7 +204,7 @@
         juntos.sort(function (a, b) { var x = dados.itens[a[0]], y = dados.itens[b[0]]; return (x.ok && a.some(function (id) { return noFim[id]; }) ? 1 : 0) - (y.ok && b.some(function (id) { return noFim[id]; }) ? 1 : 0) || x.nome.localeCompare(y.nome, 'pt-BR'); });
       }
       return { chave: c[0], nome: c[0] && c[0] === pref.eu && pref.ver === 'resp' ? c[1] + ' (você)' : c[1], ids: l, juntos: juntos };
-    }).filter(function (g) { return g.ids.length || (pref.ver === 'oca' && g.chave && !pref.de && !pref.falta && !busca); });
+    }).filter(function (g) { return g.ids.length || (pref.ver === 'oca' && g.chave && !pref.de && !pref.falta && !busca && noDia(g.chave, dd)); });
   }
 
   function donos(ids) { return COMPRAS.pessoas.map(function (p) { return p[0]; }).filter(function (s) { return ids.some(function (id) { return gente(dados.itens[id]).indexOf(s) >= 0; }); }); }
@@ -307,6 +324,9 @@
     $('#aviso').hidden = !t; if ($('#aviso').textContent !== t) $('#aviso').textContent = t;
 
     document.querySelectorAll('[data-ver]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.ver === pref.ver); });
+    var dd = diaAtivo();
+    trocar($('#dias'), diasUsados().map(function (d) { return '<button type="button" data-dia="' + d + '">' + (d === 'sem' ? 'Sem dia' : textoDia(d)) + '</button>'; }).join(''));
+    document.querySelectorAll('[data-dia]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.dia === dd); });
     mostrarAtivo();
     document.querySelectorAll('[data-filtro]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.filtro === 'falta' ? pref.falta : pref.de === b.dataset.filtro); });
 
@@ -314,8 +334,8 @@
       var unica = pref.ver === 'tudo', conta = unica ? g.juntos.map(function (l) { return l[0]; }) : g.ids;
       var feitos = conta.filter(function (id) { return dados.itens[id].ok; }).length;
       var pv = COMPRAS.extras && (unica || pref.ver === 'resp' && g.chave) ? previsto(g.ids, unica ? '' : g.chave) : { v: 0 };
-      var custo = !pv.v ? '' : unica ? ' Previsto: ' + real(pv.v) + (busca || pref.de || pref.falta ? '' : ', cerca de ' + real(Math.round(pv.v / COMPRAS.pessoas.length)) + ' por pessoa') + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.' : 'Previsto: ' + real(pv.v) + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.';
-      var nota = unica ? 'Cada produto aparece uma vez, com o total de todas as ocasiões.' + custo : custo ? custo : pref.ver === 'oca' && g.chave && dados.ocasioes[g.chave].nota;
+      var custo = !pv.v ? '' : unica ? ' Previsto: ' + real(pv.v) + (busca || dd || pref.de || pref.falta ? '' : ', cerca de ' + real(Math.round(pv.v / COMPRAS.pessoas.length)) + ' por pessoa') + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.' : 'Previsto: ' + real(pv.v) + (pv.sem ? ', sem contar ' + plural(pv.sem, 'item sem preço', 'itens sem preço') : '') + '.';
+      var nota = unica ? 'Cada produto aparece uma vez, com o total ' + (dd && !busca ? dd === 'sem' ? 'das ocasiões sem dia.' : 'das ocasiões deste dia.' : 'de todas as ocasiões.') + custo : custo ? custo : pref.ver === 'oca' && g.chave && dados.ocasioes[g.chave].nota;
       var dt = pref.ver === 'oca' ? quando(g.chave) : '';
       return '<section class="grupo' + (unica ? ' unica' : '') + '" id="g-' + esc(g.chave) + '"><div class="g-topo">' +
         (pref.ver === 'oca' && g.chave ? fogo([], CORES_CLARO[cor[g.chave]], true) : pref.ver === 'resp' && g.chave ? foto(g.chave) : pref.ver === 'cat' ? icone(g.chave) : '') +
@@ -324,12 +344,12 @@
         (nota || dt ? '<p class="g-nota">' + (dt ? '<b class="quando">' + dt + '</b> ' : '') + esc(nota || '') + '</p>' : '') +
         (g.ids.length ? '<ul class="itens">' + g.juntos.map(linha).join('') + '</ul>' : '') + '</section>';
     }).join('');
-    if (pref.ver === 'resp' && !pref.de && !pref.falta && !busca) {
+    if (pref.ver === 'resp' && !dd && !pref.de && !pref.falta && !busca) {
       var parados = COMPRAS.pessoas.filter(function (p) { return !grupos.some(function (g) { return g.chave === p[0]; }); }).map(function (p) { return p[1]; });
       if (parados.length) html += '<p class="sem-nada">Ainda não ' + (parados.length === 1 ? 'pegou' : 'pegaram') + ' nada: ' + esc(junta(parados)) + '.</p>';
     }
     if (busca && !grupos.length) html = '<p class="vazio">Nada com “' + esc(busca) + '” na lista.<br><button type="button" class="link" data-novo-busca>Adicionar “' + esc(busca) + '”</button></p>';
-    else if (!grupos.length) html = '<p class="vazio">' + (!todos.length ? 'A lista está vazia.' : pref.de === 'meus' ? 'Você ' + (pref.falta && todos.some(function (i) { return gente(i).indexOf(pref.eu) >= 0; }) ? 'já comprou tudo o que pegou.' : 'ainda não pegou nada. Toque no + dos itens que vai comprar.') : pref.de === 'livres' ? 'Todos os itens já têm quem compre.' : 'Não falta comprar nada.') + '</p>';
+    else if (!grupos.length) html = '<p class="vazio">' + (!todos.length ? 'A lista está vazia.' : dd ? 'Nada ' + (dd === 'sem' ? 'sem dia marcado' : 'para este dia') + (pref.de || pref.falta ? ' com esses filtros.' : '.') : pref.de === 'meus' ? 'Você ' + (pref.falta && todos.some(function (i) { return gente(i).indexOf(pref.eu) >= 0; }) ? 'já comprou tudo o que pegou.' : 'ainda não pegou nada. Toque no + dos itens que vai comprar.') : pref.de === 'livres' ? 'Todos os itens já têm quem compre.' : 'Não falta comprar nada.') + '</p>';
     trocar($('#lista'), html);
     $('#nova-oca').hidden = pref.ver !== 'oca' || !!busca; $('#nova-cat').hidden = pref.ver !== 'cat' || !!busca;
   }
@@ -619,7 +639,7 @@
     }
     if (Object.keys(m).length) mudar(m);
     if (editandoOca.volta) { editandoOca.volta(criada, nome); return; }
-    if (!id) { pref.ver = 'oca'; pref.de = ''; pref.falta = false; guardarPref(); recado(nome + ' foi criada'); }
+    if (!id) { pref.ver = 'oca'; pref.dia = pref.de = ''; pref.falta = false; guardarPref(); recado(nome + ' foi criada'); }
   });
   $('#do-apagar').addEventListener('click', function () {
     var id = editandoOca.id, o = dados.ocasioes[id] || editandoOca.antes, m = {};
@@ -648,7 +668,7 @@
   $('#fogos').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-ir]');
     if (!b) return;
-    pref.ver = 'oca'; pref.de = ''; pref.falta = false; fecharBusca(); guardarPref();
+    pref.ver = 'oca'; pref.dia = pref.de = ''; pref.falta = false; fecharBusca(); guardarPref();
     var g = document.getElementById('g-' + b.dataset.ir);
     if (g) { document.documentElement.style.setProperty('--topo-fixo', $('.controles').offsetHeight - 8 + 'px'); g.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); g.querySelector('.pontos').focus({ preventScroll: true }); }
   });
@@ -662,15 +682,19 @@
       if (f === 'meus') comigo(ir); else ir();
     });
   });
+  $('#dias').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-dia]'); if (!b) return;
+    pref.dia = diaAtivo() === b.dataset.dia ? '' : b.dataset.dia; guardarPref(); subir();
+  });
   /* ---------- busca ---------- */
   function painel(sim) { $('#painel').hidden = !sim; $('#buscar').setAttribute('aria-expanded', sim); mostrarAtivo(); }
   // com o painel fechado, o filtro ligado continua à vista
   function mostrarAtivo() {
-    var l = [pref.de === 'meus' ? 'só os meus' : pref.de === 'livres' ? 'sem ninguém' : '', pref.falta ? 'falta comprar' : ''].filter(Boolean);
+    var dd = diaAtivo(), l = [dd === 'sem' ? 'sem dia' : dd && textoDia(dd).toLowerCase(), pref.de === 'meus' ? 'só os meus' : pref.de === 'livres' ? 'sem ninguém' : '', pref.falta ? 'falta comprar' : ''].filter(Boolean);
     $('#ativo').hidden = !l.length || !$('#painel').hidden; $('#ativo span').textContent = l.length ? 'Filtro: ' + junta(l) : '';
     $('#buscar').classList.toggle('ligado', !!l.length);
   }
-  $('#ativo button').addEventListener('click', function () { pref.de = ''; pref.falta = false; guardarPref(); $('#buscar').focus({ preventScroll: true }); });
+  $('#ativo button').addEventListener('click', function () { pref.dia = pref.de = ''; pref.falta = false; guardarPref(); $('#buscar').focus({ preventScroll: true }); });
   function fecharBusca() {
     painel(false); $('#busca').value = '';
     if (busca) { busca = ''; semAncora = true; desenhar(); }

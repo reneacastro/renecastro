@@ -127,6 +127,7 @@ window.Contas = (function () {
   function ler(k, p) { try { var v = JSON.parse(localStorage.getItem(K + k)); return v == null ? p : v; } catch (e) { return p; } }
   function gravarLocal(k, v) { try { localStorage.setItem(K + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function real(c) { return (c < 0 ? '-' : '') + 'R$\u00a0' + (Math.abs(c) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.'); }
+  var diaC = '';
   function dia(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
   function nome(p) { return p === A.eu() ? 'você' : GENTE[p]; }
   function Nome(p) { return p === A.eu() ? 'Você' : GENTE[p]; }
@@ -417,7 +418,12 @@ window.Contas = (function () {
       h += '<section class="c-sec"><h2>Acerto</h2><p class="g-nota">' + (plano.length === 1 ? 'Um pagamento zera' : plano.length + ' pagamentos zeram') + ' tudo. Melhor acertar no fim, depois da última compra.</p><ul class="itens">' + linhas(meus) + '</ul>' + (outros.length ? meus.length ? '<details><summary>' + (outros.length === 1 ? 'Ver o pagamento entre os outros' : 'Ver os ' + outros.length + ' pagamentos entre os outros') + '</summary><ul class="itens">' + linhas(outros) + '</ul></details>' : '<ul class="itens">' + linhas(outros) + '</ul>' : '') + '</section>';
     } else if (vivas.length) h += '<section class="c-sec"><h2>Acerto</h2><p class="g-nota">Tudo certo, ninguém deve nada.</p></section>';
 
-    h += '<section class="c-sec"><h2>Compras</h2>' + (ids.length ? '<ul class="itens">' + ids.map(function (id) {
+    // filtro por dia só na lista de compras; saldo e acerto continuam com tudo
+    var dias = A.unicos(ids.map(function (id) { return dia(dados.despesas[id].em); }));
+    if (dias.length < 2 || dias.indexOf(diaC) < 0) diaC = '';
+    var doDia = diaC ? ids.filter(function (id) { return dia(dados.despesas[id].em) === diaC; }) : ids;
+    h += '<section class="c-sec"><h2>Compras</h2>' + (dias.length > 1 ? '<div class="filtros c-dias" role="group" aria-label="Filtrar pelo dia da compra">' + dias.map(function (x) { return '<button type="button" data-dia-c="' + x + '" aria-pressed="' + (x === diaC) + '">' + x + '</button>'; }).join('') + '</div>' : '') +
+      (diaC ? '<p class="g-nota">Compras de ' + diaC + ': ' + real(C.soma(doDia.map(function (id) { return dados.despesas[id].cancelada ? 0 : dados.despesas[id].total; }))) + '. O acerto e os saldos continuam com todas.</p>' : '') + (ids.length ? '<ul class="itens">' + doDia.map(function (id) {
       var d = dados.despesas[id], c = C.cotas(id, d), q = Object.keys(c).filter(function (p) { return c[p]; }).length;
       return '<li data-ids="' + esc(id) + '"><button type="button" class="c-lin c-desp' + (d.cancelada ? ' feito' : '') + '" data-ver-desp="' + esc(id) + '">' + (C.pagos(d).length > 1 ? '<span class="fotos">' + C.pagos(d).slice(0, 3).map(function (x) { return foto(x.p); }).join('') + '</span>' : foto(C.pagos(d)[0].p)) + '<span class="c-txt"><span class="nome">' + esc(d.nome) + '</span><span class="meta">' + esc(quemPagou(d)) + ', ' + dia(d.em) + '. ' + (d.cancelada ? 'Cancelada' : q === C.ORDEM.length ? 'Para todos' : 'Para ' + (q === 1 ? '1 pessoa' : q + ' pessoas')) + (d.fotos.length > 1 ? '. Com ' + d.fotos.length + ' fotos' : d.fotos.length ? '. Com nota' : '') + '</span></span><span class="c-val"><b>' + real(d.total) + '</b>' +
         (eu && !d.cancelada ? '<span class="meta">sua parte ' + real(c[eu] || 0) + '</span>' : '') + '</span></button></li>';
@@ -864,7 +870,8 @@ window.Contas = (function () {
   $('#c-corpo').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'), d = b && b.dataset, p;
     if (!b) return;
-    if (d.verDesp) abrirDetalhe(d.verDesp);
+    if (d.diaC) { diaC = diaC === d.diaC ? '' : d.diaC; desenhar(); }
+    else if (d.verDesp) abrirDetalhe(d.verDesp);
     else if (d.pagar) { p = d.pagar.split(','); abrirPagar(p[0], p[1], +p[2]); }
     else if (d.receber) {
       p = d.receber.split(',');
