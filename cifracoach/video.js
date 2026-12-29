@@ -8,9 +8,9 @@ const Video = (() => {
     const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
     s.onerror = () => { api = null; s.remove(); erro(new Error('rede')); }; document.head.append(s);
   });
-  const ERROS = { 2: 'Esse link não é de um vídeo válido.', 5: 'O YouTube não conseguiu tocar esse vídeo aqui.', 100: 'Esse vídeo foi removido ou é privado.', 101: 'O dono desse vídeo não deixa tocar fora do YouTube. Escolha outro.', 153: 'O YouTube não reconheceu o app. Recarregue a página.' }; ERROS[150] = ERROS[101];
+  const ERROS = { 2: 'Esse link não é de um vídeo válido.', 5: 'O YouTube não conseguiu tocar esse vídeo aqui.', 100: 'Esse vídeo foi removido ou é privado.', 101: 'Este vídeo não toca aqui: ou ele não existe mais, ou o dono só deixa tocar no YouTube.', 153: 'O YouTube não reconheceu o app. Recarregue a página.' }; ERROS[150] = ERROS[101];
   async function monta(alvo, id, quando) {
-    fecha(); try { await carrega(); } catch { return quando('erro', 'Sem conexão com o YouTube.'); }
+    fecha(); try { await carrega(); } catch { return quando('erro', 'Sem conexão com o YouTube. Confira a internet.'); }
     if (!alvo.isConnected) return;
     const d = document.createElement('div'); alvo.replaceChildren(d);
     const este = pl = new YT.Player(d, { width: '100%', height: '100%', videoId: id, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: {

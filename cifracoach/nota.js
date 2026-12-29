@@ -51,10 +51,11 @@ const Nota = (() => {
       const em = vezes > 1 ? ' em ' + o.n + ' de ' + vezes + ' vezes' : '';
       const [t, d] = o.tipo === 'atraso' ? [(o.de ? o.de.nome + ' → ' : '') + o.pos.nome, 'Chegou tarde, em média ' + (o.atraso / o.n).toFixed(1).replace('.', ',') + ' s' + (em && ',') + em + '. Prepare os dedos antes.']
         : o.tipo === 'falta' ? [o.pos.nome, 'A corda ' + cs.join(' ou ') + ' não soou' + em + '. Aperte mais perto do traste ou levante o dedo vizinho.']
-        : o.tipo === 'errado' ? [o.pos.nome, 'Soou outra nota junto' + em + '. Confira a casa de cada dedo.'] : [o.pos.nome, 'Não ouvi você' + (em || ' tocar esta posição') + '.'];
+        : o.tipo === 'errado' ? [o.pos.nome, 'Soou outra nota junto' + em + '. Confira a casa de cada dedo.'] : o.tipo === 'pulou' ? [o.pos.nome, 'Você passou pelo botão' + em + '. Troca que eu não ouço fica sem ponto.']
+        : [o.pos.nome, 'Não ouvi você' + (em || ' tocar esta posição') + '.'];
       return { ...o, titulo: t, texto: d };
     });
-    return { nota, n: l.length, certos: conta('certo') + conta('atraso'), noTempo: l.length ? l.filter((x) => x.tipo === 'certo').length : 0, tipos: { certo: conta('certo'), atraso: conta('atraso'), falta: conta('falta'), errado: conta('errado'), mudo: conta('mudo') }, l, erros };
+    return { nota, n: l.length, certos: conta('certo') + conta('atraso'), noTempo: l.length ? l.filter((x) => x.tipo === 'certo').length : 0, tipos: { certo: conta('certo'), atraso: conta('atraso'), falta: conta('falta'), errado: conta('errado'), mudo: conta('mudo'), pulou: conta('pulou') }, l, erros };
   }
   return { novo, resumo };
 })();
