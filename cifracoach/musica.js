@@ -134,7 +134,7 @@ const Musica = (() => {
   function altura(x, sr) {
     const W = 2048, max = Math.min(Math.floor(sr / 180), x.length - W - 1), min = Math.floor(sr / 1100), d = new Float32Array(max + 1);
     let e = 0; for (let i = 0; i < W; i++) e += x[i] * x[i];
-    if (Math.sqrt(e / W) < 0.004) return null;
+    if (Math.sqrt(e / W) < 0.0012) return null;
     let soma = 0; d[0] = 1;
     for (let t = 1; t <= max; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; } soma += s; d[t] = soma ? (s * t) / soma : 1; }
     for (let t = min; t < max; t++) if (d[t] < 0.15) {
@@ -150,25 +150,29 @@ const Musica = (() => {
   // escuta: compara as notas que soaram com as da posição esperada. mag = módulo linear por faixa da FFT
   function notas(mag, sr, N) {
     const c = new Float32Array(12), a = Math.ceil(270 * N / sr), b = Math.floor(860 * N / sr);
-    let top = 0; for (let i = a; i <= b; i++) top = Math.max(top, mag[i]);
+    let top = 0, sx = 0, sy = 0; const picos = []; for (let i = a; i <= b; i++) top = Math.max(top, mag[i]);
     if (!top) return c;
     for (let i = a; i <= b; i++) {
       const v = mag[i];
       if (v < top * 0.02 || v < mag[i - 1] || v <= mag[i + 1]) continue;
       const la = Math.log(mag[i - 1] + 1e-12), lb = Math.log(v), lc = Math.log(mag[i + 1] + 1e-12), den = la - 2 * lb + lc;
       const f = (i + (den ? (la - lc) / (2 * den) : 0)) * sr / N;
-      c[((Math.round(69 + 12 * Math.log2(f / 440)) % 12) + 12) % 12] += Math.sqrt(v);
+      const m = 69 + 12 * Math.log2(f / 440); picos.push([m, Math.sqrt(v)]);
+      sx += v * Math.cos(2 * Math.PI * m); sy += v * Math.sin(2 * Math.PI * m);
     }
+    const des = Math.atan2(sy, sx) / (2 * Math.PI); // banjo inteiro um pouco alto ou baixo não atrapalha a conferência
+    picos.forEach(([m, v]) => { c[((Math.round(m - des) % 12) + 12) % 12] += v; });
+    c.desvio = des * 100;
     return c;
   }
   function confere(c, pos) {
     const alvo = new Set(pos.midi.map((m) => m % 12));
     let dentro = 0, tudo = 0, max = 0;
     c.forEach((v, i) => { tudo += v; max = Math.max(max, v); if (alvo.has(i)) dentro += v; });
-    if (!tudo) return { ok: false, taxa: 0, faltam: [...alvo] };
+    if (!tudo) return { ok: false, limpo: false, taxa: 0, faltam: [...alvo] };
     const faltam = [...alvo].filter((i) => c[i] < max * 0.1), taxa = dentro / tudo;
     const fora = c.reduce((m, v, i) => alvo.has(i) ? m : Math.max(m, v), 0);
-    return { ok: fora <= max * 0.25 && !faltam.length, taxa, faltam };
+    return { ok: fora <= max * 0.25 && !faltam.length, limpo: fora <= max * 0.25, taxa, faltam };
   }
   return { CORDAS, NOTAS, hz, lerAcorde, simplifica, transpoe, id, nome, cifra, posicao, lerCifra, unicos, tomFacil, altura, cents, cordaPerto, notas, confere, Q };
 })();

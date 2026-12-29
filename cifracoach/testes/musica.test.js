@@ -37,3 +37,7 @@ test('escuta: aceita o certo e recusa o errado', () => {
   for (const a of ks) for (let s = 1; s <= 6; s++) { const c = som(P(a), s, 0.01, 8); for (const b of ks) { const r = M.confere(c, P(b)).ok; if (a === b) { n++; ok += r; if (!r) ruins[a + ' recusado'] = (ruins[a + ' recusado'] || 0) + 1; } else { fn++; fal += r; if (r) ruins[a + ' aceito como ' + b] = (ruins[a + ' aceito como ' + b] || 0) + 1; } } }
   console.log(`certos aceitos ${ok}/${n}; errados aceitos ${fal}/${fn}`, ruins); as.ok(ok / n > 0.9); as.ok(fal / fn < 0.03);
 });
+test('músicas prontas: todo acorde tem posição e os compassos fecham', () => {
+  const Pr = require('../musicas.js');
+  for (const k in Pr) for (const [n, seq] of Pr[k].partes) { let c = 0; for (const x of seq.split(' ')) { const [a, b] = x.split(':'), ac = M.lerAcorde(a); as.ok(ac, k + n + a); for (let t = -5; t <= 6; t++) as.ok(M.posicao(M.transpoe(ac, t))); c += +(b || 1); } as.equal(c % 1, 0, k + ' ' + n); }
+});
