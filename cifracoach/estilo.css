@@ -71,6 +71,8 @@ label{display:grid;gap:6px;font-weight:700}
 #conta{white-space:nowrap;flex:none}.nome{flex:none}.foco .nome,.v-nome .nome{flex:0 1 auto}
 .inline{background:none;color:var(--rosa);font-weight:800;font-size:15px;min-height:44px;margin:-12px 0;padding:0 4px;text-decoration:underline}
 @media(max-height:740px){main .agulha{height:96px}.capa{min-height:calc(396px + env(safe-area-inset-top))}.capa .arte{top:-104px}.capa h1{font-size:30px}}
+.capa:has(p){min-height:calc(510px + env(safe-area-inset-top))}
+@media(max-height:740px){.capa:has(p){min-height:calc(440px + env(safe-area-inset-top))}main .capa .arte{top:-118px}}
 /* listas */
 .trilha{display:grid;gap:10px}
 .trilha a,.cartao{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 16px 12px 12px;text-decoration:none;color:inherit;background:var(--sup);border-radius:20px}
