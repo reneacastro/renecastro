@@ -407,3 +407,7 @@ body:not(.no-mercado) .merc,.no-mercado .ceu,.no-mercado .controles,.no-mercado 
 #form-pagar input[readonly]{background:var(--fundo2);border-color:var(--linha)}
 #dias:empty{display:none}
 .c-dias{flex-wrap:wrap;margin:0 0 4px}
+#dp-codigo{display:block;min-height:44px;margin:0 0 8px}
+#dp-codigo[hidden],.dp-chave:empty{display:none}
+.dp-chave{margin:4px 0 10px;font-size:15px;color:var(--apagado)}
+.dp-chave b{display:block;font-size:20px;color:var(--texto);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}

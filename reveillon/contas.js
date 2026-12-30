@@ -72,10 +72,15 @@ window.Contas = (function () {
     for (var i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (var b = 0; b < 8; b++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; }
     return ('000' + c.toString(16).toUpperCase()).slice(-4);
   }
-  function pix(chave, nome, valor) {
-    nome = nome.normalize('NFD').replace(/[^A-Za-z ]/g, '').toUpperCase().slice(0, 25);
+  // só letras, como a pessoa digitou; se não couber, corta numa palavra inteira
+  function letras(t, max) {
+    t = String(t || '').normalize('NFC').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ ]/g, '').replace(/\s+/g, ' ').trim();
+    return t.length > max ? t.slice(0, max + 1).replace(/ [^ ]*$/, '').slice(0, max) : t;
+  }
+  function puro(t) { return t.normalize('NFD').replace(/[^A-Za-z ]/g, '').toUpperCase(); }   // o código só leva letra sem acento
+  function pix(chave, nome, cidade, valor) {
     var s = campo('00', '01') + campo('26', campo('00', 'br.gov.bcb.pix') + campo('01', chave)) + campo('52', '0000') + campo('53', '986') +
-      (valor ? campo('54', (valor / 100).toFixed(2)) : '') + campo('58', 'BR') + campo('59', nome) + campo('60', 'SAO PAULO') + campo('62', campo('05', '***')) + '6304';
+      (valor ? campo('54', (valor / 100).toFixed(2)) : '') + campo('58', 'BR') + campo('59', puro(letras(nome, 25))) + campo('60', puro(letras(cidade, 15))) + campo('62', campo('05', '***')) + '6304';
     return s + crc(s);
   }
   function cpfOk(c) {
@@ -96,7 +101,7 @@ window.Contas = (function () {
       var gente = function (p) { return ORDEM.indexOf(p) >= 0; }, cent = function (v, min) { return Number.isSafeInteger(v) && v >= min && v <= 1e8; };
       if (!/^[\w-]{1,40}$/.test(id)) return null;
       var o = JSON.parse(r.j);
-      if (tipo === 'pix') return gente(id) && ['celular', 'cpf', 'email', 'aleatoria'].indexOf(o.tipo) >= 0 && normalizarPix(o.tipo, String(o.chave)) ? { tipo: o.tipo, chave: normalizarPix(o.tipo, String(o.chave)), em: Number.isFinite(o.em) ? o.em : 0, trocada: r.v > 1 } : null;
+      if (tipo === 'pix') return gente(id) && ['celular', 'cpf', 'email', 'aleatoria'].indexOf(o.tipo) >= 0 && normalizarPix(o.tipo, String(o.chave)) ? { tipo: o.tipo, chave: normalizarPix(o.tipo, String(o.chave)), em: Number.isFinite(o.em) ? o.em : 0, nome: letras(o.nome, 25), cidade: letras(o.cidade, 15), trocada: r.v > 1 && !o.mesma } : null;
       if (!Number.isFinite(o.em)) return null;
       if (tipo === 'acertos') return gente(r.de) && gente(r.para) && r.de !== r.para && cent(o.valor, 1) && ['pago', 'confirmado', 'cancelado'].indexOf(o.status) >= 0 ? { de: r.de, para: r.para, valor: o.valor, status: o.status, em: o.em, quem: gente(o.quem) ? o.quem : r.de, g: /^[\w-]{1,40}$/.test(o.g || '') ? o.g : '', comp: /^[\w-]{1,40}$/.test(o.comp || '') ? o.comp : '' } : null;
       var pg = Array.isArray(o.pagadores) ? o.pagadores.map(function (x) { return { p: x.p, valor: x.valor }; }) : [{ p: o.pagou, valor: o.total }];
@@ -112,7 +117,7 @@ window.Contas = (function () {
         hist: Array.isArray(o.hist) ? o.hist.filter(function (h) { return h && Number.isFinite(h.em); }).map(function (h) { return { em: h.em, t: String(h.t).slice(0, 120) }; }) : [] };
     } catch (e) { return null; }
   }
-  return { pagos: pagos, dividir: dividir, cotas: cotas, saldos: saldos, acerto: acerto, lerValor: lerValor, pix: pix, normalizarPix: normalizarPix, valida: valida, soma: soma, ORDEM: ORDEM };
+  return { pagos: pagos, dividir: dividir, cotas: cotas, saldos: saldos, acerto: acerto, lerValor: lerValor, letras: letras, pix: pix, normalizarPix: normalizarPix, valida: valida, soma: soma, ORDEM: ORDEM };
 })();
 
 (function () {
@@ -446,6 +451,7 @@ window.Contas = (function () {
       return '<li data-ids="' + esc(id) + '"><' + tag + (volta ? ' type="button" data-nao="' + esc(id) + '"' : '') + ' class="c-lin c-desp' + (a.status === 'cancelado' ? ' feito' : '') + '"><span class="fotos">' + foto(a.quem) + foto(a.para) + '</span><span class="c-txt"><span class="nome">' + esc(Nome(a.quem)) + ' → ' + esc(nome(a.para)) + '</span><span class="meta">' + dia(a.em) + porQuem(id) + '</span></span><span class="c-val"><b>' + real(valorLote(id)) + '</b><span class="selo s-' + a.status + '">' + st + '</span></span>' +
         (volta ? '<span class="so-leitor">. Toque para ' + (a.status === 'pago' ? 'anexar o comprovante ou ' : '') + 'desfazer</span><svg class="seta" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>' : '') + '</' + tag + '>' + (a.de === eu || a.quem === eu || a.para === eu ? verComp(id, a) : '') + '</li>';
     }).join('') + '</ul></section>';
+    if (credor && dados.pix[eu] && !(dados.pix[eu].nome && dados.pix[eu].cidade)) h += '<p class="c-dica">Falta o seu nome completo no Pix. É por ele que quem paga confere se está certo. <button type="button" class="link" data-pix>Completar</button></p>';
     if (eu && dados.pix[eu]) h += '<p class="c-dica">Sua chave Pix termina em <b>' + esc(dados.pix[eu].chave.slice(-4)) + '</b>, ' + (dados.pix[eu].trocada ? 'trocada' : 'cadastrada') + ' em ' + dia(dados.pix[eu].em) + '. Não foi você? Troque abaixo e avise o grupo.</p>';
     if (eu) h += '<div class="c-fim"><button type="button" class="link" data-pix>' + (dados.pix[eu] ? 'Mudar minha chave Pix' : 'Cadastrar minha chave Pix') + '</button><button type="button" class="link" data-sair>Sair das contas neste celular</button></div>';
     A.manter($('#c-corpo'), function () { A.trocar($('#c-corpo'), h); });
@@ -806,16 +812,26 @@ window.Contas = (function () {
     $('#form-pagar').elements.valor.value = (valor / 100).toFixed(2).replace('.', ',');
     $('#dp-erro').textContent = ''; atualizarPix(); desenharComp(); $('#dlg-pagar').showModal();
   }
+  var TIPO = { celular: 'celular', cpf: 'CPF', email: 'e-mail', aleatoria: 'aleatória' };
+  // os campos de celular dos bancos esperam DDD e número, sem o +55
+  function chaveLimpa(k) { return k.tipo === 'celular' ? k.chave.slice(3) : k.chave; }
+  function chaveBonita(k) { var c = chaveLimpa(k); return k.tipo === 'celular' ? c.replace(/^(..)(.{5})/, '($1) $2-') : k.tipo === 'cpf' ? c.replace(/^(...)(...)(...)/, '$1.$2.$3-') : c; }
+  function copiarPix(b, t, sim, antes) {
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = sim; setTimeout(function () { b.textContent = antes; }, 3000); }, function () { $('#dp-erro').textContent = 'Não deu para copiar neste navegador.'; });
+  }
   function atualizarPix() {
     var v = C.lerValor($('#form-pagar').elements.valor.value), k = dados.pix[pagando.para];
-    $('#dp-copiar').hidden = !k || !v;
-    $('#dp-ajuda').textContent = k ? 'Copie o código, cole em “Pix copia e cola” no app do seu banco e confira o nome antes de pagar.' + (k.trocada ? ' Atenção: a chave de ' + GENTE[pagando.para] + ' foi trocada em ' + dia(k.em) + '. Se não souber por quê, confirme antes.' : '') : GENTE[pagando.para] + ' ainda não cadastrou a chave Pix. Combine direto e depois marque aqui.';
+    $('#dp-copiar').hidden = !k; $('#dp-codigo').hidden = !k || !v || !k.nome || !k.cidade;
+    $('#dp-chave').innerHTML = k ? 'Chave Pix (' + TIPO[k.tipo] + ')<b>' + esc(chaveBonita(k)) + '</b>' : '';
+    $('#dp-ajuda').textContent = k ? 'No app do seu banco, faça um Pix para essa chave' + (v ? ' no valor de ' + real(v) : '') + ' e confira o nome antes de confirmar' + (k.nome ? ': ' + k.nome : '') + '.' + (k.trocada ? ' Atenção: a chave de ' + GENTE[pagando.para] + ' foi trocada em ' + dia(k.em) + '. Se não souber por quê, confirme antes.' : '') : GENTE[pagando.para] + ' ainda não cadastrou a chave Pix. Combine direto e depois marque aqui.';
     return v;
   }
   $('#form-pagar').addEventListener('input', atualizarPix);
   $('#dp-copiar').addEventListener('click', function () {
-    var v = atualizarPix(), k = dados.pix[pagando.para], b = this;
-    (navigator.clipboard ? navigator.clipboard.writeText(C.pix(k.chave, GENTE[pagando.para], v)) : Promise.reject()).then(function () { b.textContent = 'Código copiado'; setTimeout(function () { b.textContent = 'Copiar código Pix'; }, 3000); }, function () { $('#dp-erro').textContent = 'Não deu para copiar neste navegador.'; });
+    var k = dados.pix[pagando.para]; copiarPix(this, chaveLimpa(k), 'Chave copiada', 'Copiar chave Pix');
+  });
+  $('#dp-codigo').addEventListener('click', function () {
+    var v = atualizarPix(), k = dados.pix[pagando.para]; copiarPix(this, C.pix(k.chave, k.nome, k.cidade, v), 'Código copiado', 'Copiar código com o valor');
   });
   $('#form-pagar').addEventListener('submit', async function (ev) {
     ev.preventDefault();
@@ -853,7 +869,7 @@ window.Contas = (function () {
   function abrirPix() {
     A.comigo(function () {
       var k = dados.pix[A.eu()], f = $('#form-pix').elements;
-      f.tipo.value = k ? k.tipo : 'celular'; f.chave.value = k ? k.chave : ''; $('#dx-erro').textContent = '';
+      f.tipo.value = k ? k.tipo : 'celular'; f.chave.value = k ? k.chave : ''; f.nome.value = k ? k.nome : ''; f.cidade.value = k ? k.cidade : ''; $('#dx-erro').textContent = '';
       $('#dlg-pix').showModal();
     });
   }
@@ -861,8 +877,10 @@ window.Contas = (function () {
     ev.preventDefault();
     var f = this.elements, c = C.normalizarPix(f.tipo.value, f.chave.value);
     if (!c) { $('#dx-erro').textContent = { celular: 'Digite o celular com DDD, por exemplo 11 91234-5678.', cpf: 'Esse CPF não confere.', email: 'Esse e-mail não parece certo.', aleatoria: 'A chave aleatória tem 36 caracteres, com traços.' }[f.tipo.value]; return; }
+    var a = dados.pix[A.eu()], o = { tipo: f.tipo.value, chave: c, em: Date.now(), nome: C.letras(f.nome.value, 25), cidade: C.letras(f.cidade.value, 15) };
+    if (a && a.chave === c) { o.em = a.em; if (!a.trocada) o.mesma = 1; }   // só completou o nome: não é troca de chave
     $('#dlg-pix').close();
-    salvar('pix', A.eu(), { tipo: f.tipo.value, chave: c, em: Date.now() });
+    salvar('pix', A.eu(), o);
     A.recado('Chave Pix salva');
   });
 

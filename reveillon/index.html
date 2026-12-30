@@ -28,7 +28,7 @@ window.Tema = (function () {
   return { ler: ler, mudar: function (t) { try { localStorage.setItem(K, t); } catch (e) {} por(); } };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=28">
 </head>
 <body>
 <script>try{if(localStorage['reveillon-compras:servidor'])document.body.className='curto'}catch(e){}</script>
@@ -294,8 +294,10 @@ window.Tema = (function () {
     <label class="campo">Valor (R$)<input name="valor" inputmode="decimal" autocomplete="off"></label>
     <details id="dp-mais"><summary>Pagar também por outra pessoa</summary><div class="gente" id="dp-gente"></div></details>
     <p class="ajuda" id="dp-soma" role="status"></p>
+    <p class="dp-chave" id="dp-chave"></p>
+    <button type="button" class="btn largo" id="dp-copiar">Copiar chave Pix</button>
     <p class="ajuda" id="dp-ajuda"></p>
-    <button type="button" class="btn largo" id="dp-copiar">Copiar código Pix</button>
+    <button type="button" class="link" id="dp-codigo">Copiar código com o valor</button>
     <ul class="c-minis" id="dp-mini"></ul>
     <label class="anexo" id="dp-anexo"><input type="file" id="dp-comp" accept="image/*,application/pdf,.pdf"><span id="dp-comp-t" role="status">Anexar comprovante (opcional)</span></label>
     <p class="erro" id="dp-erro" role="alert"></p>
@@ -310,17 +312,20 @@ window.Tema = (function () {
     <p class="ajuda">Só quem entra nas Contas vê. Se preferir não mostrar celular ou CPF, use uma chave aleatória.</p>
     <label class="campo">Tipo<select name="tipo"><option value="celular">Celular</option><option value="cpf">CPF</option><option value="email">E-mail</option><option value="aleatoria">Chave aleatória</option></select></label>
     <label class="campo">Chave<input name="chave" maxlength="80" autocomplete="off" autocapitalize="off"></label>
+    <label class="campo">Nome completo, como está no banco<input name="nome" maxlength="60" autocomplete="off" autocapitalize="words"></label>
+    <label class="campo">Cidade da conta<input name="cidade" maxlength="40" autocomplete="off" autocapitalize="words"></label>
+    <p class="ajuda">Quem paga confere esse nome antes de confirmar. Sem nome e cidade, o app oferece só a chave.</p>
     <p class="erro" id="dx-erro" role="alert"></p>
     <div class="acoes"><span class="vao"></span><button type="button" class="btn" data-fechar>Cancelar</button><button type="submit" class="btn cheio">Salvar</button></div>
   </form>
 </dialog>
 
 <div id="recado" class="recado" role="status" aria-live="polite" hidden><span></span><button type="button">Desfazer</button></div>
-<script src="dados.js?v=27"></script>
-<script src="banco.js?v=27"></script>
-<script src="app.js?v=27"></script>
-<script src="contas.js?v=27"></script>
-<script src="mais.js?v=27"></script>
-<script src="festa.js?v=27"></script>
+<script src="dados.js?v=28"></script>
+<script src="banco.js?v=28"></script>
+<script src="app.js?v=28"></script>
+<script src="contas.js?v=28"></script>
+<script src="mais.js?v=28"></script>
+<script src="festa.js?v=28"></script>
 </body>
 </html>
