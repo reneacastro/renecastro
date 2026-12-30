@@ -436,7 +436,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1315'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1409'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -621,7 +621,7 @@ function fasesDe(id) { // as mesmas trocas que o karaokê toca, separadas em fas
 const luz = (t) => `<i class="luz" style="--luz:${Capas.cor(t)}"></i>`;
 const E_ = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0] || '';
 const nomeFase = (f) => f.tipo === 'acordes' ? E_(f.pos.map((p) => p.nome)) : f.tipo === 'sequencia' ? 'Na ordem da música' : f.tipo === 'batida' ? ['A batida: primeira metade', 'A batida inteira', 'A batida nas trocas da música'][f.parte - 1] : f.num ? f.aula ? 'O mesmo pedaço, no ritmo' : 'Mais um pedaço da música' : 'Ensaio geral';
-const subFase = (f) => f.tipo === 'acordes' ? (f.aula > 1 ? 'Os próximos que a música pede' : 'Os primeiros que a música pede') : f.tipo === 'sequencia' ? f.seq.slice(0, 5).map((x) => x.pos.nome).join(', ') + (f.seq.length > 5 ? '…' : '') : f.tipo === 'batida' ? ['Teco teco teleco te, num acorde só', 'Eu toco, você responde', 'As duas mãos juntas, devagar'][f.parte - 1] : f.num ? 'Com a percussão, bem devagar' : 'O começo da música, quase no tempo';
+const subFase = (f) => f.tipo === 'acordes' ? (f.aula > 1 ? 'Os próximos que a música pede' : 'Os primeiros que a música pede') : f.tipo === 'sequencia' ? f.seq.slice(0, 5).map((x) => x.pos.nome).join(', ') + (f.seq.length > 5 ? '…' : '') : f.tipo === 'batida' ? ['Escolha a sua e comece num acorde só', 'Eu toco, você responde', 'As duas mãos juntas, devagar'][f.parte - 1] : f.num ? 'Com a percussão, bem devagar' : 'O começo da música, quase no tempo';
 function pontoDe(id, f) { // o que a pessoa já fez aqui ou já aprendeu em outra música
   const o = D.trilha[id]?.[f.k]; if (o) return o; const v = f.tipo === 'acordes' ? f.pos.map((p) => D.dom[p.id]) : f.tipo === 'batida' && f.parte < 3 ? [D.bat?.[f.k]] : [];
   return v.length && v.every((x) => x >= Trilha.PASSA) ? { p: Math.round(v.reduce((a, b) => a + b, 0) / v.length), ok: 1, ja: 1 } : null;
@@ -698,11 +698,19 @@ Object.assign(A, {
 });
 // ---------- a batida: mão direita ----------
 const SETA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d ? 'M12 4v16M5.5 13.5L12 20l6.5-6.5' : 'M12 20V4M5.5 10.5L12 4l6.5 6.5'}"/></svg>`;
-const frase = (n) => `<div class="frase" role="img" aria-label="A batida: ${Batida.SIL.slice(0, n).map((x, k) => Batida.SOA[k] ? x + (Batida.desce(k) ? ' para baixo' : ' para cima') : 'mão no ar').join(', ')}">${Batida.SIL.slice(0, n).map((x, k) => `<span id="fr${k}" class="${Batida.SOA[k] ? 'soa' : ''}">${SETA(Batida.desce(k))}<b>${x}</b></span>`).join('')}</div>`;
-const TXB = [null, ['Fale antes de tocar: <b>teco teco teleco te</b>.', 'A mão não para: desce, sobe, desce, sobe. Nas sílabas acesas ela acerta as cordas com vontade. No “co” ela passa no ar, ou só roça de leve.'], ['Agora a frase inteira: <b>teco teco teleco teco teco teco teleco</b>.', 'É o teleco-teco, a frase do tamborim no samba. Eu toco uma vez, você responde.'], ['A mesma frase, agora trocando os acordes como na música.', 'Se embolar, deixe a mão direita andando e troque o acorde quando der.']];
+const batidaDe = () => Batida.TODAS[D.batida] || Batida.TODAS.teleco;
+const frase = (n, b = S.bt?.p.bat || batidaDe()) => `<div class="frase" role="img" aria-label="A batida: ${b.sil.slice(0, n).map((x, k) => b.soa[k] ? x + (b.desce(k) ? ' para baixo' : ' para cima') : b.roca ? 'roça de leve' : 'mão no ar').join(', ')}">${b.sil.slice(0, n).map((x, k) => `<span id="fr${k}" class="${b.soa[k] ? 'soa' : ''}">${x === '.' ? '' : SETA(b.desce(k)) + `<b>${x}</b>`}</span>`).join('')}</div>`;
+const TXB = {
+  teleco: [null, ['Fale antes de tocar: <b>teco teco teleco te</b>.', 'A mão não para: desce, sobe, desce, sobe. Nas sílabas acesas ela acerta as cordas com vontade. No “co” ela passa no ar, ou só roça de leve.'], ['Agora a frase inteira: <b>teco teco teleco teco teco teco teleco</b>.', 'É a frase do tamborim no samba. Eu toco uma vez, você responde.']],
+  partido: [null, ['Fale antes de tocar: <b>ta, tu, tu</b>.', 'Aqui todo toque é para baixo, e a mão volta pelo ar. O “ta” pega todas as cordas e cai logo depois do tempo. O “tu” é curto, só nas duas graves.'], ['Agora a frase inteira: <b>ta, tu, tu, tu, ta, tu, tu</b>.', 'O último “tu” já chama a volta seguinte. Eu toco uma vez, você responde.']],
+  enredo: [null, ['Fale antes de tocar: <b>ta ko ta ki, ta ki ta ko</b>.', 'A mão não para: desce, sobe, desce, sobe. Nas sílabas acesas ela vai com vontade, e o “ki” é forte para cima. Nas apagadas ela só roça de leve, com os dedos do acorde afrouxados.'], ['Agora a frase inteira. Capriche no <b>ki</b>, que é para cima.', 'O último “ki” já chama a volta seguinte. Eu toco uma vez, você responde.']],
+};
+const TROCAB = ['A mesma frase, agora trocando os acordes como na música.', 'Se embolar, deixe a mão direita andando e troque o acorde quando der.'];
+const SOBREB = { teleco: 'O balanço do tamborim. Boa para começar.', partido: 'Menos toques, com espaço entre eles.', enredo: 'A mais cheia: a mão não para.' };
+const escolheB = () => { const q = Object.keys(Batida.TODAS).find((x) => Batida.TODAS[x] === batidaDe()); return `<div class="chips" role="group" aria-label="Escolha a batida">${Object.entries(Batida.TODAS).map(([x, b]) => `<button data-a="qualbatida:${x}" aria-pressed="${x === q}">${b.nome}</button>`).join('')}</div><p class="sub">${SOBREB[q]}</p>`; };
 function telaBatida(f) {
-  const n = f.parte === 1 ? 8 : 16, L = S.x.L, p = S.bt ? S.bt.p.pos(Math.max(0, S.bt.k)) : L[f.de].pos;
-  if (!S.bt) return `<div class="corpo"><h1>${nomeFase(f)}</h1><p class="grande">${TXB[f.parte][0]}</p>${frase(n)}<p>${TXB[f.parte][1]}</p>${f.parte < 3 ? `<div class="mini umso"><b>${p.nome}</b>${carta(p)}</div>` : `<div class="partitura">${L.slice(f.de, f.ate).map((e) => `<span>${esc(e.pos.nome.length > 7 ? e.pos.cifra : e.pos.nome)}</span>`).join('')}</div>`}<p class="sub">Eu escuto se cada toque caiu na hora. Para que lado a mão foi, eu não ouço: siga as setas.</p><div class="cresce"></div><button class="b pri" data-a="batida">Tocar valendo</button><button class="b sec" data-a="batida:1">Só treinar, sem nota</button></div>`;
+  const n = f.parte === 1 ? 8 : 16, L = S.x.L, tx = f.parte === 3 ? TROCAB : TXB[D.batida in TXB ? D.batida : 'teleco'][f.parte], p = S.bt ? S.bt.p.pos(Math.max(0, S.bt.k)) : L[f.de].pos;
+  if (!S.bt) return `<div class="corpo"><h1>${nomeFase(f)}</h1>${escolheB()}<p class="grande">${tx[0]}</p>${frase(n)}<p>${tx[1]}</p>${f.parte < 3 ? `<div class="mini umso"><b>${p.nome}</b>${carta(p)}</div>` : `<div class="partitura">${L.slice(f.de, f.ate).map((e) => `<span>${esc(e.pos.nome.length > 7 ? e.pos.cifra : e.pos.nome)}</span>`).join('')}</div>`}<p class="sub">Eu escuto se cada toque caiu na hora. Para que lado a mão foi, eu não ouço: siga as setas.</p><div class="cresce"></div><button class="b pri" data-a="batida">Tocar valendo</button><button class="b sec" data-a="batida:1">Só treinar, sem nota</button></div>`;
   return `<div class="corpo jogo batendo"><div class="vez" id="vez">Prepare</div>${frase(n)}<div class="duas"><div class="mini"><b id="ba"></b><div id="bc"></div></div>${f.parte === 3 ? '<div class="mini prox"><b id="pa"></b><div id="pc"></div></div>' : ''}</div><div class="andam"><i id="bp"></i></div><div class="cresce"></div><button class="b sec" data-a="refaz">Parar</button></div>`;
 }
 function giraBatida() {
@@ -719,16 +727,17 @@ function giraBatida() {
   if (t > b.p.total * b.u + 0.25) { Som.banda.pausa(); Som.desliga(); S.acabou = true; b.r = b.sem ? null : Batida.julga(b.esp, b.toq, b.u); const p = b.r ? b.r.p : null; if (S.f.parte < 3 && p != null) (D.bat ??= {})[S.f.k] = Math.max(D.bat[S.f.k] || 0, p); guardaFase(rota[1], S.f, p); pinta(); scrollTo(0, 0); }
 }
 function fimBatida() { // onde a frase falhou, por pedaço, e o que fazer
-  const r = S.bt?.r; if (!r) return '<p class="sub">A batida entra no corpo pela repetição. Fale a frase enquanto toca.</p>'; const G = ['Teco teco', 'teleco te', 'co teco te', 'co teleco'], tam = S.bt.p.tam, g = G.slice(0, tam / 4).map((nome, i) => { const l = r.l.filter((x) => Math.floor(x.k % tam / 4) === i); return { nome, p: Trilha.media(l.map((x) => x.v)) ?? 0 }; }), pior = [...g].sort((a, b) => a.p - b.p)[0];
-  const dica = !r.n ? 'Não ouvi nenhum toque. Chegue o aparelho mais perto do banjo.' : r.extras > r.l.length * 0.25 ? 'O “co” está soando tão forte quanto o “te”. Nele a mão passa no ar, ou só roça de leve.' : r.corre < -0.04 ? 'Você foi acelerando. Fale a frase em voz alta enquanto toca.' : r.corre > 0.04 ? 'Você foi ficando para trás. Solte o pulso e toque mais leve.' : pior.p < 85 ? `O pedaço que mais escapou foi “${pior.nome}”. Repita só ele algumas vezes, falando.` : 'Mão firme. É isso que segura uma roda.';
+  const r = S.bt?.r; if (!r) return '<p class="sub">A batida entra no corpo pela repetição. Fale a frase enquanto toca.</p>'; const bat = S.bt.p.bat, G = bat.pedacos, tam = S.bt.p.tam, g = G.slice(0, tam / 4).map((nome, i) => { const l = r.l.filter((x) => Math.floor(x.k % tam / 4) === i); return { nome, p: Trilha.media(l.map((x) => x.v)) ?? 0 }; }), pior = [...g].sort((a, b) => a.p - b.p)[0];
+  const dica = !r.n ? 'Não ouvi nenhum toque. Chegue o aparelho mais perto do banjo.' : r.extras > r.l.length * 0.25 ? bat.roca ? 'As sílabas apagadas estão soando tão forte quanto as acesas. Nelas a mão só roça de leve.' : bat === Batida.TODAS.partido ? 'Saiu toque a mais. Depois de cada golpe para baixo, a mão volta sem encostar nas cordas.' : 'O “co” está soando tão forte quanto o “te”. Nele a mão passa no ar, ou só roça de leve.' : r.corre < -0.04 ? 'Você foi acelerando. Fale a frase em voz alta enquanto toca.' : r.corre > 0.04 ? 'Você foi ficando para trás. Solte o pulso e toque mais leve.' : pior.p < 85 ? `O pedaço que mais escapou foi “${pior.nome}”. Repita só ele algumas vezes, falando.` : 'Mão firme. É isso que segura uma roda.';
   return `<p class="grande">${dica}</p><h2>A frase, por pedaço</h2><div class="acertos">${g.map((x) => `<div><b>${x.nome}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>`;
 }
+A.qualbatida = (x) => { D.batida = x; salva(); pinta(); };
 A.batida = async (sem) => {
   const s = S, f = S.f, x = S.x; if (!sem && !await ligaMic() || s !== S) return; if (sem) Som.desliga(); Som.abre();
-  const p = Batida.plano(f.parte, x.L.slice(f.de, f.ate), x.pulso), u = Math.max(x.pulso, Math.min(x.pulso / f.vel, f.parte < 3 ? 0.32 : 0.28)), B = Som.banda; // devagar, sem virar câmera lenta nas músicas que já são lentas
+  const p = Batida.plano(f.parte, x.L.slice(f.de, f.ate), x.pulso, batidaDe()), bat = p.bat, u = Math.max(x.pulso, Math.min(x.pulso / f.vel, f.parte < 3 ? 0.32 : 0.28)), B = Som.banda; // devagar, sem virar câmera lenta nas músicas que já são lentas
   S.bt = { p, u, sem: !!sem, k: -99, toq: [], esp: Batida.esperadas(p).map((k) => ({ k, t: k * u })), em: performance.now() };
   B.velocidade(1); B.monta(u, -u * 8, () => null); B.so = false; B.metro = false;
-  B.faz = (em, k) => { if (k >= p.total) return; const eu = p.eu(k), c = k % p.tam; if (eu || sem) Som.percussao(em, k); else Som.marca(em, k); if ((eu || sem && f.parte === 3) && Batida.SOA[c]) Som.palheta(em, p.pos(k), Batida.desce(c), c === 0 || c === 8 ? 0.2 : 0.15, u * 0.7); };
+  B.faz = (em, k) => { if (k >= p.total) return; const eu = p.eu(k), c = k % p.tam; if (eu || sem) Som.percussao(em, k, bat.soa); else Som.marca(em, k); if (!(eu || sem && f.parte === 3)) return; const a = p.pos(k); if (bat.soa[c]) Som.palheta(em, bat.curto(c) ? { midi: a.midi.slice(0, 2) } : a, bat.desce(c), c === 0 || c === 8 ? 0.2 : 0.15, u * (bat.curto(c) ? 0.35 : 0.7)); else if (bat.roca) Som.palheta(em, a, bat.desce(c), 0.03, 0.02); };
   pinta(); scrollTo(0, 0); B.toca();
 };
 let voltaDe = null, proxS = null, trava;
