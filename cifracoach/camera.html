@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teste da câmera · Cifra Coach</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F2225">
+<!-- nada sai do aparelho: a página só pode falar com o próprio site -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob:; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; form-action 'none'">
+<link rel="icon" href="icone-192.png" type="image/png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<style>
+main{padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));gap:16px}
+#palco{position:relative;border-radius:22px;overflow:hidden;background:var(--fundo2);aspect-ratio:9/16;max-height:66dvh;margin:0 auto;max-width:100%}
+#palco canvas,#fita{display:block;width:100%;height:100%;object-fit:cover}#fita{border-radius:22px;aspect-ratio:9/16;max-height:52dvh;width:auto;max-width:100%;margin:0 auto;background:#000}
+#ve{position:absolute;left:12px;right:12px;top:12px;text-align:center;padding:9px 12px;border-radius:14px;background:#16181Ad9;font-weight:800}#ve.sim{background:var(--lima);color:var(--escuro)}
+.cresce{flex:1}[hidden]{display:none!important}.lista{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--fala)}.res{display:grid;gap:8px}.res div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid #ffffff1c;padding-bottom:8px}.res b{text-align:right}
+</style>
+</head>
+<body>
+<main>
+<section id="a" style="display:contents"><h1>Teste da câmera</h1><p>Você grava 15 segundos tocando, e eu vejo se dá para acompanhar as suas mãos neste celular.</p>
+<ol class="lista"><li>Apoie o celular em pé, a mais ou menos um metro e meio.</li><li>Fique num lugar claro, com o braço do banjo e as duas mãos na imagem.</li><li>Toque “teco teco teleco teco”, sem parar a mão direita.</li></ol>
+<p>A imagem e o som ficam no aparelho. Na primeira vez, baixa uns 22 MB: melhor no Wi-Fi.</p><p id="erro" role="alert" style="color:var(--rosa);font-weight:700"></p><div class="cresce"></div>
+<button class="b pri" id="frente">Usar a câmera da frente</button><button class="b sec" id="tras">Usar a câmera de trás</button></section>
+<section id="g" style="display:contents" hidden><div id="palco"><canvas id="tela" width="720" height="1280"></canvas><div id="ve" role="status">Preparando…</div></div><button class="b pri" id="grava" disabled>Gravar 15 segundos</button><button class="b sec" id="sai">Desligar a câmera</button></section>
+<section id="r" style="display:contents" hidden><h1 id="titulo"></h1><video id="fita" playsinline controls></video><div class="res" id="res"></div>
+<p>O resultado que você copia tem só números do movimento e da velocidade, sem imagem e sem som.</p><button class="b pri" id="copia">Copiar o resultado</button><button class="b sec" id="manda">Salvar ou compartilhar o vídeo</button><button class="b sec" id="denovo">Gravar de novo</button></section>
+<video id="cam" playsinline muted style="position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0"></video>
+</main>
+<script src="mao.js"></script>
+<script type="module" src="camera.js"></script>
+</body>
+</html>
