@@ -250,3 +250,5 @@ textarea.normal{font-family:inherit;white-space:pre-wrap;height:120px;font-size:
 button.anun{border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
 .reta>div:first-child{grid-template-columns:1fr}.reta>div:first-child small{grid-column:auto}
 .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par .b{padding-inline:8px}.prod{display:grid;grid-template-columns:96px 1fr;gap:12px 14px;padding:14px;border-radius:20px;background:var(--vidro);box-shadow:var(--fio)}.prod img{border-radius:14px;display:block}.prod h3{margin:0 0 4px;font-size:18px;line-height:1.25}.prod p{margin:0;font-size:15px;line-height:1.4}.prod .val{margin-top:6px}.prod .val b{font-size:19px}.prod .b{grid-column:1/-1}
+.chip{min-width:44px}
+#aviso{pointer-events:none}

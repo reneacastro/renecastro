@@ -1,5 +1,5 @@
 // Loja: vitrine de instrumentos e acessórios de lojas parceiras. O app não vende: mostra, explica e leva até a loja.
-// Preço e estoque vêm de loja.json, conferido todo dia no Mac (bin/cifracoach-loja.mjs). Preço velho some da tela; produto esgotado também.
+// Preço e estoque vêm de loja.json, conferido com bin/cifracoach-loja.mjs --gravar antes de publicar. Preço velho some da tela; produto esgotado também.
 // Link de afiliado: preencher `af` no item. O aviso de comissão aparece sozinho.
 const Loja = (() => {
   const LOJAS = { oac: { n: 'O Acústico', b: 'https://loja.oacustico.com.br/' } }, SECOES = [['cordas', 'Cordas'], ['acess', 'Acessórios'], ['banjos', 'Banjos']], VALE = 3; // dias que um preço conferido vale

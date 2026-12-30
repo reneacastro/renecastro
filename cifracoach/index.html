@@ -18,6 +18,16 @@
 <body>
 <main id="app"><p style="padding:24px">Abrindo o Cifra Coach…</p></main>
 <div id="aviso" role="status" aria-live="polite"></div>
+<script>
+// um arquivo que não chegou não pode deixar o app quebrado: tenta de novo até duas vezes e, se não der, explica
+addEventListener('error', (e) => {
+  if (e.target.tagName !== 'SCRIPT' || window.recarregando) return; window.recarregando = true;
+  let n = 2; try { n = +sessionStorage.getItem('falhou') || 0; sessionStorage.setItem('falhou', n + 1); } catch {}
+  if (n < 2) return setTimeout(() => location.reload(), 800);
+  addEventListener('load', () => { try { sessionStorage.removeItem('falhou'); } catch {} document.getElementById('app').innerHTML = '<div class="corpo"><h1>A internet falhou na abertura</h1><p>Confira a conexão e tente de novo. Seu treino está guardado.</p><button class="b pri" onclick="location.reload()">Tentar de novo</button></div>'; });
+}, true);
+addEventListener('load', () => { if (!window.recarregando) try { sessionStorage.removeItem('falhou'); } catch {} });
+</script>
 <script src="musica.js"></script>
 <script src="musicas.js"></script>
 <script src="escuta.js"></script>
