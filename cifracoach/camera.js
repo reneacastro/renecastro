@@ -115,6 +115,7 @@ async function mostraNota(d, m) {
   mostra('r'); $('#manda').hidden = true; const v = await prova(), ok = !!blob && !['só o som', 'imagem vazia', 'gravou, mas não abriu'].includes(v); $('#fita').hidden = !ok; $('#manda').hidden = !ok;
   $('#titulo').textContent = n.n ? n.p + '% no ' + bat.nome.toLowerCase() : 'Não ouvi o banjo'; $('#conselho').textContent = ok ? n.p >= 70 ? 'Vídeo pronto, com a sua nota no final.' : 'Vídeo pronto. A nota não aparece nele: só entra a partir de 70%.' : 'Desta vez o vídeo não gravou neste aparelho, mas a análise saiu.';
   $('#falas').innerHTML = [['O que foi bem', f.bem], ['Para a próxima', f.muda]].filter((x) => x[1].length).map(([t, l]) => `<h2>${t}</h2><ul class="lista">${l.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('') + (com ? '' : '<p>Quer dicas sobre o movimento da mão? Na próxima, ligue “Desenhar minhas mãos”.</p>');
+  if (mus) try { localStorage.setItem('cifracoach-gravou', mus.id); } catch {} /* o app soma o XP na volta */
   resultado = { maos: com, p: n.p, n: n.n, esp: n.l.length, extras: n.extras, lado: lado.p, vista: r.vista, braco: r.braco, qps: r.qps, para: r.para, hz: r.hz, video: v, tipo: blob?.type, seg: $('#fita').duration, golpes: r.golpes.length };
 }
 let resultado = null;

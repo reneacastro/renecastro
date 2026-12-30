@@ -137,7 +137,7 @@ T.inicio = () => {
   const comecou = D.feito.trocar || D.feito['tocar-samba2'] || D.ultima && pronta(D.ultima), h = comecou ? planoHoje() : null, n = h ? h.l.length : AULAS.length, passos = AULAS, feitas = h ? h.l.filter((x) => h.h.ok[x[0]]).length : passos.filter(([k]) => D.feito[k]).length;
   const prox = passos.find(([k]) => !D.feito[k]) || passos[0], u = D.ultima && achada(D.ultima), dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; }), pp = comecou && Acervo.lista.length ? proximaPosicao() : null;
   return `<div class="capa">${arte()}<a class="eng" href="#ajustes" aria-label="Ajustes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a><h1 style="max-width:330px">${h ? (feitas === n ? 'Hoje você mandou bem' : 'Hoje tem samba') : esc(prox[1])}</h1><div class="etapas" role="img" aria-label="${feitas} de ${n} etapas feitas">${Array.from({ length: n }, (_, i) => `<i class="${i < feitas ? 'ok' : ''}"></i>`).join('')}</div><a class="b pri" href="#${h ? 'hoje' : ONDE[prox[0]] || prox[0]}">${feitas ? feitas === n ? 'Ver o treino' : 'Continuar' : 'Bora tocar'}</a></div>
-  <div class="corpo" style="padding-top:20px"><div class="semana" role="img" aria-label="Treinos nos últimos sete dias: ${dias.filter((d) => D.dias[d.toLocaleDateString('sv')]).length}">${dias.map((d) => { const ok = D.dias[d.toLocaleDateString('sv')]; return `<span><i class="${ok ? 'ok' : ''}">${ok ? '✓' : d.getDate()}</i>${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()]}</span>`; }).join('')}</div>
+  <div class="corpo" style="padding-top:20px">${placar()}<div class="semana" role="img" aria-label="Treinos nos últimos sete dias: ${dias.filter((d) => D.dias[d.toLocaleDateString('sv')]).length}">${dias.map((d) => { const ok = D.dias[d.toLocaleDateString('sv')]; const fo = !ok && jogo().folgas[d.toLocaleDateString('sv')]; return `<span><i class="${ok ? 'ok' : fo ? 'fo' : ''}"${fo ? ' title="Folga"' : ''}>${ok ? '✓' : fo ? 'folga' : d.getDate()}</i>${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()]}</span>`; }).join('')}</div>
   ${pp?.m ? `<div class="dica"><h2>${pp.m.ja ? 'Só falta ' + pp.m.p.nome + ' para você tocar mais ' + pp.m.ja + (pp.m.ja > 1 ? ' músicas' : ' música') : pp.m.p.nome + ' está em ' + pp.m.em + ' músicas. Vamos?'}</h2><p>${pp.abertas ? 'Você já tem ' + pp.abertas + (pp.abertas > 1 ? ' músicas' : ' música') + ' na mão. Vem mais por aí.' : 'Uma posição nova, muito samba pela frente.'}</p><button class="b" data-a="aprende:${pp.m.p.id}">Aprender ${pp.m.p.nome}</button></div>` : ''}
   <h2>${u ? 'De onde você parou' : 'Escolha seu samba'}</h2><nav class="trilha">${(u && (u.texto || pronta(u.id)) ? [u, ...visiveis().filter((m) => m.id !== u.id)] : visiveis()).slice(0, 3).map(minhaLinha).join('')}</nav><a class="b sec" href="#musicas">${Acervo.lista.length ? 'Abrir as ' + totalMusicas() + ' músicas' : 'Ver todas as músicas'}</a></div>${abas('hoje')}`;
 };
@@ -364,13 +364,36 @@ Q.trocar = () => {
 };
 function guardaTroca([a, b], s) { const k = a.id + '>' + b.id, v = D.hist[k]; D.hist[k] = v ? v * 0.7 + s * 0.3 : s; treinou(); }
 function treinou() { D.dias[dia()] = 1; salva(); }
+
+// ---------- XP, dias seguidos, meta e conquistas (regras em jogo.js) ----------
+const jogo = () => { if (!D.jogo) { let xp = 0; for (const o of Object.values(D.trilha)) for (const [k, v] of Object.entries(o)) if (k !== '$' && v.ok) xp += v.p ? Math.round(v.p / 10) : 5; D.jogo = Jogo.novo(D.dias, xp); Jogo.conquistas(D.jogo, feitos()); salva(); } return D.jogo; }; // quem já usava começa com o que fez
+const feitos = () => { const g = D.jogo, tr = Object.values(D.trilha), tocadas = new Set([...Object.keys(D.feito).filter((k) => k.startsWith('tocar-') && D.feito[k]).map((k) => k.slice(6)), ...Object.keys(D.notas).filter((k) => recorde(k) != null)].filter((k) => !CURSO[k])); return { fases: tr.reduce((a, o) => a + Object.entries(o).filter(([k, v]) => k !== '$' && v.ok).length, 0), musicas: tocadas.size, melhor: g.melhor, batidas: Object.keys(g.bat).length, nota: Math.max(0, ...Object.keys(D.notas).map((k) => recorde(k) || 0)), videos: g.vid, acordes: Object.values(D.dom).filter((p) => p >= Trilha.PASSA).length, completas: tr.filter((o) => o.$ >= Trilha.PASSA && Object.entries(o).every(([k, v]) => k === '$' || v.ok) && o.fim).length }; };
+function ganha(e) { const g = jogo(), r = Jogo.soma(g, e, dia()); if (r.xp) D.dias[dia()] = 1; if (g.metaNova) { g.metaNova = 0; r.meta = 1; const m = Jogo.soma(g, { t: 'meta' }, dia()); r.xp += m.xp; r.subiu ||= m.subiu; } r.conq = Jogo.conquistas(g, feitos()); salva(); return r; }
+const FOGO = '<svg class="fogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2c.6 3.4-1 5-2.6 6.900C8.600 10.500 7 12.200 7 15a5.500 5.500 0 0011 0c0-2.700-1.300-4.500-2.300-5.800-.3 1.300-.9 2-1.800 2.500C14.600 8 14.700 4.600 12.600 2z" fill="currentColor"/></svg>';
+const nDias = (n) => n + (n === 1 ? ' dia' : ' dias'), minutos = (g) => Math.min(g.meta, Math.floor(Jogo.doDia(g, dia()).seg / 60));
+function placar() { const g = jogo(), n = Jogo.nivel(g.xp), s = Jogo.vale(g, dia()), hj = g.ult === dia(), m = minutos(g); return `<a class="placar" href="#jornada" aria-label="Sua jornada: ${nDias(s)} seguidos, nível ${n.n}, ${n.nome}, ${g.xp} XP, ${m} de ${g.meta} minutos hoje"><span class="${hj ? 'aceso' : ''}">${FOGO}<b>${s}</b><small>${s === 1 ? 'dia seguido' : 'dias seguidos'}</small></span><span><b>${g.xp.toLocaleString('pt-BR')}</b><small>XP</small></span><span><b>${m}/${g.meta}</b><small>minutos hoje</small></span></a>`; }
+function premio() { // no fim de cada treino: o que a pessoa ganhou
+  const r = S.ganho; if (!r) return ''; const g = jogo(), n = Jogo.nivel(g.xp), l = []; if (r.meta) l.push('Meta de hoje batida.'); if (r.dia) l.push(r.dia.usou ? `A folga segurou sua sequência: ${nDias(r.dia.seq)}.` : r.dia.seq > 1 ? nDias(r.dia.seq) + ' seguidos.' : 'Sequência começada. Volte amanhã.'); if (r.dia?.ganhou) l.push('Você ganhou uma folga para um dia corrido.');
+  return `<div class="premio"><div class="fila"><b class="xp">+${r.xp} XP</b><span class="cresce">${r.subiu ? `<b>Novo nível: ${r.subiu.nome}</b>` : `${n.nome}${n.ate ? `<small>Faltam ${n.falta} XP para ${Jogo.NIVEIS[n.n][1]}</small>` : ''}`}</span></div><div class="trilho"><i style="width:${Math.round(n.parte * 100)}%"></i></div>${l.length ? `<p>${l.join(' ')}</p>` : ''}${r.conq.map((c) => `<p class="ganhou"><span aria-hidden="true">★</span><b>Conquista: ${c.nome}.</b> ${c.como}.</p>`).join('')}</div>`;
+}
+T.jornada = () => {
+  const g = jogo(), n = Jogo.nivel(g.xp), s = Jogo.vale(g, dia()), c = feitos(), m = minutos(g), ok = Jogo.CONQ.filter(([k]) => g.conq[k]).length;
+  return topo('', 'Sua jornada') + `<div class="corpo"><div class="posto"><small>Nível ${n.n} de ${Jogo.NIVEIS.length}</small><h1>${n.nome}</h1><div class="trilho"><i style="width:${Math.round(n.parte * 100)}%"></i></div><p>${g.xp.toLocaleString('pt-BR')} XP${n.ate ? `. Faltam ${n.falta} para ${Jogo.NIVEIS[n.n][1]}.` : '. Você chegou ao topo da roda.'}</p></div>
+  <div class="dupla"><div class="${g.ult === dia() ? 'aceso' : ''}">${FOGO}<b>${s}</b><small>${s === 1 ? 'dia seguido' : 'dias seguidos'}</small></div><div><b>${g.folga}</b><small>${g.folga === 1 ? 'folga guardada' : 'folgas guardadas'}</small></div><div><b>${g.melhor}</b><small>sua melhor sequência</small></div></div>
+  <p class="sub">${g.ult === dia() ? 'Hoje já valeu.' : s ? 'Um treino hoje mantém a sequência.' : 'Um treino curto já começa uma sequência.'} A folga segura um dia sem treino. A cada 7 dias seguidos você ganha outra, até ${Jogo.MAXFOLGA}.</p>
+  <h2>Meta do dia</h2><div class="trilho"><i style="width:${Math.min(100, Math.round(Jogo.doDia(g, dia()).seg / g.meta / 0.6))}%"></i></div><p class="sub">${m >= g.meta ? 'Meta de hoje batida.' : `${m} de ${g.meta} minutos tocando hoje.`}</p><div class="chips">${Jogo.METAS.map((x) => `<button class="chip" data-a="meta:${x}" aria-pressed="${g.meta === x}">${x} minutos</button>`).join('')}</div>
+  <h2>Conquistas</h2><p class="sub">${ok} de ${Jogo.CONQ.length}</p><ul class="conqs">${Jogo.CONQ.map(([k, nome, como, f, t]) => { const v = Math.min(t, f(c)); return `<li class="${g.conq[k] ? 'ok' : ''}"><span aria-hidden="true">★</span><div><b>${nome}</b><small>${como}${g.conq[k] ? '' : t > 1 ? `. ${v} de ${t}` : ''}</small></div>${g.conq[k] ? '<em>Ganhou</em>' : ''}</li>`; }).join('')}</ul></div>`;
+};
+let segs = 0; // conta só o tempo tocando
+function contaTempo(dt) { if (document.hidden || !(Som.banda.rodando() || Som.metro.on || S.F && S.F !== Som.banda && S.F.tocando() || rota[0] === 'fase' && S.q && !S.acabou && Som.ligado() && performance.now() - (S.ti || 0) < 30000)) return; segs += dt; if (segs < 5) return; const g = jogo(); if (Jogo.tempo(g, segs, dia())) g.metaNova = 1; segs = 0; salva(); }
+function pegaVideo() { let v; try { v = localStorage.getItem('cifracoach-gravou'); localStorage.removeItem('cifracoach-gravou'); } catch {} if (!v) return; const g = jogo(), d = Jogo.doDia(g, dia()), hoje = !!d.v; d.v = 1; g.vid++; const r = ganha({ t: 'video', hoje }), x = [r.xp ? `+${r.xp} XP pelo vídeo.` : '', ...r.conq.map((c) => 'Conquista: ' + c.nome + '.')].filter(Boolean).join(' '); if (x) avisa(x); }
 // só a música inteira vale como nota da música; pedaço e parte ficam marcados como treino
 const inteira = (x) => !!x?.total && x.n >= x.total * 0.95;
 const recorde = (id) => { const l = (D.notas[id] || []).filter((x) => x.t); return l.length ? Math.max(...l.map((x) => x.n)) : null; };
 function guardaNota(x) { if (x?.nota != null && x.n > 3 && !CURSO[rota[1]]) { (D.notas[rota[1]] ??= []).push({ d: dia(), n: x.nota, t: inteira(x) ? 1 : 0 }); D.notas[rota[1]] = D.notas[rota[1]].slice(-30); treinou(); } }
 
 // ---------- ações ----------
-const feito = (k) => { D.feito[k] = 1; salva(); };
+const feito = (k) => { const ja = D.feito[k]; D.feito[k] = 1; salva(); if (!ja && ['mao', 'afinador', 'montar', 'trocar', 'escuta'].includes(k) && rota[0] !== 'fase') { const r = ganha({ t: 'aula' }); avisa(`+${r.xp} XP`); } };
 const vai = (h) => { location.hash = h; };
 const mexe = (f) => { const m = dona(rota[1]); f(m); salva(); pinta(); };
 const A = {
@@ -431,12 +454,13 @@ const A = {
   afinou() { D.afinado = dia(); feito('afinador'); marcaHoje('afina'); const v = voltaDe; voltaDe = null; vai(v ?? (noTreino() ? 'hoje' : D.feito.montar ? '' : 'montar')); },
   afinaja() { voltaDe = location.hash.slice(1); vai('afinador'); },
   reteste() { S = {}; pinta(); },
+  meta(x) { jogo().meta = +x; salva(); pinta(); },
   trocahoje(id) { D.ultima = id; D.hoje = null; planoHoje(); pinta(); },
   treinapior(...k) { vai('trocar-' + rota[1] + '-' + k.join(':').replace('>', '~')); }
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1534'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1555'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -528,7 +552,7 @@ function pintaPalco() {
     fone: () => S.fone === 'vaza' ? '<h2>Estou ouvindo a música pelo microfone</h2><p>A nota tem que ser só sua. Ponha o fone, confira se o som saiu nele e teste de novo.</p><button class="b pri" data-a="medefone">Testar de novo</button><button class="b sec" data-a="semnota">Tocar sem nota</button>'
       : S.fone ? `<h2>${S.fone === 'silencio' ? 'Fique em silêncio um instante' : 'Agora a música, ainda sem tocar'}</h2>${ouvido('Conferindo o fone…')}<button class="b sec" data-a="semnota">Cancelar</button>`
       : '<h2>Para valer nota, use fone</h2><p>A música fica no seu ouvido e eu escuto só o banjo. Com fio funciona melhor.</p><button class="b pri" data-a="medefone">Estou de fone</button><button class="b sec" data-a="semnota">Agora não</button>',
-    nota: () => S.f ? fimTrecho() : (S.res?.n ? boletim(S.res, !!sinc()).replace('<div class="fita">', () => convite() + '<div class="fita">') : `<h1>${S.cabou ? 'Da primeira à última troca' : 'Boa! Amanhã tem mais'}</h1>` + convite()) + `${S.pts ? `<p><b>${S.pts.p.toLocaleString('pt-BR')} pontos.</b> Maior sequência: ${S.pts.max}.</p>` : ''}${noTreino() ? '<a class="b pri" href="#hoje">Continuar o treino de hoje</a>' : ''}<button class="b ${noTreino() || convida() ? 'sec' : 'pri'}" data-a="denovo">Tocar de novo</button>${rota[0] === 'video' && treino() === 1 && comOriginal(id) ? '<button class="b pre" data-a="modo:2">Agora com a original</button>' : ''}${rota[0] === 'video' ? `<a class="b sec" href="#aprender-${esc(id)}">Treinar os acordes desta música</a>` : ''}${S.pior ? `<button class="b sec" data-a="treinapior:${S.pior}">Treinar a troca mais lenta</button>` : ''}`
+    nota: () => S.f ? fimTrecho() : (S.res?.n ? boletim(S.res, !!sinc()).replace('<div class="fita">', () => premio() + convite() + '<div class="fita">') : `<h1>${S.cabou ? 'Da primeira à última troca' : 'Boa! Amanhã tem mais'}</h1>` + premio() + convite()) + `${S.pts ? `<p><b>${S.pts.p.toLocaleString('pt-BR')} pontos.</b> Maior sequência: ${S.pts.max}.</p>` : ''}${noTreino() ? '<a class="b pri" href="#hoje">Continuar o treino de hoje</a>' : ''}<button class="b ${noTreino() || convida() ? 'sec' : 'pri'}" data-a="denovo">Tocar de novo</button>${rota[0] === 'video' && treino() === 1 && comOriginal(id) ? '<button class="b pre" data-a="modo:2">Agora com a original</button>' : ''}${rota[0] === 'video' ? `<a class="b sec" href="#aprender-${esc(id)}">Treinar os acordes desta música</a>` : ''}${S.pior ? `<button class="b sec" data-a="treinapior:${S.pior}">Treinar a troca mais lenta</button>` : ''}`
   }[f];
   if (h) el.innerHTML = '<div class="corpo">' + h() + '</div>';
 }
@@ -592,13 +616,13 @@ function verso(v, seg) { // acordes em cima da palavra em que mudam
 }
 function comecaNota() { S.av = Nota.novo(S.linha.map((e, i) => ({ ...e, i }))); S.pts = { p: 0, seq: 0, max: 0 }; S.ac = {}; S.kv = -2; }
 function termina() {
-  const ate = relogio(), id = rota[1]; S.F.pausa(); S.res = null; S.pior = '';
+  const ate = relogio(), id = rota[1], antes = recorde(id); S.F.pausa(); S.res = null; S.pior = '';
   if (S.av) {
     const r = S.av.fim(ate); S.av = null; Som.desliga(); Som.banda.so = false; Som.banda.metro = !!D.metroMus; r.total = rota[2] ? 0 : S.linha.length;
     if (r.n > 3) { S.res = r; if (!S.f) guardaNota(r); const pior = {}; r.l.forEach((x, j) => { const a = r.l[j - 1]; if (!a || a.pos.id === x.pos.id || x.tipo === 'mudo') return; const s = x.tipo === 'atraso' ? x.atraso + 0.6 : x.tipo === 'certo' ? 0.6 : 1.5; guardaTroca([a.pos, x.pos], s); (pior[a.pos.id + '>' + x.pos.id] ??= []).push(s); }); const p = Object.entries(pior).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1])[0]; if (p?.[1] > 0.7 && !CURSO[id]) S.pior = p[0]; }
   }
   if (S.f) { if (S.cabou) guardaFase(rota[1], S.f, S.res ? Math.round(S.res.nota * 10) : null); }
-  else if (S.cabou) { marcaHoje('musica'); feito('tocar-' + id); treinou(); if (!S.res) S.m.pos.forEach((p) => (D.sabe[p.id] = (D.sabe[p.id] || 0) + 1)); salva(); }
+  else if (S.cabou) { marcaHoje('musica'); feito('tocar-' + id); treinou(); const d = Jogo.doDia(jogo(), dia()), hoje = d.m?.[id]; (d.m ??= {})[id] = 1; S.ganho = ganha({ t: 'musica', nota: S.res?.n ? S.res.nota : null, antes, hoje }); if (!S.res) S.m.pos.forEach((p) => (D.sabe[p.id] = (D.sabe[p.id] || 0) + 1)); salva(); }
   S.fase = 'nota'; pintaPalco(); scrollTo(0, 0);
 }
 Object.assign(A, {
@@ -634,7 +658,7 @@ function pontoDe(id, f) { // o que a pessoa já fez aqui ou já aprendeu em outr
 }
 function andamento(id) { const x = fasesDe(id), l = x.fs.map((f) => pontoDe(id, f)), falta = l.findIndex((o) => !o?.ok); return { ...x, l, prox: falta < 0 ? l.length : falta, total: Math.round(l.reduce((a, o) => a + (o?.p || 0), 0) / l.length) }; }
 function guardaFase(id, f, p) { // vale a melhor tentativa; sem microfone a fase passa, mas não ganha percentual
-  const o = (D.trilha[id] ??= {}), v = o[f.k] || {}; S.antes = v.p; S.p = p; o[f.k] = { p: Math.max(v.p || 0, p || 0), ok: v.ok || p == null || p >= Trilha.PASSA ? 1 : 0 }; o.$ = andamento(id).total; marcaHoje('aula'); treinou();
+  const o = (D.trilha[id] ??= {}), v = o[f.k] || {}; S.antes = v.p; S.p = p; o[f.k] = { p: Math.max(v.p || 0, p || 0), ok: v.ok || p == null || p >= Trilha.PASSA ? 1 : 0 }; const an = andamento(id); o.$ = an.total; if (an.prox === an.l.length) o.fim = 1; marcaHoje('aula'); treinou(); if (f.tipo === 'batida' && p >= Trilha.PASSA) jogo().bat[D.batida || 'teleco'] = 1; S.ganho = ganha({ t: 'fase', tipo: f.tipo === 'trecho' && !f.num ? 'ensaio' : f.tipo, p, antes: v.p, ok: v.ok });
 }
 const estr = (p) => `<span class="estr" role="img" aria-label="${Trilha.estrelas(p)} de 3 estrelas">${[1, 2, 3].map((i) => `<i class="${Trilha.estrelas(p) >= i ? 'on' : ''}">★</i>`).join('')}</span>`;
 // onde o acorde entra na música: a letra vem da internet na hora e nunca fica guardada
@@ -683,7 +707,7 @@ function fechaFase() {
 function fimFase(corpo) {
   const id = rota[1], i = +rota[2], p = S.p, ult = i === S.x.fs.length - 1, passou = p == null || p >= Trilha.PASSA, pr = ult ? `<button class="b pri" data-a="modo:1:${esc(id)}">Tocar no karaokê</button>` : `<a class="b pri" href="#fase-${esc(id)}-${i + 1}">Próxima fase</a>`;
   return (p == null ? '<h1>Fase feita</h1><p>Sem microfone eu não ouço, então ela fica sem percentual. Quando quiser, faça de novo valendo.</p>' : `<div class="nota pct">${estr(p)}${anel(p)}<div><h2>${p >= 95 ? 'Perfeito' : p >= 85 ? 'Muito bem' : passou ? 'Passou' : 'Falta pouco'}</h2><p>${passou ? S.antes != null && p > S.antes ? 'Novo recorde nesta fase.' : ult ? 'A trilha acabou. Agora é com a banda.' : 'A próxima fase está aberta.' : 'Com ' + Trilha.PASSA + '% a próxima fase abre.'}</p></div></div>`)
-    + (corpo || (S.itens?.length ? `<h2>Acertos</h2><div class="acertos">${S.itens.map((x) => `<div><b>${esc(x.nome)}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>` : '')) + `<div class="cresce"></div>${passou ? pr : '<button class="b pri" data-a="refaz">Tentar de novo</button>'}${passou ? `<button class="b sec" data-a="refaz">${p === 100 ? 'Repetir' : p == null ? 'Fazer valendo' : 'Melhorar a nota'}</button>` : '<button class="b sec" data-a="seguefase">Seguir mesmo assim</button>'}${noTreino() ? '<a class="b sec" href="#hoje">Voltar ao treino de hoje</a>' : `<a class="b sec" href="#aprender-${esc(id)}">Ver a trilha</a>`}`;
+    + premio() + (corpo || (S.itens?.length ? `<h2>Acertos</h2><div class="acertos">${S.itens.map((x) => `<div><b>${esc(x.nome)}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>` : '')) + `<div class="cresce"></div>${passou ? pr : '<button class="b pri" data-a="refaz">Tentar de novo</button>'}${passou ? `<button class="b sec" data-a="refaz">${p === 100 ? 'Repetir' : p == null ? 'Fazer valendo' : 'Melhorar a nota'}</button>` : '<button class="b sec" data-a="seguefase">Seguir mesmo assim</button>'}${noTreino() ? '<a class="b sec" href="#hoje">Voltar ao treino de hoje</a>' : `<a class="b sec" href="#aprender-${esc(id)}">Ver a trilha</a>`}`;
 }
 function abreTrecho() { // um pedaço do karaokê, mais devagar e só com a percussão quando vale nota
   const x = S.x, f = S.f, t0 = x.L[f.de].ini, t1 = x.L[f.ate - 1].fim; Object.assign(S, { F: Som.banda, m: x.m, y: x.y, pulso: x.pulso, vel: f.vel, ac: {}, kv: -2 });
@@ -773,8 +797,8 @@ addEventListener('hashchange', abre);
 document.addEventListener('visibilitychange', () => { if (document.hidden) S.F?.pausa(); }); document.addEventListener('visibilitychange', async () => { try { if (!document.hidden && quadro) trava = await navigator.wakeLock?.request('screen'); } catch {} });
 addEventListener('som-parou', () => { Som.metro.para(); trava = null; S.F?.pausa(); pinta(); });
 let antes = performance.now();
-(function gira(n) { const dt = Math.min(0.1, Math.max(0, (n - antes) / 1000)); antes = n; try { quadro?.(dt); } catch (e) { console.error(e); quadro = null; } requestAnimationFrame(gira); })(antes);
-veste(); abre(); Acervo.renova().then(() => { if (rota[0] === 'musicas' && document.activeElement?.id !== 'busca' || rota[0] === 'inicio' && D.visto) pinta(); else if (rota[0] === 'musicas') $('#lista').innerHTML = listaH(); }); Acervo.indice().then((mudou) => { if (mudou && rota[0] === 'musicas' && document.activeElement?.id !== 'busca') pinta(); else if (mudou && rota[0] === 'musicas') $('#lista').innerHTML = listaH(); });
+(function gira(n) { const dt = Math.min(0.1, Math.max(0, (n - antes) / 1000)); antes = n; try { contaTempo(dt); quadro?.(dt); } catch (e) { console.error(e); quadro = null; } requestAnimationFrame(gira); })(antes);
+veste(); abre(); pegaVideo(); addEventListener('pageshow', (e) => { if (e.persisted) { pegaVideo(); if (rota[0] === 'inicio') pinta(); } }); Acervo.renova().then(() => { if (rota[0] === 'musicas' && document.activeElement?.id !== 'busca' || rota[0] === 'inicio' && D.visto) pinta(); else if (rota[0] === 'musicas') $('#lista').innerHTML = listaH(); }); Acervo.indice().then((mudou) => { if (mudou && rota[0] === 'musicas' && document.activeElement?.id !== 'busca') pinta(); else if (mudou && rota[0] === 'musicas') $('#lista').innerHTML = listaH(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 // saiu versão nova: troca sozinho, menos no meio de uma música, da escuta ou de um texto sendo escrito
 let viu = 0;
