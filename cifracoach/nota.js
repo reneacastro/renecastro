@@ -3,13 +3,15 @@ const Nota = (() => {
   const Mu = typeof Musica !== 'undefined' ? Musica : require('./musica.js');
   // trocas: [{ ini, fim, pos, i }] em segundos do relógio da música
   function novo(trocas) {
-    const g = trocas.map((t) => ({ ...t, q: 0, tot: 0, atq: 0, c: new Float32Array(12), ok: 0, chegou: null })); let k = 0, pico = 0;
+    const g = trocas.map((t) => ({ ...t, q: 0, tot: 0, atq: 0, c: new Float32Array(12), ok: 0, chegou: null })); let k = 0, pico = 0; const ult = [];
     return {
       g,
       quadro(t, nivel, limiar, notas) { // notas() só é chamada quando há som
         while (k < g.length - 1 && t >= g[k].fim) k++; while (k > 0 && t < g[k].ini) k--;
         const s = g[k]; if (!s || t < s.ini || t >= s.fim) return; s.tot++;
-        if (nivel > limiar && nivel > pico * 1.35 && t - s.ini > 0.05) s.atq++; pico = Math.max(nivel, pico * 0.94);
+        const sobe = nivel > limiar && (nivel > pico * 1.35 || (ult.length > 2 && nivel > Math.min(...ult) * 2)); ult.push(nivel); if (ult.length > 7) ult.shift(); // subida de uma vez ou em alguns quadros
+        if (sobe) { s.atq++; if (s.fim - t < 0.25 && g[k + 1]) g[k + 1].atq++; } // quem toca um tiquinho antes também está no tempo
+        pico = Math.max(nivel, pico * 0.94);
         if (nivel < limiar) return;
         const c = notas(), max = Math.max(...c); if (!max) return;
         const ant = g[k - 1], alvo = new Set(s.pos.midi.map((m) => m % 12));
@@ -27,7 +29,7 @@ const Nota = (() => {
           const alvo = [...new Set(s.pos.midi.map((m) => m % 12))], max = Math.max(...s.c), r = { i: s.i, k: g.indexOf(s), pos: s.pos, ini: s.ini, tipo: 'certo', v: 1, falta: [], atraso: 0 };
           const tarde = s.chegou === null ? 0 : Math.max(0, s.chegou - base), passou = tarde > Math.max(0.3, Math.min(0.6, (s.fim - s.ini) * 0.25));
           if (passou && s.q < 6) return { ...r, tipo: 'atraso', v: 0.7, atraso: tarde };
-          if (!s.atq || s.q < 6 || s.q < s.tot * 0.08) return { ...r, tipo: 'mudo', v: 0 };
+          if (!s.atq || s.q < 6 || s.q < Math.min(10, s.tot * 0.08)) return { ...r, tipo: 'mudo', v: 0 };
           const fora = [...s.c].map((x, p) => [x / max, p]).filter(([, p]) => !alvo.includes(p)).sort((a, b) => b[0] - a[0])[0]; r.falta = alvo.filter((p) => s.c[p] < max * 0.09);
           if (fora[0] > 0.42) return { ...r, tipo: 'errado', v: r.falta.length ? 0 : 0.3, extra: fora[1] };
           if (r.falta.length) return { ...r, tipo: 'falta', v: 0.5 };

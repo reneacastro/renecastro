@@ -29,6 +29,6 @@ const Video = (() => {
     }
     return Math.max(0, base + agora / 1000 * taxa);
   }
-  return { lerLink, monta, fecha, tempo, toca: () => pronto && pl.playVideo(), pausa: () => pronto && pl.pauseVideo(), vai: (s) => { if (pronto) { pl.seekTo(Math.max(0, s), true); base = null; bruto = -1; } }, velocidade: (v) => pronto && pl.setPlaybackRate(v), tocando: () => estado === 1, rodando: () => estado === 1 || estado === 3, pronto: () => pronto };
+  return { lerLink, monta, fecha, tempo, toca: () => pronto && pl.playVideo(), pausa: () => pronto && pl.pauseVideo(), vai: (s) => { if (pronto) { pl.seekTo(Math.max(0, s), true); base = null; bruto = -1; } }, velocidade: (v) => pronto && pl.setPlaybackRate(v), dura: () => pronto && pl.getDuration?.() || 0, tocando: () => estado === 1, rodando: () => estado === 1 || estado === 3, pronto: () => pronto };
 })();
 if (typeof module !== 'undefined') module.exports = Video;
