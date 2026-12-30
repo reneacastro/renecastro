@@ -127,7 +127,7 @@ const sei = (id) => (D.sabe[id] || 0) >= 4;
 const seqIds = (x) => x.ids ??= (() => { const v = new Map(); for (const c of new Set(x.c.split(/[ |]/))) { const p = M.posicao(M.transpoe(M.simplifica(M.lerAcorde(c)), x.tom)); if (p) v.set(p.id, p); } return v; })();
 function proximaPosicao() { // qual posição nova abre mais músicas
   const c = new Map(); let abertas = 0;
-  for (const x of Acervo.prontas) { const f = [...seqIds(x).values()].filter((p) => !sei(p.id)); if (!f.length) abertas++; f.forEach((p) => { const o = c.get(p.id) || { p, ja: 0, em: 0 }; o.em++; if (f.length === 1) o.ja++; c.set(p.id, o); }); }
+  for (const x of Acervo.prontas.filter((x) => MVP.includes(x.id))) { const f = [...seqIds(x).values()].filter((p) => !sei(p.id)); if (!f.length) abertas++; f.forEach((p) => { const o = c.get(p.id) || { p, ja: 0, em: 0 }; o.em++; if (f.length === 1) o.ja++; c.set(p.id, o); }); }
   const l = [...c.values()].sort((a, b) => b.ja - a.ja || b.em - a.em); return { abertas, m: l[0] };
 }
 T.inicio = () => {
@@ -141,18 +141,19 @@ T.inicio = () => {
 };
 const AULAS = [['mao', 'Conheça seu novo parceiro', 'Dedos, casas e cordas'], ['afinador', 'Deixe o banjo no ponto', 'Afinado, tudo soa melhor'], ['montar', 'Seu primeiro acorde', 'Um dedo de cada vez'], ['trocar', 'Troque sem travar', 'O segredo de quem toca solto'], ['tocar-samba2', 'Seu primeiro samba', 'Duas posições e ele sai'], ['tocar-samba3', 'Três acordes, muito samba', 'Sol, Dó e Ré 7']];
 T.aulas = () => `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Do zero à roda</h1><nav class="trilha">${AULAS.map(([k, t, x], i) => `<a href="#${k}"><span class="n ${D.feito[k] ? 'feito' : ''}">${D.feito[k] ? '✓' : i + 1}</span><span><b>${t}</b><small>${x}</small></span></a>`).join('')}</nav><h2>Preparar</h2><nav class="trilha"><a href="#escuta"><span class="n ${D.feito.escuta ? 'feito' : ''}">${D.feito.escuta ? '✓' : '?'}</span><span><b>Testar a escuta</b><small>Dez segundos e eu acompanho você</small></span></a><a href="#ajustes"><span class="n"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></span><span><b>Ajustes</b><small>Canhoto, letra maior, ordem das cordas</small></span></a></nav></div>${abas('aulas')}`;
-const pronta = (id) => temPronta({ pronta: Prontas[id] || Acervo.pronta(id) }); // só aparece música que toca na hora; e as cifras que a própria pessoa trouxe
+const MVP = ['jogo', 'coracao', 'acciladamolejo']; // só estas aparecem: tom e tempo medidos duas vezes na gravação. Para abrir mais, acrescente o id
+const pronta = (id) => MVP.includes(id) && temPronta({ pronta: Prontas[id] || Acervo.pronta(id) }); // só aparece música que toca na hora; e as cifras que a própria pessoa trouxe
 const visiveis = () => D.musicas.filter((m) => m.texto || pronta(m.id));
 const FILTRO = { q: '', f: 'todas', n: 40 };
 function achaMusicas() {
   const q = FILTRO.q.split(/\s+/).map(Acervo.chave).filter(Boolean), f = FILTRO.f, minhas = new Set(D.musicas.map((m) => m.id));
-  const l = [...visiveis().map((m) => ({ minha: m, ok: Prontas[m.id] || Acervo.pega(m.id)?.ok, b: Acervo.chave(m.titulo) + ' ' + Acervo.chave(m.artista || '') })), ...Acervo.prontas.filter((x) => !minhas.has(x.id) && !(Acervo.chave(x.t) === 'conselho' || Acervo.chave(x.t) === 'coracaoradiante'))];
+  const l = [...visiveis().map((m) => ({ minha: m, ok: Prontas[m.id] || Acervo.pega(m.id)?.ok, b: Acervo.chave(m.titulo) + ' ' + Acervo.chave(m.artista || '') })), ...Acervo.prontas.filter((x) => MVP.includes(x.id) && !minhas.has(x.id) && !(Acervo.chave(x.t) === 'conselho' || Acervo.chave(x.t) === 'coracaoradiante'))];
   return l.filter((x) => q.every((w) => x.b.includes(w)) && (f === 'todas' || ( x.minha ? f === 'sei' ? musica(x.minha.id).pos.length && musica(x.minha.id).pos.every((p) => sei(p.id)) : musica(x.minha.id).pos.length && nivelDe(x.minha.id) === +f : f === 'sei' ? [...seqIds(x).keys()].every(sei) : x.n === +f))).sort((a, b) => !!b.minha - !!a.minha || (f === 'todas' && !q.length ? !!b.ok - !!a.ok || a.n - b.n || a.p - b.p : 0));
 }
 const totalMusicas = () => { const { q, f } = FILTRO; FILTRO.q = ''; FILTRO.f = 'todas'; const n = achaMusicas().length; FILTRO.q = q; FILTRO.f = f; return n; };
 const listaH = () => { const l = achaMusicas(); return (l.length ? `<p class="sub" aria-live="polite">${l.length} ${l.length > 1 ? 'músicas' : 'música'}</p><nav class="trilha">${l.slice(0, FILTRO.n).map((x) => x.minha ? minhaLinha(x.minha) : linhaMusica(x.id, x.t, x.a, x.p, x.n)).join('')}</nav>` : `<p>${FILTRO.f === 'sei' ? 'As suas primeiras estão chegando. Cada aula abre músicas aqui.' : 'Essa ainda não está na roda. Que tal outra?'}</p>`) + (l.length > FILTRO.n ? '<button class="b sec" data-a="mais">Mostrar mais</button>' : ''); };
-T.musicas = () => (Video.prepara(), 0) || `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Qual vai ser hoje?</h1><input id="busca" type="search" aria-label="Buscar por música ou artista" placeholder="Música ou artista" value="${esc(FILTRO.q)}" autocapitalize="off" autocorrect="off"><div class="chips">${[['todas', 'Todas'], ['sei', 'Já sei tocar'], ['1', 'Fáceis'], ['2', 'Médias'], ['3', 'Difíceis']].map(([k, t]) => chip(t, FILTRO.f === k, 'filtro:' + k)).join('')}</div>
-  ${Acervo.lista.length ? '' : `<div class="dica"><h2>Os maiores sambas e pagodes esperando você</h2><label for="cod">Código do acervo<input id="cod" style="background:#fff;color:#16181A;border-color:#16181A" autocapitalize="off" autocorrect="off" autocomplete="off"></label><button class="b" data-a="acervo">Abrir</button></div>`}<div id="lista" style="display:grid;gap:12px">${listaH()}</div></div>${abas('musicas')}`;
+T.musicas = () => (Video.prepara(), 0) || `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Qual vai ser hoje?</h1>${totalMusicas() > 8 ? `<input id="busca" type="search" aria-label="Buscar por música ou artista" placeholder="Música ou artista" value="${esc(FILTRO.q)}" autocapitalize="off" autocorrect="off"><div class="chips">${[['todas', 'Todas'], ['sei', 'Já sei tocar'], ['1', 'Fáceis'], ['2', 'Médias'], ['3', 'Difíceis']].map(([k, t]) => chip(t, FILTRO.f === k, 'filtro:' + k)).join('')}</div>` : ''}
+  ${Acervo.lista.length ? '' : `<div class="dica"><h2>Tem mais samba esperando você</h2><label for="cod">Código do acervo<input id="cod" style="background:#fff;color:#16181A;border-color:#16181A" autocapitalize="off" autocorrect="off" autocomplete="off"></label><button class="b" data-a="acervo">Abrir</button></div>`}<div id="lista" style="display:grid;gap:12px">${listaH()}</div></div>${abas('musicas')}`;
 const OPC = (k, l) => `<div class="escolha">${l.map(([v, t, x]) => `<button data-a="opcao:${k}:${v}" aria-pressed="${String(D[k]) === String(v)}">${t}${x ? `<small>${x}</small>` : ''}</button>`).join('')}</div>`;
 T.bemvindo = () => {
   const p = S.bv || 0, pt = `<div class="etapas" role="img" aria-label="Tela ${p + 1} de 4">${[0, 1, 2, 3].map((i) => `<i class="${i <= p ? 'ok' : ''}" style="${i > p ? 'background:var(--sup2)' : ''}"></i>`).join('')}</div>`;
@@ -176,7 +177,7 @@ function planoHoje() {
     const p = m.partes.findIndex((x, i) => x.ev.length > 1 && !D.partes[id + 'p' + i]);
     D.hoje = { dia: dia(), id, par: lento, p: Math.max(0, p), ok: {}, on: false }; salva();
   }
-  const h = D.hoje, m = musica(h.id); if (!m) { D.hoje = null; return planoHoje(); }
+  const h = D.hoje, m = musica(h.id); if (!m || !(CURSO[h.id] || achada(h.id)?.texto || pronta(h.id))) { D.hoje = null; return planoHoje(); }
   const [a, b] = (h.par || '').split('>').map((x) => x && daId(x));
   return { h, m, l: [['afina', 'Afinar', 'Quatro cordas no ponto', 'afinador'], a && b && ['troca', a.nome + ' → ' + b.nome, 'Um minuto para a troca ficar macia', 'trocar-' + h.id + '-' + h.par.replace('>', '~')], ['parte', m.partes[h.p]?.nome || 'Uma parte', 'Duas voltas sem parar', 'tocar-' + h.id + '-p' + h.p], ['musica', m.titulo + ' inteira', 'Do começo ao fim, para valer', (pronta(h.id) ? 'video-' : 'tocar-') + h.id]].filter(Boolean) };
 }
