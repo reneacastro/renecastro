@@ -22,7 +22,7 @@ function musica(id, tomFixo) {
   const pronta = !m.texto && !c && (Prontas[id] || Acervo.pronta(id)) || null;
   const bruto = pronta ? pronta.partes.flatMap(([n, seq, vezes]) => Array.from({ length: vezes }, (_, v) => seq.split(' ').map((x) => { const [a, b] = x.split(':'); return { ac: M.lerAcorde(a), secao: n + (vezes > 1 ? ' · ' + (v + 1) + 'ª vez' : ''), parte: n, linha: '', bar: +(b || 1) }; })).flat()) : M.lerCifra(m.texto || ''), facil = !c && D.facil;
   const naPista = pronta?.s?.length && new Set(pronta.s.flatMap((x) => lerSq(x[2]).map(([, a]) => a && M.id(a)))); // a aula ensina só o que aparece na hora de tocar
-  const tom = c || pronta ? 0 : tomFixo ?? m.tom ?? M.tomFacil(bruto, facil);
+  const tom = c ? 0 : pronta ? pronta.c?.[vids(pronta)[0]]?.[0] || 0 : tomFixo ?? m.tom ?? M.tomFacil(bruto, facil);
   const ev = (naPista ? bruto.filter((e) => e.ac && naPista.has(M.id(e.ac))) : bruto).map((e) => ({ ...e, pos: M.posicao(M.transpoe(facil ? M.simplifica(e.ac) : e.ac, tom)) })).filter((e) => e.pos);
   let ps = 0, conta = 0;
   ev.forEach((e, i) => { // sem seções na cifra: blocos de até 8 trocas
@@ -399,7 +399,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-0006'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-0019'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
