@@ -4,3 +4,8 @@ test('conta descidas e subidas da mão que bate, mesmo com a ordem das mãos tro
 test('mão parada ou tremor pequeno não vira batida', () => A.equal(M.resume(onda(5, 8)).golpes.length, 0));
 test('desce e sobe se alternam e a pausa aparece', () => { const q = onda(3, 40).map((x) => ({ ...x, m: x.t > 3 && x.t < 5 ? [mao(200, 600), x.m[1]] : x.m })), r = M.resume(q); r.golpes.forEach((g, i, l) => i && A.notEqual(g.desce, l[i - 1].desce)); A.ok(r.para > 1.5, r.para); });
 test('sem mãos não quebra', () => { A.equal(M.resume([]).duas, 0); A.equal(M.resume([{ t: 0, m: [] }, { t: 1, m: [] }]).uma, 0); });
+test('o voto do vídeo separa a mão da batida da mão do braço, mesmo com palpite errado em alguns quadros', () => {
+  const q = onda(4.9, 40, 30).map((x, i) => ({ ...x, h: i % 4 ? ['R', 'L'] : ['L', 'L'] })), r = M.resume(q); A.ok(Math.abs(r.hz - 4.9) < 0.1, r.hz); A.ok(r.forca > 0.9); A.equal(r.vista, 100); A.ok(M.resume(q, true).golpes.length < 3);
+  const so = q.map((x) => ({ t: x.t, m: [x.m[1]], h: ['L'] })), s = M.resume(so); A.equal(s.vista, 0); A.equal(s.desce, 0); A.equal(s.braco, 100); // só a mão do braço na imagem: não inventa batida
+});
+test('faltando um terço dos quadros, o ritmo da mão continua certo', () => { const q = onda(4.9, 40, 30).map((x, i) => (i * 7) % 3 ? { ...x, h: ['R', 'L'] } : { t: x.t, m: [], h: [] }); A.ok(Math.abs(M.resume(q).hz - 4.9) < 0.1); });

@@ -436,7 +436,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1156'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1213'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -708,7 +708,7 @@ function telaBatida(f) {
 function giraBatida() {
   const b = S.bt; if (S.acabou) return; if (!Som.banda.rodando()) { if (performance.now() - b.em > 1500) A.refaz(); return; }
   Som.banda.gira(); const t = Som.banda.tempo(), k = Math.floor(t / b.u + 1e-6), eu = k >= 0 && b.p.eu(k);
-  if (!b.sem) { const { n, novo } = ataque(); if (novo && t > -0.1 && !b.p.eu(Math.max(0, Math.floor((t + 0.1) / b.u)))) { b.toq.push({ t, n }); const j = b.esp.reduce((m, e) => Math.abs(t - 0.06 - e.t) < Math.abs(t - 0.06 - m.t) ? e : m, b.esp[0]); if (Math.abs(t - 0.06 - j.t) < Math.min(0.15, b.u * 0.45)) $('#fr' + j.k % b.p.tam)?.classList.add('bom'); } }
+  if (!b.sem) { const { n, novo } = Som.toque(); if (novo && t > -0.1 && !b.p.eu(Math.max(0, Math.floor((t + 0.1) / b.u)))) { b.toq.push({ t, n }); const j = b.esp.reduce((m, e) => Math.abs(t - 0.06 - e.t) < Math.abs(t - 0.06 - m.t) ? e : m, b.esp[0]); if (Math.abs(t - 0.06 - j.t) < Math.min(0.15, b.u * 0.45)) $('#fr' + j.k % b.p.tam)?.classList.add('bom'); } }
   if (k !== b.k) {
     b.k = k; const c = ((k % b.p.tam) + b.p.tam) % b.p.tam; if (k >= 0 && !c) document.querySelectorAll('.frase .bom').forEach((x) => x.classList.remove('bom'));
     document.querySelector('.frase .aqui')?.classList.remove('aqui'); if (k >= 0) $('#fr' + c)?.classList.add('aqui');

@@ -22,15 +22,16 @@ main{padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-are
 <body>
 <main>
 <section id="a" style="display:contents"><h1>Teste da câmera</h1><p>Você grava 15 segundos tocando, e eu vejo se dá para acompanhar as suas mãos neste celular.</p>
-<ol class="lista"><li>Apoie o celular em pé, a mais ou menos um metro e meio.</li><li>Fique num lugar claro, com o braço do banjo e as duas mãos na imagem.</li><li>Toque “teco teco teleco teco”, sem parar a mão direita.</li></ol>
-<p>A imagem e o som ficam no aparelho. Na primeira vez, baixa uns 22 MB: melhor no Wi-Fi.</p><p id="erro" role="alert" style="color:var(--rosa);font-weight:700"></p><div class="cresce"></div>
+<ol class="lista"><li>Apoie o celular em pé, a mais ou menos um metro e meio.</li><li>Fique num lugar claro, com o braço do banjo e as duas mãos na imagem.</li><li>Tire da frente pedestal e estante, e não deixe a mão encostar na borda da imagem.</li><li>Toque “teco teco teleco teco”, sem parar a mão direita.</li></ol>
+<p>A imagem e o som ficam no aparelho. Na primeira vez, baixa uns 22 MB: melhor no Wi-Fi.</p><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="canhoto" style="width:24px;height:24px;flex:none"> Toco canhoto</label><p id="erro" role="alert" style="color:var(--rosa);font-weight:700"></p><div class="cresce"></div>
 <button class="b pri" id="frente">Usar a câmera da frente</button><button class="b sec" id="tras">Usar a câmera de trás</button></section>
 <section id="g" style="display:contents" hidden><div id="palco"><canvas id="tela" width="720" height="1280"></canvas><div id="ve" role="status">Preparando…</div></div><button class="b pri" id="grava" disabled>Gravar 15 segundos</button><button class="b sec" id="sai">Desligar a câmera</button></section>
-<section id="r" style="display:contents" hidden><h1 id="titulo"></h1><video id="fita" playsinline controls></video><div class="res" id="res"></div>
-<p>O resultado que você copia tem só números do movimento e da velocidade, sem imagem e sem som.</p><button class="b pri" id="copia">Copiar o resultado</button><button class="b sec" id="manda">Salvar ou compartilhar o vídeo</button><button class="b sec" id="denovo">Gravar de novo</button></section>
+<section id="r" style="display:contents" hidden><h1 id="titulo"></h1><video id="fita" playsinline controls></video><p id="conselho" style="font-size:19px"></p><div class="res" id="res"></div>
+<p>O resultado que você copia tem só números do movimento e o modelo do navegador, sem imagem e sem som.</p><button class="b pri" id="copia">Copiar o resultado</button><button class="b sec" id="manda">Salvar ou compartilhar o vídeo</button><button class="b sec" id="denovo">Gravar de novo</button></section>
 <video id="cam" playsinline muted style="position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0"></video>
 </main>
 <script src="mao.js"></script>
+<script src="escuta.js"></script>
 <script type="module" src="camera.js"></script>
 </body>
 </html>

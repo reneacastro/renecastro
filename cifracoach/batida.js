@@ -16,7 +16,7 @@ const Batida = (() => {
     let of = 0, melhor = -1; for (let o = -0.04; o <= Math.min(0.24, pulso * 0.7); o += 0.02) { const { l } = casa(o), v = l.reduce((a, x) => a + (x.d === null ? 0 : 1 - Math.abs(x.d) / jan * 0.5), 0) - Math.max(0, o) * 0.5; if (v > melhor + 1e-6) { melhor = v; of = o; } }
     const { l, usou } = casa(of), forca = toq.filter((x, i) => usou.has(i)).map((x) => x.n).sort((a, b) => a - b), med = forca[forca.length >> 1] || 0, extras = toq.filter((x, i) => !usou.has(i) && x.n > med * 0.5).length;
     l.forEach((x) => { x.v = x.d === null ? 0 : Math.abs(x.d) <= Math.max(0.055, pulso * 0.2) ? 1 : 0.6; });
-    const p = l.length ? Math.max(0, Math.round((l.reduce((a, x) => a + x.v, 0) - extras * 0.5) / l.length * 100)) : 0, dif = l.filter((x) => x.d !== null).map((x) => x.d);
+    const p = l.length ? Math.max(0, Math.round((l.reduce((a, x) => a + x.v, 0) - Math.max(0, extras - l.length * 0.1) * 0.5) / l.length * 100)) : 0, dif = l.filter((x) => x.d !== null).map((x) => x.d);
     let corre = 0; const n = dif.length; if (n > 7) { const m = n >> 1, md = (y) => y.reduce((a, b) => a + b, 0) / y.length; corre = md(dif.slice(m)) - md(dif.slice(0, m)); } // apressou (negativo) ou arrastou ao longo do treino
     return { p, l, extras, corre, n };
   }

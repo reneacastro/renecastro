@@ -101,7 +101,7 @@ const Som = (() => {
     const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 180;
     an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0;
     fonte.connect(f).connect(an);
-    todo = ctx.createAnalyser(); todo.fftSize = 8192; todo.smoothingTimeConstant = 0; fonte.connect(todo);
+    todo = ctx.createAnalyser(); todo.fftSize = 8192; todo.smoothingTimeConstant = 0; fonte.connect(todo); ouve = Escuta.liga(ctx, fonte);
     const mudo = ctx.createGain(); mudo.gain.value = 0; an.connect(mudo); todo.connect(mudo); mudo.connect(ctx.destination); // o Safari só processa o que chega à saída
     mag = new Float32Array(an.frequencyBinCount); onda = new Float32Array(an.fftSize);
     return true;
@@ -112,9 +112,10 @@ const Som = (() => {
     for (let i = Math.ceil(50 / p); i * p < 2000; i++) { const f = i * p, n = 12 * Math.log2(f / 440) + 69, k = Math.round(n); (f < 260 ? g : a)[k % 12] += 10 ** (m[i] / 40) * Math.exp(-((n - k) ** 2) / 0.08); }
     return [a, g];
   }
+  let ouve = null; const toque = () => an && ouve ? ouve() : { novo: false, n: 0 }; // toque novo mesmo com as cordas soando (batida)
   function nivel() { if (!an) return 0; an.getFloatTimeDomainData(onda); let e = 0; for (let i = 6144; i < 8192; i++) e += onda[i] * onda[i]; return Math.sqrt(e / 2048); }
   function notas() { an.getFloatFrequencyData(mag); for (let i = 0; i < mag.length; i++) mag[i] = 10 ** (mag[i] / 20); return Musica.notas(mag, ctx.sampleRate, an.fftSize); }
   const altura = () => { an.getFloatTimeDomainData(onda); return Musica.altura(onda.subarray(8192 - 4096), ctx.sampleRate); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { desliga(); ctx?.suspend(); dispatchEvent(new Event('som-parou')); } });
-  return { abre, banda, metro, palheta, percussao, marca, quadro, nota, acorde, surdo, liga, desliga, nivel, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
+  return { abre, banda, metro, palheta, percussao, marca, quadro, nota, acorde, surdo, liga, desliga, nivel, toque, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
 })();
