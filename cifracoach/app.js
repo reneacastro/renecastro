@@ -436,7 +436,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1442'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1504'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -511,7 +511,10 @@ const relogio = () => { const t = S.F.tempo(); return t + ajuste(t); };
 const fala = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 // no fim do karaokê, tocado até a última troca: convida a gravar. Com nota, só a partir de 7; quem foi mal vê o que melhorar
 const convida = () => rota[0] === 'video' && treino() === 1 && !S.f && S.cabou && (!S.res?.n || S.res.nota >= 7);
-const convite = () => convida() ? `<div class="depois convite"><h2>Agora grave a sua</h2><p>Uns 20 segundos tocando ${esc(S.m.titulo)}. Sai um vídeo com os acordes na tela, pronto para postar.</p><button class="b ${noTreino() ? 'sec' : 'pri'}" data-a="gravar:${esc(rota[1])}">Gravar meu vídeo</button></div>` : '';
+const cartaoGrava = (texto, cor) => `<div class="depois convite"><h2>Agora grave a sua</h2><p>${texto}</p><button class="b ${cor}" data-a="gravar:${esc(rota[1])}">Gravar meu vídeo</button></div>`;
+const convite = () => convida() ? cartaoGrava(`Uns 20 segundos tocando ${esc(S.m.titulo)}. Sai um vídeo com os acordes na tela, pronto para postar.`, noTreino() ? 'sec' : 'pri') : '';
+// na aula, só depois da última fase de batida, e se passou. "Próxima fase" segue como botão principal
+const conviteBatida = () => S.f === S.x.fs.filter((f) => f.tipo === 'batida').at(-1) && (S.p == null || S.p >= Trilha.PASSA) ? cartaoGrava(`${S.p == null ? '' : `Você já tem o ${batidaDe().nome.toLowerCase()} na mão. `}Uns 20 segundos de ${esc(S.x.m.titulo)} e sai um vídeo pronto para postar.`, 'pre') : '';
 function pintaPalco() {
   const el = $('#din'); if (!el) return; const id = rota[1], f = S.fase, on = S.F.rodando(); $('#pausar').hidden = !(f === 'toca' && on);
   if (S.erro) { el.innerHTML = `<div class="corpo"><h2>${esc(S.erro)}</h2>${/conexão/.test(S.erro) ? '<button class="b pri" data-a="denovo">Tentar de novo</button>' : ''}<a class="b ${/conexão/.test(S.erro) ? 'sec' : 'pri'}" href="#musicas">Escolher outra música</a></div>`; return; }
@@ -652,7 +655,7 @@ T.fase = (id, n) => {
   if (!pronta(id)) return T.inicio(); const x = andamento(id), i = +n, f = S.f = x.fs[i]; if (!f || i > x.prox && !x.l[i]?.ok && !S.acabou && !S.q && !S.bt) { delete S.f; return T.aprender(id); }
   S.x = x; const cab = luz(x.m.titulo) + topo('aprender-' + id, 'Fase ' + (i + 1) + ' de ' + x.fs.length);
   if (f.tipo === 'trecho') return `<div class="palco">${cab.replace(/<\/div>$/, '<button class="op" id="pausar" data-a="pausa" hidden>Pausar</button></div>')}<div id="din"></div></div>`;
-  if (S.acabou) return cab + '<div class="corpo">' + fimFase(f.tipo === 'batida' ? fimBatida() : '') + '</div>'; if (f.tipo === 'batida') return cab + telaBatida(f);
+  if (S.acabou) return cab + '<div class="corpo">' + fimFase(f.tipo === 'batida' ? conviteBatida() + fimBatida() : '') + '</div>'; if (f.tipo === 'batida') return cab + telaBatida(f);
   pegaLetra(id);
   if (S.jeito) { const a = { raiz: LIVRO.r, q: LIVRO.q }; return cab + `<div class="corpo"><h1>Como você quer fazer ${M.nome(a)}?</h1><p>A música pede ${M.nome(a)}, e todos estes servem. A aula e a pista passam a usar o que você escolher.</p>${gradeFormas(a)}<div class="cresce"></div><button class="b pri" data-a="jeito">Pronto</button></div>`; }
   if (!S.q) { const ps = f.tipo === 'acordes' ? f.pos.map((p, k) => [p, f.prim[k]]) : [...new Map(f.seq.map((y) => [y.pos.id, [y.pos, null]])).values()];
