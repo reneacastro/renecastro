@@ -3,6 +3,8 @@ const $ = (s) => document.querySelector(s), cam = $('#cam'), tela = $('#tela'), 
 const OSSOS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 13, 17], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20]];
 let usaMaos = true, modelo = null, motor = '', fluxo = null, espelho = false, rodando = false, ultimo = -1, rec = null, blob = null, url = '', dados = null, somOn = false, texto = '';
 let mus = null; try { mus = JSON.parse(sessionStorage.getItem('cifracoach-gravar')); } catch {} if (mus && mus.id !== decodeURIComponent(location.hash.slice(1))) mus = null;
+$('#volta').innerHTML = Icones.icone('volta'); $('#topo').innerHTML = Icones.selo('video', 'videos', 'peq');
+let capa = ''; // miniatura para Meus vídeos
 let toma = null, qual = mus?.batida || 'teleco', calmo = true; // toma: a gravação em curso da música
 const mostra = (q) => { for (const x of ['a', 'g', 'r']) $('#' + x).hidden = x !== q; scrollTo(0, 0); }, ve = (t, sim) => { const e = $('#ve'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('sim', !!sim); };
 
@@ -94,11 +96,11 @@ function grava() {
   para = () => { if (fim || vez !== largou) return; try { rec && rec.state !== 'inactive' ? rec.stop() : acaba(); } catch { acaba(); } setTimeout(acaba, 2500); }; if (!toma) setTimeout(para, SEG * 1000); // há iPhone em que o aviso de fim não chega
 }
 async function prova() { // o vídeo gravado abre e tem imagem?
-  if (!blob) return 'não gravou'; const v = $('#fita'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); v.src = url;
+  capa = ''; if (!blob) return 'não gravou'; const v = $('#fita'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); v.src = url;
   const ok = await new Promise((r) => { v.onloadeddata = () => r(true); v.onerror = () => r(false); setTimeout(() => r(v.readyState >= 2), 4000); v.load(); }); if (!ok) return 'gravou, mas não abriu'; if (!v.videoWidth) return 'só o som';
   try {
     const c = document.createElement('canvas'); c.width = 36; c.height = 64; const x = c.getContext('2d', { willReadFrequently: true });
-    for (let k = 1; k < 7; k++) { v.currentTime = k * 0.5; await new Promise((r) => { v.onseeked = r; setTimeout(r, 1200); }); await new Promise((r) => setTimeout(r, 150)); x.drawImage(v, 0, 0, 36, 64); const d = x.getImageData(0, 0, 36, 64).data; let a = 255, b = 0; for (let i = 0; i < d.length; i += 4) { a = Math.min(a, d[i + 1]); b = Math.max(b, d[i + 1]); } if (b - a > 12) { v.currentTime = 0; return 'ok'; } }
+    for (let k = 1; k < 7; k++) { v.currentTime = k * 0.5; await new Promise((r) => { v.onseeked = r; setTimeout(r, 1200); }); await new Promise((r) => setTimeout(r, 150)); x.drawImage(v, 0, 0, 36, 64); const d = x.getImageData(0, 0, 36, 64).data; let a = 255, b = 0; for (let i = 0; i < d.length; i += 4) { a = Math.min(a, d[i + 1]); b = Math.max(b, d[i + 1]); } if (b - a > 12) { await new Promise((r) => { v.onseeked = r; setTimeout(r, 1500); v.currentTime = Number.isFinite(v.duration) ? v.duration * 0.6 : 10; }); await new Promise((r) => setTimeout(r, 150)); /* já tocando, depois da contagem */ c.width = 270; c.height = 480; x.drawImage(v, 0, 0, 270, 480); capa = c.toDataURL('image/jpeg', 0.72); v.currentTime = 0; return 'ok'; } }
     return 'imagem vazia';
   } catch { return 'ok, sem conferir a imagem'; }
 }
@@ -115,21 +117,22 @@ async function mostraNota(d, m) {
   mostra('r'); $('#manda').hidden = true; const v = await prova(), ok = !!blob && !['só o som', 'imagem vazia', 'gravou, mas não abriu'].includes(v); $('#fita').hidden = !ok; $('#manda').hidden = !ok;
   $('#titulo').textContent = n.n ? n.p + '% no ' + bat.nome.toLowerCase() : 'Não ouvi o banjo'; $('#conselho').textContent = ok ? n.p >= 70 ? 'Vídeo pronto, com a sua nota no final.' : 'Vídeo pronto. A nota não aparece nele: só entra a partir de 70%.' : 'Desta vez o vídeo não gravou neste aparelho, mas a análise saiu.';
   $('#falas').innerHTML = [['O que foi bem', f.bem], ['Para a próxima', f.muda]].filter((x) => x[1].length).map(([t, l]) => `<h2>${t}</h2><ul class="lista">${l.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('') + (com ? '' : '<p>Quer dicas sobre o movimento da mão? Na próxima, ligue “Desenhar minhas mãos”.</p>');
+  let guardou = false; $('#meus').hidden = true; $('#sobre').textContent = ''; if (ok) { try { await Fitas.guarda({ m: mus.id, t: mus.t, a: mus.a, p: n.n ? n.p : null, bat: bat.nome.toLowerCase(), capa }, blob); guardou = true; } catch (e) { console.warn('guardar', e); } $('#sobre').textContent = guardou ? 'Guardado em Meus vídeos, só neste aparelho.' : 'Não consegui guardar neste aparelho. Compartilhe ou salve agora para não perder.'; $('#meus').hidden = !guardou; }
   if (mus) try { localStorage.setItem('cifracoach-gravou', mus.id); } catch {} /* o app soma o XP na volta */
   resultado = { maos: com, p: n.p, n: n.n, esp: n.l.length, extras: n.extras, lado: lado.p, vista: r.vista, braco: r.braco, qps: r.qps, para: r.para, hz: r.hz, video: v, tipo: blob?.type, seg: $('#fita').duration, golpes: r.golpes.length };
 }
 let resultado = null;
 if (mus) { // pré-tela da música
-  document.documentElement.classList.toggle('grande', !!mus.grande); $('#volta').href = './#aprender-' + encodeURIComponent(mus.id); $('#canhoto').checked = mus.canhoto; $('#nomeia').textContent = 'Grave “' + mus.t + '”'; $('#explica').textContent = 'Eu marco o tempo, você toca. No fim sai um vídeo com a música, os acordes e a sua nota, pronto para postar.'; $('#dica4').textContent = 'Você ouve só a marcação do surdo, para o banjo aparecer limpo no vídeo.';
+  document.documentElement.classList.toggle('grande', !!mus.grande); $('#volta').href = './#' + (mus.de || 'aprender-' + encodeURIComponent(mus.id)); $('#canhoto').checked = mus.canhoto; $('#nomeia').textContent = 'Grave “' + mus.t + '”'; $('#explica').textContent = 'Eu marco o tempo, você toca. No fim sai um vídeo com a música, os acordes e a sua nota, pronto para postar.'; $('#dica4').textContent = 'Você ouve só a marcação do surdo, para o banjo aparecer limpo no vídeo.';
   $('#escolhas').hidden = false; $('#baixa').textContent = 'A imagem e o som ficam no aparelho.'; $('#comaos').hidden = false; $('#maos').onchange = () => { try { localStorage.setItem('cifracoach-maos', $('#maos').checked ? '1' : '0'); } catch {} };
   (async () => { let tem = false, quer = null; try { quer = localStorage.getItem('cifracoach-maos'); tem = !!(await caches.match('maos/hand_landmarker.task') && await caches.match('maos/vision_wasm_internal.wasm')); } catch {} if (tem) { $('#maos').checked = quer !== '0'; $('#peso').textContent = 'E dar dicas de movimento. Já está neste aparelho.'; } })();
-  $('#sobre').textContent = 'O vídeo fica só neste aparelho até você compartilhar.'; $('#copia').hidden = true; $('#res').hidden = true; $('#manda').className = 'b pri'; $('#manda').textContent = 'Compartilhar ou salvar o vídeo';
+  $('#copia').hidden = true; $('#res').hidden = true; $('#manda').className = 'b pri'; $('#manda').textContent = 'Compartilhar ou salvar o vídeo';
   const chip = (alvo, l, vale, faz) => { const pinta = () => { $(alvo).replaceChildren(...l.map(([k, nome]) => { const b = document.createElement('button'); b.textContent = nome; b.setAttribute('aria-pressed', k === vale()); b.onclick = () => { faz(k); pinta(); }; return b; })); }; pinta(); };
   chip('#cb', Object.entries(Batida.TODAS).map(([k, b]) => [k, b.nome]), () => qual, (k) => (qual = k)); if (pulsoDe() > mus.pulso * 1.05) chip('#cv', [[true, 'Devagar'], [false, 'No tempo da música']], () => calmo, (k) => { calmo = k; acordes(); }); else $('#cv0').hidden = true;
   function acordes() { const u = pulsoDe(), ids = []; let t0 = null; for (const e of mus.L) { t0 ??= e.ini; if (ids.length && (e.ini - t0) / mus.pulso * u > 18) break; if (!ids.includes(e.id)) ids.push(e.id); } $('#cp').innerHTML = ids.map((i) => { const d = document.createElement('b'); d.textContent = mus.pos[i].nome; return `<div class="mini">${d.outerHTML}${mus.pos[i].html}</div>`; }).join(''); } acordes();
 }
 $('#frente').onclick = () => liga(true); $('#tras').onclick = () => liga(false); $('#grava').onclick = () => mus ? comeca() : grava(); $('#sai').onclick = () => { if (dados && !toma) return; cancela(); }; $('#denovo').onclick = () => { $('#fita').pause(); liga(espelho); };
 $('#copia').onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(texto); } catch { ok = false; } $('#copia').textContent = ok ? 'Copiado. Cole na conversa' : 'Não consegui copiar. Mande um print desta tela'; setTimeout(() => ($('#copia').textContent = 'Copiar o resultado'), 4000); };
-$('#manda').onclick = async () => { const f = new File([blob], (mus ? mus.t.normalize('NFD').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/ +/g, '-').toLowerCase() + '-' : '') + 'cifra-coach.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'), { type: blob.type }); if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); };
+$('#manda').onclick = () => Fitas.manda(blob, mus?.t);
 document.addEventListener('visibilitychange', () => { if (document.hidden && fluxo) cancela(dados || toma ? 'A gravação parou porque o app saiu da tela.' : ''); });
 window.__cam = () => ({ texto, blob, resultado, toma, mus }); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

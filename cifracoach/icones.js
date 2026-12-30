@@ -20,7 +20,7 @@ const Icones = (() => {
     acordes: '<path d="M5 4h14M5 4v16M12 4v16M19 4v16M5 12h14M5 20h14"/><circle cx="12" cy="8" r="2.600" fill="currentColor"/><circle cx="5" cy="16" r="2.600" fill="currentColor"/>',
     metronomo: '<path d="M9 4h6l3 16H6zM12 15l6-9.500M7 15h10"/>',
     escuta: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',
-    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.500l5-3v9l-5-3"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.500l5-3v9l-5-3"/>', videos: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.500l5-3v9l-5-3"/>',
     palma: '<path d="M8 13V6.500a1.500 1.500 0 013 0V11M11 5.500V5a1.500 1.500 0 013 0v6M14 7a1.500 1.500 0 013 0v5M17 9.500a1.500 1.500 0 013 0V15c0 3.800-2.300 6-6 6-2.700 0-4.300-1.100-5.600-3.200L4.800 14.200a1.500 1.500 0 012.400-1.700L8 13.500"/>',
     conversa: '<path d="M4 5h16v11h-8l-4 4v-4H4z"/>', denuncia: '<path d="M6 21V4h12l-2.500 4L18 12H6"/>',
     apagar: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/>', sair: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9.500"/>',
@@ -32,8 +32,8 @@ const Icones = (() => {
     fogo: '<path d="M12.500 3c.6 3.200-1 4.800-2.600 6.700C8.500 11.300 7 12.800 7 15.300a5.300 5.300 0 0010.600 0c0-2.600-1.200-4.300-2.200-5.600-.3 1.200-.9 1.900-1.700 2.400.8-3.800.900-6.900-1.200-9.100z"/>',
     ensina: '<path d="M2 9.500L12 5l10 4.500L12 14zM6 11.500V16c0 1.500 2.700 2.800 6 2.800s6-1.300 6-2.800v-4.500M22 9.500V15"/>', lupa: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', cadeado: '<rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   };
-  const AREAS = { liga: ['Liga da semana', 'Quem treinou mais'], roda: ['Roda', 'Novidades e palmas'], classificados: ['Classificados', 'Aulas e músicos'], loja: ['Loja', 'Cordas e acessórios'] };
-  const DE = { rodanova: 'roda', rodapost: 'roda', aprovaroda: 'roda', anuncio: 'classificados', anunciar: 'classificados', contatos: 'classificados', aluno: 'classificados', aprovar: 'classificados' };
+  const AREAS = { videos: ['Meus vídeos', 'Grave tocando e compartilhe'], liga: ['Liga da semana', 'Quem treinou mais'], roda: ['Roda', 'Novidades e palmas'], classificados: ['Classificados', 'Aulas e músicos'], loja: ['Loja', 'Cordas e acessórios'] };
+  const DE = { videonovo: 'videos', fita: 'videos', rodanova: 'roda', rodapost: 'roda', aprovaroda: 'roda', anuncio: 'classificados', anunciar: 'classificados', contatos: 'classificados', aluno: 'classificados', aprovar: 'classificados' };
   const icone = (k, t = 24) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k] || ''}</svg>`;
   const area = (rota) => AREAS[rota] ? rota : DE[rota] || '';
   const selo = (k, a = '', c = '') => `<span class="selo ${a ? 'a-' + a : ''} ${c}">${icone(k)}</span>`;

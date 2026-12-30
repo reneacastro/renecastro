@@ -532,7 +532,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-2009'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-2026'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -838,9 +838,27 @@ function fimBatida() { // onde a frase falhou, por pedaço, e o que fazer
   return `<p class="grande">${dica}</p><h2>A frase, por pedaço</h2><div class="acertos">${g.map((x) => `<div><b>${x.nome}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>`;
 }
 // a câmera mora em outra página, que não consegue mandar nada para fora do aparelho; leva daqui só o que precisa da música
+T.videos = () => {
+  if (!S.l && !S.falhou) { const s = S; Fitas.lista().then((l) => { s.l = l; }, () => { s.falhou = true; }).then(() => { if (s === S) pinta(); }); return topo('', 'Meus vídeos') + '<div class="corpo"><p>Abrindo…</p></div>'; }
+  const l = S.l || []; return topo('', 'Meus vídeos') + `<div class="corpo">${S.falhou ? '<h1>Este navegador não deixa guardar vídeos</h1><p>Dá para gravar e compartilhar na hora. Em aba anônima, nada fica guardado.</p>' : l.length ? `<h1>${l.length > 1 ? l.length + ' gravações suas' : 'Sua primeira gravação'}</h1>` : '<h1>Grave o seu samba</h1><p>Escolha a música e toque uns 20 segundos. O vídeo sai com os acordes e a batida na tela, pronto para postar.</p>'}<a class="b pri" href="#videonovo">${Icones.icone('video')}Gravar um vídeo</a>${l.length ? `<div class="fitas">${l.map((f) => `<a href="#fita-${f.id}"><span class="foto">${f.capa ? `<img src="${esc(f.capa)}" alt="">` : Icones.icone('video', 36)}<span class="selo peq a-videos">${Icones.icone('ver')}</span></span><span><b>${esc(f.t)}</b><small>${esc(Fitas.linha(f))}</small></span></a>`).join('')}</div><p class="sub">Os vídeos ficam só neste aparelho e ocupam ${Fitas.peso(l)}. Se você apagar os dados do navegador, eles somem. Salve no celular os que quiser guardar.</p>` : ''}</div>`;
+};
+let fitaUrl = '';
+T.fita = (id) => {
+  if (S.v === undefined) { const s = S; Fitas.pega(id).catch(() => null).then((v) => { s.v = v; if (s !== S) return; URL.revokeObjectURL(fitaUrl); fitaUrl = v ? URL.createObjectURL(v.blob) : ''; pinta(); }); return topo('videos', 'Meus vídeos') + '<div class="corpo"><p>Abrindo…</p></div>'; }
+  const v = S.v; if (!v) return topo('videos', 'Meus vídeos') + '<div class="corpo"><h1>Este vídeo não está mais aqui</h1><p>Os vídeos ficam só no aparelho em que foram gravados.</p><a class="b pri" href="#videos">Ver meus vídeos</a></div>';
+  return topo('videos', v.t) + `<div class="corpo"><video class="fita-v" src="${fitaUrl}" ${v.capa ? `poster="${esc(v.capa)}"` : ''} playsinline controls preload="metadata" aria-label="Você tocando ${esc(v.t)}"></video><p>${esc(Fitas.linha(v))}</p><button class="b pri" data-a="fitamanda">Compartilhar ou salvar</button>${pronta(v.m) ? `<button class="b sec" data-a="gravar:${esc(v.m)}">Gravar de novo</button>` : ''}${Icones.menu([['roda', 'Mostrar na Roda', 'Poste o vídeo e cole o link lá', 'rodanova']])}<button class="b qui per" data-a="fitaapaga">${Icones.icone('apagar', 20)}${S.certeza ? 'Toque de novo para apagar de vez' : 'Apagar vídeo'}</button></div>`;
+};
+T.videonovo = () => {
+  if (!Acervo.lista.length && !S.semRede) { const s = S; Acervo.abre().catch(() => { s.semRede = true; }).then(() => { if (s === S) pinta(); }); return topo('videos', 'Gravar um vídeo') + '<div class="corpo"><p>Abrindo as músicas…</p></div>'; }
+  const v = new Set(), l = [...D.musicas.map((m) => ({ id: m.id, t: m.titulo, a: m.artista })), ...Acervo.prontas].filter((x) => pronta(x.id) && !v.has(Acervo.chave(x.t)) && v.add(Acervo.chave(x.t)));
+  return topo('videos', 'Gravar um vídeo') + `<div class="corpo"><h1>Qual você vai mostrar?</h1><p>Uns 20 segundos do começo da música. Você pode gravar quantas vezes quiser.</p><nav class="trilha">${l.map((x) => `<button data-a="gravar:${esc(x.id)}">${Capas.img(x.t)}<span class="cresce"><b>${esc(x.t)}</b><small>${esc(x.a || '')}</small></span></button>`).join('')}</nav></div>`;
+};
+A.fitamanda = () => Fitas.manda(S.v.blob, S.v.t);
+A.fitaapaga = async () => { if (!S.certeza) { S.certeza = true; return pinta(); } try { await Fitas.apaga(rota[1]); } catch { return avisa('Não consegui apagar. Tente de novo.'); } avisa('Vídeo apagado.'); history.replaceState(null, '', '#videos'); abre(); };
 A.gravar = (id) => {
+  if (!dona(id)) return avisa('Não achei essa música. Tente de novo.');
   const x = fasesDe(id), b = batidaDe(), pos = {}; for (const e of x.L) pos[e.pos.id] ??= { id: e.pos.id, nome: e.pos.nome.length > 13 ? e.pos.cifra : e.pos.nome, midi: e.pos.midi, html: carta(e.pos) };
-  try { sessionStorage.setItem('cifracoach-gravar', JSON.stringify({ id, t: x.m.titulo, a: x.m.artista || '', pulso: x.pulso, L: x.L.slice(0, 80).map((e) => ({ ini: e.ini, fim: e.fim, id: e.pos.id })), pos, batida: Object.keys(Batida.TODAS).find((k) => Batida.TODAS[k] === b), canhoto: !!D.canhoto, grande: !!D.grande })); } catch { return avisa('Não consegui abrir a câmera neste aparelho.'); }
+  try { sessionStorage.setItem('cifracoach-gravar', JSON.stringify({ de: { videonovo: 'videonovo', fita: rota.join('-') }[rota[0]] || '', id, t: x.m.titulo, a: x.m.artista || '', pulso: x.pulso, L: x.L.slice(0, 80).map((e) => ({ ini: e.ini, fim: e.fim, id: e.pos.id })), pos, batida: Object.keys(Batida.TODAS).find((k) => Batida.TODAS[k] === b), canhoto: !!D.canhoto, grande: !!D.grande })); } catch { return avisa('Não consegui abrir a câmera neste aparelho.'); }
   location.href = 'camera.html#' + encodeURIComponent(id);
 };
 A.qualbatida = (x) => { D.batida = x; salva(); pinta(); };

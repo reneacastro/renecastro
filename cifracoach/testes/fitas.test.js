@@ -1,0 +1,5 @@
+const t = require('node:test'), a = require('node:assert'), F = require('../fitas.js');
+t('nome do arquivo sem acento e com a extensão certa', () => { a.equal(F.nome('Coração em desalinho', 'video/mp4'), 'coracao-em-desalinho-cifra-coach.mp4'); a.equal(F.nome('', 'video/webm'), 'cifra-coach.webm'); });
+t('data em palavras, pela virada do dia', () => { const h = new Date(2026, 11, 30, 0, 30); a.equal(F.quando(+new Date(2026, 11, 30, 0, 5), h), 'hoje'); a.equal(F.quando(+new Date(2026, 11, 29, 23, 50), h), 'ontem'); a.equal(F.quando(+new Date(2026, 10, 3), h), '3 de novembro'); a.equal(F.quando(+new Date(2025, 10, 3), h), '3 de novembro de 2025'); });
+t('linha mostra a nota só quando houve', () => { const h = new Date(); a.equal(F.linha({ id: +h, p: 92, bat: 'samba-enredo' }, h), 'hoje · 92% no samba-enredo'); a.equal(F.linha({ id: +h, p: null }, h), 'hoje'); });
+t('peso total', () => { a.equal(F.peso([{ tam: 14.4e6 }, { tam: 13e6 }]), '27 MB'); a.equal(F.peso([{ tam: 2e5 }]), '1 MB'); a.equal(F.peso([{ tam: 1.25e9 }]), '1,3 GB'); });
