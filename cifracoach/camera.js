@@ -1,17 +1,16 @@
 // Gravar tocando: mãos seguidas no aparelho, desenho por cima, acordes e batida da música, nota e dicas. Sem música escolhida, vira a página de teste, com os números para copiar.
-import { HandLandmarker } from './maos/vision_bundle.mjs';
 const $ = (s) => document.querySelector(s), cam = $('#cam'), tela = $('#tela'), cx = tela.getContext('2d', { alpha: false }), W = tela.width, H = tela.height, SEG = 15;
 const OSSOS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 13, 17], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20]];
-let modelo = null, motor = '', fluxo = null, espelho = false, rodando = false, ultimo = -1, rec = null, blob = null, url = '', dados = null, somOn = false, texto = '';
+let usaMaos = true, modelo = null, motor = '', fluxo = null, espelho = false, rodando = false, ultimo = -1, rec = null, blob = null, url = '', dados = null, somOn = false, texto = '';
 let mus = null; try { mus = JSON.parse(sessionStorage.getItem('cifracoach-gravar')); } catch {} if (mus && mus.id !== decodeURIComponent(location.hash.slice(1))) mus = null;
 let toma = null, qual = mus?.batida || 'teleco', calmo = true; // toma: a gravação em curso da música
 const mostra = (q) => { for (const x of ['a', 'g', 'r']) $('#' + x).hidden = x !== q; scrollTo(0, 0); }, ve = (t, sim) => { const e = $('#ve'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('sim', !!sim); };
 
-async function baixa(nome, tam, tipo, conta) { // com andamento, porque são 22 MB
+async function baixa(nome, tam, tipo, conta) { // com andamento: uns 10 MB comprimidos, 22 depois de abertos
   const r = await fetch('maos/' + nome); if (!r.ok) throw Error('baixar ' + nome); const l = r.body.getReader(), p = []; for (;;) { const { done, value } = await l.read(); if (done) break; p.push(value); conta(value.length); } return new Blob(p, { type: tipo });
 }
 async function prepara() {
-  if (modelo) return; let n = 0; const T = 7819105 + 13793926, conta = (x) => { n += x; ve(`Preparando: ${Math.min(99, Math.round(n / T * 100))}%`); };
+  if (modelo) return; const { HandLandmarker } = await import('./maos/vision_bundle.mjs'); let n = 0; /* só baixa se a pessoa quis */ const T = 7819105 + 13793926, conta = (x) => { n += x; ve(`Preparando: ${Math.min(99, Math.round(n / T * 100))}%`); };
   const [w, m] = await Promise.all([baixa('vision_wasm_internal.wasm', 0, 'application/wasm', conta), baixa('hand_landmarker.task', 0, 'application/octet-stream', conta)]);
   ve('Quase lá…'); const bin = URL.createObjectURL(w), buf = new Uint8Array(await m.arrayBuffer());
   const faz = (delegate) => HandLandmarker.createFromOptions({ wasmLoaderPath: new URL('maos/vision_wasm_internal.js', location.href).href, wasmBinaryPath: bin }, { baseOptions: { modelAssetBuffer: buf.slice(), delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.2, minTrackingConfidence: 0.2, minHandPresenceConfidence: 0.2 });
@@ -46,15 +45,15 @@ const daBatida = (h) => h === ($('#canhoto').checked ? 'L' : 'R');
 let cor = []; // rótulo de cada mão, com voto dos últimos quadros para o desenho não piscar
 function rotula(m, h) { const c = m.map((p) => ({ x: (p[0].x + p[9].x) / 2, y: (p[0].y + p[9].y) / 2 })), novo = c.map((o, i) => { const a = cor.filter((x) => Math.hypot(x.x - o.x, x.y - o.y) < 0.15).sort((x, y) => Math.hypot(x.x - o.x, x.y - o.y) - Math.hypot(y.x - o.x, y.y - o.y))[0]; return { ...o, v: Math.max(-12, Math.min(12, (a?.v || 0) + (h[i] === 'R' ? 1 : -1))) }; }); cor = novo; return novo.map((x) => x.v > 0 ? 'R' : 'L'); }
 function dica(l, h) { // o que atrapalha agora, em uma frase
-  if (!l.length) return ['Mostre as duas mãos']; const i = h.findIndex(daBatida); if (i < 0) return ['Não vejo a mão da batida'];
+  if (!usaMaos) return ['Enquadre você e o banjo', true];   if (!l.length) return ['Mostre as duas mãos']; const i = h.findIndex(daBatida); if (i < 0) return ['Não vejo a mão da batida'];
   const p = l[i], xs = p.map((o) => o.x), ys = p.map((o) => o.y); if (Math.min(...xs) < 8 || Math.max(...xs) > W - 8 || Math.min(...ys) < 8 || Math.max(...ys) > H - 8) return ['A mão da batida está saindo da imagem'];
   if (mus && (p[0].y + p[9].y) / 2 > 960) return ['Aponte o celular mais para baixo'];
   if (Math.hypot(p[0].x - p[9].x, p[0].y - p[9].y) < 28) return ['Chegue mais perto']; const outra = l.some((q, j) => j !== i && !daBatida(h[j]) && q[9].x > 0 && q[9].x < W && q[9].y > 0 && q[9].y < H); return outra ? ['Vejo as duas mãos', true] : ['Vejo a mão da batida. Mostre a outra também'];
 }
 let dita = '', desde = 0;
 function gira() {
-  if (!rodando) return; requestAnimationFrame(gira); escuta(); if (toma) anda(); if (cam.readyState < 2 || !cam.videoWidth || !modelo || (quadros ? !novo : cam.currentTime === ultimo)) return; novo = false; ultimo = cam.currentTime;
-  const t = performance.now(); let m = [], h = []; try { const x = modelo.detectForVideo(cam, t); m = x.landmarks; h = x.handedness.map((y) => y[0].categoryName[0]); } catch (e) { console.error(e); }
+  if (!rodando) return; requestAnimationFrame(gira); escuta(); if (toma) anda(); if (cam.readyState < 2 || !cam.videoWidth || (quadros ? !novo : cam.currentTime === ultimo)) return; novo = false; ultimo = cam.currentTime;
+  const t = performance.now(); let m = [], h = []; if (usaMaos) try { const x = modelo.detectForVideo(cam, t); m = x.landmarks; h = x.handedness.map((y) => y[0].categoryName[0]); } catch (e) { console.error(e); }
   const ms = performance.now() - t, g = rotula(m, h), l = desenha(m, g);
   if (toma) { const s = Som.banda.tempo(); if (dados && s >= 0 && !toma.fim) { dados.q.push({ t: s, m: l, h }); dados.ms.push(ms); } } else if (dados) { dados.q.push({ t: (t - dados.t0) / 1000, m: l, h }); dados.ms.push(ms); const f = Math.ceil(SEG - (t - dados.t0) / 1000); ve(`Gravando: ${Math.max(0, f)}`, true); } else { const [f, sim] = dica(l, g); if (f !== dita) { if (!desde) desde = t; if (t - desde > 350 || !dita) { dita = f; desde = 0; ve(f, sim); } } else desde = 0; $('#grava').disabled = false; }
 }
@@ -82,7 +81,7 @@ async function liga(frente) {
     Som.abre(); toma = null; // dentro do toque, senão o iPhone não liga o som
     fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? 'user' : { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     await Som.liga(new MediaStream(fluxo.getAudioTracks())); somOn = true;
-    espelho = frente; cam.srcObject = fluxo; mostra('g'); $('#grava').disabled = true; $('#grava').textContent = mus ? 'Gravar' : 'Gravar 15 segundos'; await cam.play(); cor = []; dita = ''; desde = 0; ultimo = -1; await prepara(); if (!fluxo) return; rodando = true; if (quadros) { novo = false; cam.requestVideoFrameCallback(avisa); } gira();
+    espelho = frente; cam.srcObject = fluxo; mostra('g'); $('#grava').disabled = true; $('#grava').textContent = mus ? 'Gravar' : 'Gravar 15 segundos'; await cam.play(); cor = []; dita = ''; desde = 0; ultimo = -1; usaMaos = !mus || $('#maos').checked; ve('Preparando…'); if (usaMaos) try { await prepara(); } catch (e) { if (!mus) throw e; console.warn('mãos', e); usaMaos = false; } if (!fluxo) return; /* sem internet para o desenho, grava assim mesmo */ rodando = true; if (quadros) { novo = false; cam.requestVideoFrameCallback(avisa); } gira();
   } catch (e) { console.error(e); desliga(); mostra('a'); $('#erro').textContent = PORQUE[e.name] || 'Não consegui preparar a câmera. Confira a internet e tente de novo. (' + (e.message || e.name) + ')'; }
 }
 const TIPOS = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
@@ -111,17 +110,19 @@ async function fecha(d) {
   texto = 'Teste da câmera Cifra Coach\n' + JSON.stringify({ vista: r.vista, braco: r.braco, hz: r.hz, forca: r.forca, canhoto: $('#canhoto').checked, duas: r.duas, uma: r.uma, qps: r.qps, ms, pior: Math.round(o.at(-1) || 0), motor, espelho, desce: r.desce, sobe: r.sobe, para: r.para, video: v, tipo: blob?.type || d.tipo, mb: blob ? +(blob.size / 1e6).toFixed(1) : 0, erro: d.erro, nav: navigator.userAgent, palma: Math.round(r.v[0]?.k || 0), toques: d.toques.map((x) => +x.toFixed(2)), mao: r.v.map((e) => [+e.t.toFixed(2), Math.round(e.y)]) });
 }
 async function mostraNota(d, m) {
-  const r = Mao.resume(d.q, $('#canhoto').checked), n = m.n, tam = 16, bat = m.p.bat, g = bat.pedacos.map((nome, i) => { const l = n.l.filter((x) => Math.floor(x.k % tam / 4) === i); return { nome, p: l.length ? l.reduce((a, x) => a + x.v, 0) / l.length : 1 }; }).sort((a, b) => a.p - b.p)[0];
-  const lado = r.vista >= 85 /* abaixo disso, medido em vídeo real, o lado erra demais */ ? Dicas.direcao(r.golpes, n.l.filter((x) => x.d !== null).map((x) => ({ t: m.toq[x.i].t, desce: bat.desce(x.k % 16) })), m.u) : { p: null }, f = Dicas.fala({ r, n, lado: lado.p, pior: g.p < 0.85 ? g.nome : '', partido: qual === 'partido' });
+  const com = usaMaos, r = Mao.resume(d.q, $('#canhoto').checked), n = m.n, tam = 16, bat = m.p.bat, g = bat.pedacos.map((nome, i) => { const l = n.l.filter((x) => Math.floor(x.k % tam / 4) === i); return { nome, p: l.length ? l.reduce((a, x) => a + x.v, 0) / l.length : 1 }; }).sort((a, b) => a.p - b.p)[0];
+  const lado = r.vista >= 85 /* abaixo disso, medido em vídeo real, o lado erra demais */ ? Dicas.direcao(r.golpes, n.l.filter((x) => x.d !== null).map((x) => ({ t: m.toq[x.i].t, desce: bat.desce(x.k % 16) })), m.u) : { p: null }, f = Dicas.fala({ r: com ? r : null, n, lado: lado.p, pior: g.p < 0.85 ? g.nome : '', partido: qual === 'partido' });
   mostra('r'); $('#manda').hidden = true; const v = await prova(), ok = !!blob && !['só o som', 'imagem vazia', 'gravou, mas não abriu'].includes(v); $('#fita').hidden = !ok; $('#manda').hidden = !ok;
   $('#titulo').textContent = n.n ? n.p + '% no ' + bat.nome.toLowerCase() : 'Não ouvi o banjo'; $('#conselho').textContent = ok ? n.p >= 70 ? 'Vídeo pronto, com a sua nota no final.' : 'Vídeo pronto. A nota não aparece nele: só entra a partir de 70%.' : 'Desta vez o vídeo não gravou neste aparelho, mas a análise saiu.';
-  $('#falas').innerHTML = [['O que foi bem', f.bem], ['Para a próxima', f.muda]].filter((x) => x[1].length).map(([t, l]) => `<h2>${t}</h2><ul class="lista">${l.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('');
-  resultado = { p: n.p, n: n.n, esp: n.l.length, extras: n.extras, lado: lado.p, vista: r.vista, braco: r.braco, qps: r.qps, para: r.para, hz: r.hz, video: v, tipo: blob?.type, seg: $('#fita').duration, golpes: r.golpes.length };
+  $('#falas').innerHTML = [['O que foi bem', f.bem], ['Para a próxima', f.muda]].filter((x) => x[1].length).map(([t, l]) => `<h2>${t}</h2><ul class="lista">${l.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('') + (com ? '' : '<p>Quer dicas sobre o movimento da mão? Na próxima, ligue “Desenhar minhas mãos”.</p>');
+  resultado = { maos: com, p: n.p, n: n.n, esp: n.l.length, extras: n.extras, lado: lado.p, vista: r.vista, braco: r.braco, qps: r.qps, para: r.para, hz: r.hz, video: v, tipo: blob?.type, seg: $('#fita').duration, golpes: r.golpes.length };
 }
 let resultado = null;
 if (mus) { // pré-tela da música
   document.documentElement.classList.toggle('grande', !!mus.grande); $('#volta').href = './#aprender-' + encodeURIComponent(mus.id); $('#canhoto').checked = mus.canhoto; $('#nomeia').textContent = 'Grave “' + mus.t + '”'; $('#explica').textContent = 'Eu marco o tempo, você toca. No fim sai um vídeo com a música, os acordes e a sua nota, pronto para postar.'; $('#dica4').textContent = 'Você ouve só a marcação do surdo, para o banjo aparecer limpo no vídeo.';
-  $('#escolhas').hidden = false; $('#sobre').textContent = 'O vídeo fica só neste aparelho até você compartilhar.'; $('#copia').hidden = true; $('#res').hidden = true; $('#manda').className = 'b pri'; $('#manda').textContent = 'Compartilhar ou salvar o vídeo';
+  $('#escolhas').hidden = false; $('#baixa').textContent = 'A imagem e o som ficam no aparelho.'; $('#comaos').hidden = false; $('#maos').onchange = () => { try { localStorage.setItem('cifracoach-maos', $('#maos').checked ? '1' : '0'); } catch {} };
+  (async () => { let tem = false, quer = null; try { quer = localStorage.getItem('cifracoach-maos'); tem = !!(await caches.match('maos/hand_landmarker.task') && await caches.match('maos/vision_wasm_internal.wasm')); } catch {} if (tem) { $('#maos').checked = quer !== '0'; $('#peso').textContent = 'E dar dicas de movimento. Já está neste aparelho.'; } })();
+  $('#sobre').textContent = 'O vídeo fica só neste aparelho até você compartilhar.'; $('#copia').hidden = true; $('#res').hidden = true; $('#manda').className = 'b pri'; $('#manda').textContent = 'Compartilhar ou salvar o vídeo';
   const chip = (alvo, l, vale, faz) => { const pinta = () => { $(alvo).replaceChildren(...l.map(([k, nome]) => { const b = document.createElement('button'); b.textContent = nome; b.setAttribute('aria-pressed', k === vale()); b.onclick = () => { faz(k); pinta(); }; return b; })); }; pinta(); };
   chip('#cb', Object.entries(Batida.TODAS).map(([k, b]) => [k, b.nome]), () => qual, (k) => (qual = k)); if (pulsoDe() > mus.pulso * 1.05) chip('#cv', [[true, 'Devagar'], [false, 'No tempo da música']], () => calmo, (k) => { calmo = k; acordes(); }); else $('#cv0').hidden = true;
   function acordes() { const u = pulsoDe(), ids = []; let t0 = null; for (const e of mus.L) { t0 ??= e.ini; if (ids.length && (e.ini - t0) / mus.pulso * u > 18) break; if (!ids.includes(e.id)) ids.push(e.id); } $('#cp').innerHTML = ids.map((i) => { const d = document.createElement('b'); d.textContent = mus.pos[i].nome; return `<div class="mini">${d.outerHTML}${mus.pos[i].html}</div>`; }).join(''); } acordes();

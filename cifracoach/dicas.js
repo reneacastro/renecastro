@@ -9,7 +9,7 @@ const Dicas = (() => {
   }
   // r: Mao.resume; n: Batida.julga; lado: 0 a 100 ou null (não deu para saber). O que foi bem vem primeiro; no máximo duas coisas para melhorar
   function fala({ r, n, lado, pior, partido }) {
-    const bem = [], muda = [], viu = r.vista >= 60; if (n.p < 60) lado = null; // sem a frase no lugar, o lado da mão é só sorte
+    const bem = [], muda = [], viu = !!r && r.vista >= 60; if (n.p < 60) lado = null; // sem a frase no lugar, o lado da mão é só sorte
     if (n.p >= 85) bem.push('Batida no lugar. Pode chamar a roda.'); else if (n.p >= 70) bem.push('A batida já se reconhece.');
     if (lado >= 85) bem.push('A mão desce e sobe na hora certa.'); if (viu && !partido && r.para < 0.8) bem.push('Sua mão direita não para. É isso que dá o balanço.');
     if (!n.n) muda.push('Não ouvi o banjo. Chegue o aparelho mais perto e confira se o microfone está livre.');
@@ -20,7 +20,7 @@ const Dicas = (() => {
       if (viu && !partido && r.para > 1.2) muda.push('A mão da batida parou no meio. Deixe ela andando mesmo sem acertar as cordas.');
       if (n.p < 85 && pior && muda.length < 2) muda.push(`O pedaço que mais escapou foi “${pior}”. Repita só ele, falando.`);
     }
-    if (!viu) muda.push('Perdi sua mão boa parte do tempo. Procure mais luz e deixe a mão longe da borda da imagem.'); else if (r.braco < 40 && muda.length < 2) muda.push('Vire um pouco o banjo para a outra mão aparecer no vídeo.');
+    if (r && !viu) muda.push('Perdi sua mão boa parte do tempo. Procure mais luz e deixe a mão longe da borda da imagem.'); else if (r && r.braco < 40 && muda.length < 2) muda.push('Vire um pouco o banjo para a outra mão aparecer no vídeo.');
     return { bem: bem.slice(0, 2), muda: muda.slice(0, 2) };
   }
   return { direcao, fala };

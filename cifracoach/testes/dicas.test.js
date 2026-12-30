@@ -9,3 +9,4 @@ test('dicas: no máximo duas, e nada de elogio à mão que não foi vista', () =
   const n = { p: 40, n: 20, extras: 20, corre: -0.1, l: Array(40) }, r = { vista: 20, braco: 0, para: 3 }, f = D.fala({ r, n, lado: 30, pior: 'teleco te' }); A.equal(f.muda.length, 2); A.equal(f.bem.length, 0);
   const o = D.fala({ r: { vista: 95, braco: 80, para: 0.2 }, n: { p: 95, n: 40, extras: 0, corre: 0, l: Array(40) }, lado: null, pior: 'x' }); A.equal(o.muda.length, 0); A.ok(o.bem.length);
 });
+test('sem o desenho das mãos, só fala do que ouviu', () => { const f = D.fala({ r: null, n: { p: 60, n: 30, extras: 0, corre: 0, l: Array(40) }, lado: null, pior: 'teleco te' }); A.equal(f.bem.length, 0); A.deepEqual(f.muda.length, 1); A.ok(!/mão/.test(f.muda.join())); });
