@@ -243,11 +243,10 @@ T.trocar = (id, par) => {
 };
 const CORDA_ = ['Ré grave', 'Sol', 'Si', 'Ré agudo'], NOTA_ = ['Ré', 'Sol', 'Si', 'Ré'];
 // mão do banjo vista de frente: tarraxas 3 e 4 de um lado, 2 e 1 do outro (canhoto: espelhado)
-const TARR = [[0, 208], [0, 92], [1, 92], [1, 208]];
+const TARR = [[0, 168], [0, 77], [1, 77], [1, 168]];
 function maoBanjo() {
-  const X = (l) => (D.canhoto ? 1 - l : l) ? 228 : 92, nut = (i) => 160 + (D.canhoto ? 1.5 - i : i - 1.5) * 17;
-  return `<svg viewBox="0 0 320 300" aria-hidden="true"><defs><linearGradient id="mad" x2="1" y2=".5"><stop offset="0" stop-color="#7A4229"/><stop offset=".5" stop-color="#4F2A1B"/><stop offset="1" stop-color="#2E150C"/></linearGradient><linearGradient id="met" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#B4BBC1"/><stop offset="1" stop-color="#6B747C"/></linearGradient></defs><path d="M126 300V262Q124 244 108 236Q66 226 68 190L76 64Q78 30 112 40Q140 48 160 24Q180 48 208 40Q242 30 244 64L252 190Q254 226 212 236Q196 244 194 262V300Z" fill="url(#mad)" stroke="#8A5236" stroke-width="2"/><path d="M160 52C140 70 118 66 104 60M160 52C180 70 202 66 216 60" fill="none" stroke="#FFC94D" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><rect x="124" y="262" width="72" height="9" rx="2" fill="#FFF8EC"/>
-  ${TARR.map(([l, y], i) => { const x = X(l), f = x < 160 ? -1 : 1; return `<g id="tr${i}" class="tarr"><rect x="${f < 0 ? x - 48 : x + 8}" y="${y - 5}" width="40" height="10" fill="url(#met)"/><rect x="${f < 0 ? x - 62 : x + 40}" y="${y - 19}" width="22" height="38" rx="9" class="bt"/><path d="M${nut(i)} 300V264L${x} ${y}" fill="none" class="cd" stroke-width="${3.4 - i * 0.5}"/><circle cx="${x}" cy="${y}" r="11" fill="url(#met)"/><circle cx="${x}" cy="${y}" r="4" fill="#59616A"/></g>`; }).join('')}</svg>`;
+  const F = ['M249 303L246 447L244 512', 'M246 166L273 447L273 512', 'M351 166L327 447L327 512', 'M352 303L354 447L356 512'], P = [[160, 303], [160, 161], [440, 161], [440, 303]];
+  return `<svg viewBox="124 41 352 469" aria-hidden="true"><g${D.canhoto ? ' transform="translate(600 0) scale(-1 1)"' : ''}><image href="cabeca.webp" x="124" y="41" width="352" height="469"/>${F.map((d, i) => `<g id="tr${i}" class="tarr"><ellipse class="bt" cx="${P[i][0]}" cy="${P[i][1]}" rx="30" ry="31"/><path class="cd luzc" d="${d}"/><path class="cd" d="${d}"/></g>`).join('')}</g></svg>`;
 }
 T.afinador = () => { const on = Som.ligado(), tudo = [0, 1, 2, 3].every((i) => S.ok?.[i]);
   return `<div class="corpo afina" style="padding-top:calc(14px + env(safe-area-inset-top))"><div class="fila"><h1 class="cresce">Afinador</h1><button class="op auto" data-a="autoaf" aria-pressed="${S.alvo == null}">Automático</button></div>
@@ -432,7 +431,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1015'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1022'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
