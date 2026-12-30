@@ -24,5 +24,5 @@ const Acervo = (() => {
     if (at.length) at.length < 4 && partes.length ? partes[partes.length - 1].push(...at) : partes.push(at);
     return (x.pr = { partes: partes.map((p, i) => ['Trecho ' + (i + 1), p.join(' '), 1]), ritmo: false, ok: !!x.ok, vs: x.y, s: x.s, c: x.cal, fontes: [x.f, x.ok].filter(Boolean).map((u) => [new URL(u).host.replace(/^www\./, ''), u]) });
   }
-  return { abre, renova, pronta, chave, pega: (id) => idx.get(id), get lista() { return lista; }, get prontas() { return lista.filter((x) => x.y?.length && x.s?.length); } };
+  return { abre, renova, pronta, chave, pega: (id) => idx.get(id), get lista() { return lista; }, get prontas() { return lista.filter((x) => x.l && x.s?.length); } };
 })();
