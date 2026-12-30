@@ -436,7 +436,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1040'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1147'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -470,7 +470,7 @@ T.tocar = T.video = (id) => {
 function abrePalco() {
   if (!$('#din')) return; S.fase = 'toca'; if (S.f) return abreTrecho();
   if (rota[0] === 'tocar') { montaLinha(); S.vel = D.vel; Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(S.vel); Som.banda.monta(PULSO, -PULSO * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); return pintaPalco(); }
-  S.vel = 1; usaPronta(vids(S.m.pronta)[0]); montaLinha(); const este = S; Letra.pega(letraDe(rota[1])).then((l) => { if (este === S) { S.letra = l; S.kl = null; } });
+  S.vel = 1; usaPronta(vids(S.m.pronta)[0]); montaLinha(); buscaLetra(); const este = S;
   if (!naBanda()) return poeVideo();
   Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(1); Som.banda.monta(S.pulso, -S.pulso * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); S.comecou = true; Som.banda.toca(); pintaPalco(); // abre tocando
   const t0 = Som.banda.tempo(); setTimeout(() => { if (este === S && Som.banda.rodando() && Som.banda.tempo() - t0 < 0.05) { Som.banda.pausa(); Som.banda.vai(-S.pulso * 16); S.comecou = false; pintaPalco(); } }, 600); // aparelho que exige um toque
@@ -483,9 +483,10 @@ function poeVideo() { // abre tocando
     if (q === 'estado' && d === 1) { S.abrindo = false; if (!S.conf) confere(); } pintaPalco();
   });
 }
+function buscaLetra() { const este = S, v = S.y?.v; Letra.pega(letraDe(rota[1]), v).then((l) => { if (este === S && S.y?.v === v) { S.letra = l; S.kl = null; } }); } // a hora das palavras é a desta gravação
 function outroVideo() { // não toca ou é outra gravação: passa sozinho para o próximo da lista
   S.fui = [...(S.fui || []), S.y.v]; const v = vids(S.m.pronta).find((x) => !S.fui.includes(x)); Video.fecha();
-  if (!v) { S.abrindo = false; S.erro = 'Esta gravação saiu do ar no YouTube.'; return pintaPalco(); } usaPronta(v); montaLinha(); poeVideo();
+  if (!v) { S.abrindo = false; S.erro = 'Esta gravação saiu do ar no YouTube.'; return pintaPalco(); } usaPronta(v); montaLinha(); buscaLetra(); poeVideo();
 }
 function confere() { // a duração diz qual pista é a desta gravação
   const d = Video.dura(); if (!d) return; const antes = S.y.sq; if (!usaPronta(S.y.v, d)) return outroVideo(); S.conf = true; if (S.y.sq !== antes) montaLinha();
@@ -619,10 +620,10 @@ function fasesDe(id) { // as mesmas trocas que o karaokê toca, separadas em fas
 }
 const luz = (t) => `<i class="luz" style="--luz:${Capas.cor(t)}"></i>`;
 const E_ = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0] || '';
-const nomeFase = (f) => f.tipo === 'acordes' ? E_(f.pos.map((p) => p.nome)) : f.tipo === 'sequencia' ? 'Na ordem da música' : f.num ? f.aula ? 'O mesmo pedaço, no ritmo' : 'Mais um pedaço da música' : 'Ensaio geral';
-const subFase = (f) => f.tipo === 'acordes' ? (f.aula > 1 ? 'Os próximos que a música pede' : 'Os primeiros que a música pede') : f.tipo === 'sequencia' ? f.seq.slice(0, 5).map((x) => x.pos.nome).join(', ') + (f.seq.length > 5 ? '…' : '') : f.num ? 'Com a percussão, bem devagar' : 'O começo da música, quase no tempo';
+const nomeFase = (f) => f.tipo === 'acordes' ? E_(f.pos.map((p) => p.nome)) : f.tipo === 'sequencia' ? 'Na ordem da música' : f.tipo === 'batida' ? ['A batida: primeira metade', 'A batida inteira', 'A batida nas trocas da música'][f.parte - 1] : f.num ? f.aula ? 'O mesmo pedaço, no ritmo' : 'Mais um pedaço da música' : 'Ensaio geral';
+const subFase = (f) => f.tipo === 'acordes' ? (f.aula > 1 ? 'Os próximos que a música pede' : 'Os primeiros que a música pede') : f.tipo === 'sequencia' ? f.seq.slice(0, 5).map((x) => x.pos.nome).join(', ') + (f.seq.length > 5 ? '…' : '') : f.tipo === 'batida' ? ['Teco teco teleco te, num acorde só', 'Eu toco, você responde', 'As duas mãos juntas, devagar'][f.parte - 1] : f.num ? 'Com a percussão, bem devagar' : 'O começo da música, quase no tempo';
 function pontoDe(id, f) { // o que a pessoa já fez aqui ou já aprendeu em outra música
-  const o = D.trilha[id]?.[f.k]; if (o) return o; const v = f.tipo === 'acordes' ? f.pos.map((p) => D.dom[p.id]) : [];
+  const o = D.trilha[id]?.[f.k]; if (o) return o; const v = f.tipo === 'acordes' ? f.pos.map((p) => D.dom[p.id]) : f.tipo === 'batida' && f.parte < 3 ? [D.bat?.[f.k]] : [];
   return v.length && v.every((x) => x >= Trilha.PASSA) ? { p: Math.round(v.reduce((a, b) => a + b, 0) / v.length), ok: 1, ja: 1 } : null;
 }
 function andamento(id) { const x = fasesDe(id), l = x.fs.map((f) => pontoDe(id, f)), falta = l.findIndex((o) => !o?.ok); return { ...x, l, prox: falta < 0 ? l.length : falta, total: Math.round(l.reduce((a, o) => a + (o?.p || 0), 0) / l.length) }; }
@@ -632,23 +633,23 @@ function guardaFase(id, f, p) { // vale a melhor tentativa; sem microfone a fase
 const estr = (p) => `<span class="estr" role="img" aria-label="${Trilha.estrelas(p)} de 3 estrelas">${[1, 2, 3].map((i) => `<i class="${Trilha.estrelas(p) >= i ? 'on' : ''}">★</i>`).join('')}</span>`;
 // onde o acorde entra na música: a letra vem da internet na hora e nunca fica guardada
 const letras = {};
-function pegaLetra(id) { if (id in letras) return; letras[id] = null; Letra.pega(letraDe(id)).then((l) => { if (!l) return void delete letras[id]; letras[id] = l; if (rota[0] === 'fase' && rota[1] === id && !S.F && !S.acabou) pinta(); }); }
+function pegaLetra(id) { if (id in letras) return; letras[id] = null; Letra.pega(letraDe(id), vids(musica(id)?.pronta)[0]).then((l) => { if (!l) return void delete letras[id]; letras[id] = l; if (rota[0] === 'fase' && rota[1] === id && !S.F && !S.acabou) pinta(); }); }
 function naLetra(i) {
   const l = letras[rota[1]], e = S.x.L[i]; if (!l || !e) return ''; const n = Letra.onde(l, e.o + 0.35), v = l[n]; if (!v) return '<p class="nalet">Na introdução</p>'; if (e.o > v.fim + 3) return '<p class="nalet">No solo, sem voz</p>';
   let k = v.p.findIndex((p) => e.o < p.b - (p.b - p.a) * 0.25); if (k < 0) k = v.p.length - 1; return `<p class="nalet">${v.p.map((p, q) => q === k ? `<b>${esc(p.x)}</b>` : esc(p.x)).join(' ')}</p>`;
 }
 const partitura = (f, i) => `<div class="partitura" role="img" aria-label="Sequência: ${f.seq.map((x) => x.pos.nome).join(', ')}">${f.seq.map((x) => `<span class="${x.i === i ? 'aqui' : i >= 0 && x.i < i ? 'foi' : ''}">${esc(x.pos.nome.length > 7 ? x.pos.cifra : x.pos.nome)}</span>`).join('')}</div>`;
 T.aprender = (id) => {
-  if (!pronta(id)) return T.musica(id); dona(id); const x = andamento(id), n = x.fs.length, st = x.l.reduce((a, o) => a + (o ? Trilha.estrelas(o.p) : 0), 0), P_ = (f) => f.aula ? 'Aula ' + f.aula + ' · ' + { acordes: 'Acordes', sequencia: 'Sequência', trecho: 'Ritmo' }[f.tipo] : 'Música';
+  if (!pronta(id)) return T.musica(id); dona(id); const x = andamento(id), n = x.fs.length, st = x.l.reduce((a, o) => a + (o ? Trilha.estrelas(o.p) : 0), 0), P_ = (f) => f.aula ? 'Aula ' + f.aula + ' · ' + { acordes: 'Acordes', sequencia: 'Sequência', trecho: 'Ritmo', batida: 'Mão direita' }[f.tipo] : 'Música';
   return luz(x.m.titulo) + topo('musicas', x.m.artista || '') + modos(id, 'aprender') + `<div class="corpo"><div class="dominio"><div class="capona">${Capas.img(x.m.titulo)}${anel(x.total)}</div><div><small>${esc(x.m.titulo)}</small><h1>${x.prox === n ? 'Pronta para a roda' : !x.prox ? 'A aula é a própria música' : x.prox < n / 2 ? 'Você está pegando o jeito' : 'Falta pouco para a roda'}</h1><p class="sub">${x.prox} de ${n} fases · ${st} de ${n * 3} estrelas</p></div></div>
-  <ol class="mapa">${x.fs.map((f, i) => { const o = x.l[i], preso = i > x.prox, d = `${o?.ok ? o.p ? anel(o.p, '✓', 'ok') : anel(100, '✓', 'ok') : o ? anel(o.p, i + 1, 'vez') : anel(0, preso ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>' : i + 1, preso ? '' : 'vez')}<span class="cresce"><small>${P_(f)}</small><b>${esc(nomeFase(f))}</b>${i === x.prox ? `<small>${esc(subFase(f))}</small>` : ''}</span>${o?.p ? `<span class="pt"><b>${o.p}%</b>${estr(o.p)}</span>` : o?.ok ? '<small>feita</small>' : ''}`; return `<li class="${i === x.prox ? 'atual' : preso ? 'preso' : 'feita'}">${preso ? `<div aria-label="Fase ${i + 1}, ainda fechada">${d}</div>` : `<a href="#fase-${esc(id)}-${i}">${d}</a>`}</li>`; }).join('')}</ol>
+  <ol class="mapa">${x.fs.map((f, i) => { const o = x.l[i], preso = i > x.prox && !o?.ok, d = `${o?.ok ? o.p ? anel(o.p, '✓', 'ok') : anel(100, '✓', 'ok') : o ? anel(o.p, i + 1, 'vez') : anel(0, preso ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>' : i + 1, preso ? '' : 'vez')}<span class="cresce"><small>${P_(f)}</small><b>${esc(nomeFase(f))}</b>${i === x.prox ? `<small>${esc(subFase(f))}</small>` : ''}</span>${o?.p ? `<span class="pt"><b>${o.p}%</b>${estr(o.p)}</span>` : o?.ok ? '<small>feita</small>' : ''}`; return `<li class="${i === x.prox ? 'atual' : preso ? 'preso' : 'feita'}">${preso ? `<div aria-label="Fase ${i + 1}, ainda fechada">${d}</div>` : `<a href="#fase-${esc(id)}-${i}">${d}</a>`}</li>`; }).join('')}</ol>
   <button class="b sec" data-a="antes:${esc(id)}">Escolher como fazer cada acorde</button><div class="cresce"></div>${x.prox < n ? `<a class="b pri" href="#fase-${esc(id)}-${x.prox}">${x.prox ? 'Continuar' : 'Começar'}</a>` : `<button class="b pri" data-a="modo:1:${esc(id)}">Tocar no karaokê</button>`}</div>`;
 };
 T.fase = (id, n) => {
-  if (!pronta(id)) return T.inicio(); const x = andamento(id), i = +n, f = S.f = x.fs[i]; if (!f || i > x.prox && !S.acabou && !S.q) { delete S.f; return T.aprender(id); }
+  if (!pronta(id)) return T.inicio(); const x = andamento(id), i = +n, f = S.f = x.fs[i]; if (!f || i > x.prox && !x.l[i]?.ok && !S.acabou && !S.q && !S.bt) { delete S.f; return T.aprender(id); }
   S.x = x; const cab = luz(x.m.titulo) + topo('aprender-' + id, 'Fase ' + (i + 1) + ' de ' + x.fs.length);
   if (f.tipo === 'trecho') return `<div class="palco">${cab.replace(/<\/div>$/, '<button class="op" id="pausar" data-a="pausa" hidden>Pausar</button></div>')}<div id="din"></div></div>`;
-  if (S.acabou) return cab + '<div class="corpo">' + fimFase() + '</div>';
+  if (S.acabou) return cab + '<div class="corpo">' + fimFase(f.tipo === 'batida' ? fimBatida() : '') + '</div>'; if (f.tipo === 'batida') return cab + telaBatida(f);
   pegaLetra(id);
   if (S.jeito) { const a = { raiz: LIVRO.r, q: LIVRO.q }; return cab + `<div class="corpo"><h1>Como você quer fazer ${M.nome(a)}?</h1><p>A música pede ${M.nome(a)}, e todos estes servem. A aula e a pista passam a usar o que você escolher.</p>${gradeFormas(a)}<div class="cresce"></div><button class="b pri" data-a="jeito">Pronto</button></div>`; }
   if (!S.q) { const ps = f.tipo === 'acordes' ? f.pos.map((p, k) => [p, f.prim[k]]) : [...new Map(f.seq.map((y) => [y.pos.id, [y.pos, null]])).values()];
@@ -661,6 +662,7 @@ T.fase = (id, n) => {
   ${S.espera ? `<div class="ouvido ok"><span>${S.fala}</span></div>` : S.semMic ? '' : Som.ligado() ? ouvido('Toque as quatro cordas de uma vez.') : '<button class="b pre" data-a="mic">Ligar o microfone</button>'}<div class="cresce"></div><div class="fila">${S.semMic ? '' : '<button class="b sec" data-a="pulafase">Pular</button>'}<button class="b sec" data-a="ouvefase">Ouvir</button>${it.mem || S.espera ? '' : `<button class="b sec" data-a="jeito:${p.id}">Outro jeito</button>`}${S.semMic ? '<button class="b pri" data-a="pulafase">Toquei</button>' : ''}</div></div>`;
 };
 Q.fase = () => {
+  if (S.bt) return giraBatida();
   if (S.F) return Q.tocar(); if (!S.q || S.jeito || S.acabou || S.espera || S.semMic || !Som.ligado()) return;
   if (escutou(S.q[S.n].pos)) { const it = S.q[S.n], f = S.passou.f, tr = it.modo === 'troca', seg = tr ? (performance.now() - S.ti) / 1000 : 0; if (it.modo !== 'novo' && it.modo !== 'arma') { it.v = Trilha.vale({ erros: f, dica: it.dica, seg }); S.seq = it.v === 1 ? S.seq + 1 : 0; if (tr) { guardaTroca([it.ant, it.pos], seg); } }
     S.fala = it.v == null ? 'Isso! É assim que ele soa.' : it.v === 1 ? 'Certinho!' : it.dica ? 'Certo, com ajuda do desenho.' : f ? 'Agora foi!' : 'Certo. Dá para ir mais rápido.'; andaFase(tr ? 350 : 800); }
@@ -678,9 +680,9 @@ function fimFase(corpo) {
     + (corpo || (S.itens?.length ? `<h2>Acertos</h2><div class="acertos">${S.itens.map((x) => `<div><b>${esc(x.nome)}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>` : '')) + `<div class="cresce"></div>${passou ? pr : '<button class="b pri" data-a="refaz">Tentar de novo</button>'}${passou ? `<button class="b sec" data-a="refaz">${p === 100 ? 'Repetir' : p == null ? 'Fazer valendo' : 'Melhorar a nota'}</button>` : '<button class="b sec" data-a="seguefase">Seguir mesmo assim</button>'}${noTreino() ? '<a class="b sec" href="#hoje">Voltar ao treino de hoje</a>' : `<a class="b sec" href="#aprender-${esc(id)}">Ver a trilha</a>`}`;
 }
 function abreTrecho() { // um pedaço do karaokê, mais devagar e só com a percussão quando vale nota
-  const x = S.x, f = S.f, t0 = x.L[f.de].ini, t1 = x.L[f.ate - 1].fim, este = S; Object.assign(S, { F: Som.banda, m: x.m, y: x.y, pulso: x.pulso, vel: f.vel, ac: {}, kv: -2 });
+  const x = S.x, f = S.f, t0 = x.L[f.de].ini, t1 = x.L[f.ate - 1].fim; Object.assign(S, { F: Som.banda, m: x.m, y: x.y, pulso: x.pulso, vel: f.vel, ac: {}, kv: -2 });
   S.linha = x.L.slice(f.de, f.ate).map((e) => ({ ...e, ini: e.ini - t0, fim: e.fim - t0 })); S.marcas = x.marcas.filter((m) => m.t >= t0 && m.t < t1).map((m) => ({ ...m, t: m.t - t0 }));
-  Letra.pega(letraDe(rota[1])).then((l) => { if (este === S) { S.letra = l; S.kl = null; } });
+  buscaLetra();
   Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(f.vel); Som.banda.monta(S.pulso, -S.pulso * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); pintaPalco();
 }
 const tampaTrecho = () => S.comecou ? '<button class="b pri" data-a="toca">Continuar</button><button class="b sec" data-a="refaz">Do começo</button>' : `<h1>${nomeFase(S.f)}</h1><p>${S.f.num ? S.f.ate - S.f.de + ' trocas da música, a 60% da velocidade.' : 'As primeiras trocas da música, a 80% da velocidade.'} A percussão marca o tempo e eu escuto você.</p><button class="b pri" data-a="valendo">Tocar valendo</button><button class="b sec" data-a="toca">Só treinar, sem nota</button>`;
@@ -691,9 +693,44 @@ Object.assign(A, {
   pulafase() { if (S.espera) return; const it = S.q[S.n]; if (!S.semMic && it.modo !== 'novo' && it.modo !== 'arma') { it.v = 0; S.seq = 0; } S.falhas = 0; S.atq = 0; S.n++; S.ti = performance.now(); if (S.n >= S.q.length) fechaFase(); else pinta(); },
   dica() { S.q[S.n].dica = true; pinta(); },
   ouvefase() { const it = S.q[S.n]; Som.acorde(it.pos); if (it.mem && !S.semMic) it.dica = true; },
-  refaz() { S.F?.pausa(); Som.desliga(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); scrollTo(0, 0); },
+  refaz() { S.F?.pausa(); if (S.bt) Som.banda.fecha(); Som.desliga(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); scrollTo(0, 0); },
   seguefase() { const o = D.trilha[rota[1]]; o[S.f.k].ok = 1; salva(); vai(+rota[2] === S.x.fs.length - 1 ? 'video-' + rota[1] : 'fase-' + rota[1] + '-' + (+rota[2] + 1)); }
 });
+// ---------- a batida: mão direita ----------
+const SETA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d ? 'M12 4v16M5.5 13.5L12 20l6.5-6.5' : 'M12 20V4M5.5 10.5L12 4l6.5 6.5'}"/></svg>`;
+const frase = (n) => `<div class="frase" role="img" aria-label="A batida: ${Batida.SIL.slice(0, n).map((x, k) => Batida.SOA[k] ? x + (Batida.desce(k) ? ' para baixo' : ' para cima') : 'mão no ar').join(', ')}">${Batida.SIL.slice(0, n).map((x, k) => `<span id="fr${k}" class="${Batida.SOA[k] ? 'soa' : ''}">${SETA(Batida.desce(k))}<b>${x}</b></span>`).join('')}</div>`;
+const TXB = [null, ['Fale antes de tocar: <b>teco teco teleco te</b>.', 'A mão não para: desce, sobe, desce, sobe. Nas sílabas acesas ela acerta as cordas. No “co” ela passa no ar.'], ['Agora a frase inteira: <b>teco teco teleco teco teco teco teleco</b>.', 'É o teleco-teco, a frase do tamborim no samba. Eu toco uma vez, você responde.'], ['A mesma frase, agora trocando os acordes como na música.', 'Se embolar, deixe a mão direita andando e troque o acorde quando der.']];
+function telaBatida(f) {
+  const n = f.parte === 1 ? 8 : 16, L = S.x.L, p = S.bt ? S.bt.p.pos(Math.max(0, S.bt.k)) : L[f.de].pos;
+  if (!S.bt) return `<div class="corpo"><h1>${nomeFase(f)}</h1><p class="grande">${TXB[f.parte][0]}</p>${frase(n)}<p>${TXB[f.parte][1]}</p>${f.parte < 3 ? `<div class="mini umso"><b>${p.nome}</b>${carta(p)}</div>` : `<div class="partitura">${L.slice(f.de, f.ate).map((e) => `<span>${esc(e.pos.nome.length > 7 ? e.pos.cifra : e.pos.nome)}</span>`).join('')}</div>`}<p class="sub">Eu escuto se cada toque caiu na hora. Para que lado a mão foi, eu não ouço: siga as setas.</p><div class="cresce"></div><button class="b pri" data-a="batida">Tocar valendo</button><button class="b sec" data-a="batida:1">Só treinar, sem nota</button></div>`;
+  return `<div class="corpo jogo batendo"><div class="vez" id="vez">Prepare</div>${frase(n)}<div class="duas"><div class="mini"><b id="ba"></b><div id="bc"></div></div>${f.parte === 3 ? '<div class="mini prox"><b id="pa"></b><div id="pc"></div></div>' : ''}</div><div class="andam"><i id="bp"></i></div><div class="cresce"></div><button class="b sec" data-a="refaz">Parar</button></div>`;
+}
+function giraBatida() {
+  const b = S.bt; if (S.acabou) return; if (!Som.banda.rodando()) { if (performance.now() - b.em > 1500) A.refaz(); return; }
+  Som.banda.gira(); const t = Som.banda.tempo(), k = Math.floor(t / b.u + 1e-6), eu = k >= 0 && b.p.eu(k);
+  if (!b.sem) { const { n, novo } = ataque(); if (novo && t > -0.1 && !b.p.eu(Math.max(0, Math.floor((t + 0.1) / b.u)))) { b.toq.push({ t, n }); const j = b.esp.reduce((m, e) => Math.abs(t - 0.06 - e.t) < Math.abs(t - 0.06 - m.t) ? e : m, b.esp[0]); if (Math.abs(t - 0.06 - j.t) < Math.min(0.15, b.u * 0.45)) $('#fr' + j.k % b.p.tam)?.classList.add('bom'); } }
+  if (k !== b.k) {
+    b.k = k; const c = ((k % b.p.tam) + b.p.tam) % b.p.tam; if (k >= 0 && !c) document.querySelectorAll('.frase .bom').forEach((x) => x.classList.remove('bom'));
+    document.querySelector('.frase .aqui')?.classList.remove('aqui'); if (k >= 0) $('#fr' + c)?.classList.add('aqui');
+    const v = k < 0 ? 'Entra em ' + Math.ceil(-k / 4) : b.sem && !eu ? 'Toque junto' : eu ? 'Ouça' : 'Sua vez'; if (v !== b.v) { b.v = v; poe('#vez', v); $('#vez').classList.toggle('sua', k >= 0 && !eu); }
+    const a = b.p.pos(k), x = b.p.prox(k); if (a.id !== b.a) { b.a = a.id; poe('#ba', a.nome.length > 13 ? a.cifra : a.nome); $('#bc').innerHTML = carta(a); } if ($('#pa') && (x?.id || '') !== b.x) { b.x = x?.id || ''; poe('#pa', x ? 'Depois ' + (x.nome.length > 7 ? x.cifra : x.nome) : 'Última'); $('#pc').innerHTML = x ? carta(x) : ''; }
+    $('#bp').style.transform = `scaleX(${Math.min(1, Math.max(0, k / b.p.total))})`;
+  }
+  if (t > b.p.total * b.u + 0.25) { Som.banda.pausa(); Som.desliga(); S.acabou = true; b.r = b.sem ? null : Batida.julga(b.esp, b.toq, b.u); const p = b.r ? b.r.p : null; if (S.f.parte < 3 && p != null) (D.bat ??= {})[S.f.k] = Math.max(D.bat[S.f.k] || 0, p); guardaFase(rota[1], S.f, p); pinta(); scrollTo(0, 0); }
+}
+function fimBatida() { // onde a frase falhou, por pedaço, e o que fazer
+  const r = S.bt?.r; if (!r) return '<p class="sub">A batida entra no corpo pela repetição. Fale a frase enquanto toca.</p>'; const G = ['Teco teco', 'teleco te', 'co teco te', 'co teleco'], tam = S.bt.p.tam, g = G.slice(0, tam / 4).map((nome, i) => { const l = r.l.filter((x) => Math.floor(x.k % tam / 4) === i); return { nome, p: Trilha.media(l.map((x) => x.v)) ?? 0 }; }), pior = [...g].sort((a, b) => a.p - b.p)[0];
+  const dica = !r.n ? 'Não ouvi nenhum toque. Chegue o aparelho mais perto do banjo.' : r.extras > r.l.length * 0.25 ? 'Saiu toque demais. No “co” a mão passa sem encostar nas cordas.' : r.corre < -0.04 ? 'Você foi acelerando. Fale a frase em voz alta enquanto toca.' : r.corre > 0.04 ? 'Você foi ficando para trás. Solte o pulso e toque mais leve.' : pior.p < 85 ? `O pedaço que mais escapou foi “${pior.nome}”. Repita só ele algumas vezes, falando.` : 'Mão firme. É isso que segura uma roda.';
+  return `<p class="grande">${dica}</p><h2>A frase, por pedaço</h2><div class="acertos">${g.map((x) => `<div><b>${x.nome}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>`;
+}
+A.batida = async (sem) => {
+  const s = S, f = S.f, x = S.x; if (!sem && !await ligaMic() || s !== S) return; if (sem) Som.desliga(); Som.abre();
+  const p = Batida.plano(f.parte, x.L.slice(f.de, f.ate), x.pulso), u = Math.max(x.pulso, Math.min(x.pulso / f.vel, f.parte < 3 ? 0.32 : 0.28)), B = Som.banda; // devagar, sem virar câmera lenta nas músicas que já são lentas
+  S.bt = { p, u, sem: !!sem, k: -99, toq: [], esp: Batida.esperadas(p).map((k) => ({ k, t: k * u })), em: performance.now() };
+  B.velocidade(1); B.monta(u, -u * 8, () => null); B.so = false; B.metro = false;
+  B.faz = (em, k) => { if (k >= p.total) return; const eu = p.eu(k), c = k % p.tam; if (eu || sem) Som.percussao(em, k); else Som.marca(em, k); if ((eu || sem && f.parte === 3) && Batida.SOA[c]) Som.palheta(em, p.pos(k), Batida.desce(c), c === 0 || c === 8 ? 0.2 : 0.15, u * 0.7); };
+  pinta(); scrollTo(0, 0); B.toca();
+};
 let voltaDe = null, proxS = null, trava;
 // botões principais presos embaixo: dá para pausar e avançar sem rolar
 function prende() { if ($('.abas') || $('.nota')) return; const c = $('.corpo>.cresce:last-of-type') || [...app.querySelectorAll('.corpo>.cresce')].pop(); if (!c?.nextSibling) return; const d = document.createElement('div'); d.className = 'pe'; while (c.nextSibling) d.append(c.nextSibling); if (d.children.length) c.after(d); }

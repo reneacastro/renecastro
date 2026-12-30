@@ -48,7 +48,7 @@ const Som = (() => {
   function pele(em, de, ate, vol, dura) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(de, em); o.frequency.exponentialRampToValueAtTime(ate, em + 0.1); g.gain.setValueAtTime(vol, em); g.gain.exponentialRampToValueAtTime(0.001, em + dura); o.connect(g).connect(saida); o.start(em); o.stop(em + dura + 0.03); }
   function grave(em, midi, vol, dura) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = Musica.hz(midi); g.gain.setValueAtTime(0.001, em); g.gain.exponentialRampToValueAtTime(vol, em + 0.015); g.gain.exponentialRampToValueAtTime(0.001, em + dura); o.connect(g).connect(saida); o.start(em); o.stop(em + dura + 0.03); }
   function clique(em, forte) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = forte ? 1760 : 1175; g.gain.setValueAtTime(forte ? 0.75 : 0.5, em); g.gain.exponentialRampToValueAtTime(0.001, em + 0.07); o.connect(g).connect(saida); o.start(em); o.stop(em + 0.09); }
-  function percussao(em, k) { const b = ((k % 16) + 16) % 16, c = b % 8; if (c === 0) pele(em, 105, 80, 0.3, 0.16); if (c === 4) pele(em, 86, 56, 0.75, 0.42); chia(em, [0.13, 0.05, 0.06, 0.11, 0.12, 0.05, 0.07, 0.1][c], 6500, 0.05); if ([0, 2, 5, 7, 9, 11, 12, 14].includes(b)) pele(em, 900, 820, 0.05, 0.05); } // surdo, pandeiro e tamborim
+  function percussao(em, k) { const b = ((k % 16) + 16) % 16, c = b % 8; if (c === 0) pele(em, 105, 80, 0.3, 0.16); if (c === 4) pele(em, 86, 56, 0.75, 0.42); chia(em, [0.13, 0.05, 0.06, 0.11, 0.12, 0.05, 0.07, 0.1][c], 6500, 0.05); if ([0, 2, 4, 5, 7, 9, 11, 13, 14].includes(b)) pele(em, 900, 820, 0.05, 0.05); } // surdo, pandeiro e tamborim
   // ---------- metrônomo do treino livre: som marcado com antecedência pelo relógio do áudio ----------
   const metro = {
     on: false, bpm: 72, tempos: 2, samba: false, fila: [],
@@ -60,8 +60,8 @@ const Som = (() => {
     }
   };
   const banda = { // pulso = semicolcheia em segundos; posDe(t) diz a posição que soa naquele instante; so = só percussão
-    p: 0, on: false, v: 1, k: 0, pulso: 0.2, posDe: null, so: false, metro: false,
-    monta(pulso, ini, posDe) { Object.assign(banda, { pulso, posDe, p: ini, on: false, k: Math.ceil(ini / pulso - 0.001) }); },
+    p: 0, on: false, v: 1, k: 0, pulso: 0.2, posDe: null, faz: null, so: false, metro: false,
+    monta(pulso, ini, posDe) { Object.assign(banda, { pulso, posDe, faz: null, p: ini, on: false, k: Math.ceil(ini / pulso - 0.001) }); },
     tempo() { return banda.on ? banda.p + (ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - banda.c0) * banda.v : banda.p; },
     toca() { abre(); if (banda.on) return; vigia(); banda.c0 = ctx.currentTime + 0.12; banda.on = true; banda.k = Math.ceil(banda.p / banda.pulso - 0.001); },
     pausa() { if (banda.on) { banda.p = banda.tempo(); banda.on = false; } }, vai(t) { const on = banda.on; banda.on = false; banda.p = t; if (on) banda.toca(); },
@@ -70,6 +70,7 @@ const Som = (() => {
       if (!banda.on) return; for (let em; (em = banda.c0 + (banda.k * banda.pulso - banda.p) / banda.v) < ctx.currentTime + 0.25; banda.k++) {
         if (em < ctx.currentTime - 0.02) continue; const k = banda.k, b = ((k % 16) + 16) % 16, c = b % 8, pos = k >= 0 && banda.posDe(k * banda.pulso + 0.001);
         if (k < 0) { if (c % 4 === 0) chia(em, 0.35, 2500, 0.05); continue; }
+        if (banda.faz) { banda.faz(em, k); continue; }
         percussao(em, k); if (banda.metro && c % 4 === 0) clique(em, c === 0);
         if (!pos || banda.so) continue; const r = pos.ac.raiz, d = banda.pulso / banda.v;
         if (c === 0) grave(em, 36 + r + (r < 4 ? 12 : 0), 0.3, d * 3.4); if (c === 4) grave(em, 36 + (r + 7) % 12 + ((r + 7) % 12 < 4 ? 12 : 0), 0.24, d * 3);
@@ -77,6 +78,9 @@ const Som = (() => {
       }
     }
   };
+  // para a aula de batida: uma palhetada marcada no relógio, a percussão inteira ou só a marcação grave, que o microfone quase não pega
+  const palheta = (em, pos, desce, vol = 0.2, dura = 0.3) => (desce ? pos.midi : [...pos.midi].reverse()).forEach((m, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = corda(m); g.gain.setValueAtTime(vol, em); g.gain.setTargetAtTime(0, em + dura, 0.06); s.connect(g).connect(saida); s.start(em + i * 0.007); s.stop(em + dura + 0.4); });
+  const marca = (em, k) => { if (k % 4 === 0) pele(em, k % 8 ? 86 : 105, k % 8 ? 56 : 80, k % 8 ? 0.75 : 0.45, 0.25); };
   // com fone sem fio, o aparelho costuma trocar para o microfone do fone, que abafa o banjo: volta para o do próprio aparelho
   async function melhorMic(f) {
     try {
@@ -112,5 +116,5 @@ const Som = (() => {
   function notas() { an.getFloatFrequencyData(mag); for (let i = 0; i < mag.length; i++) mag[i] = 10 ** (mag[i] / 20); return Musica.notas(mag, ctx.sampleRate, an.fftSize); }
   const altura = () => { an.getFloatTimeDomainData(onda); return Musica.altura(onda.subarray(8192 - 4096), ctx.sampleRate); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { desliga(); ctx?.suspend(); dispatchEvent(new Event('som-parou')); } });
-  return { abre, banda, metro, quadro, nota, acorde, surdo, liga, desliga, nivel, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
+  return { abre, banda, metro, palheta, percussao, marca, quadro, nota, acorde, surdo, liga, desliga, nivel, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
 })();

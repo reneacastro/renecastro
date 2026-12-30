@@ -16,6 +16,7 @@ const Trilha = (() => {
       if (b - a < 2) continue;
       l.push({ k: 's' + a + '-' + b, tipo: 'sequencia', aula: i + 1, de: a, ate: b, seq: linha.slice(a, b).map((e, k) => ({ i: a + k, pos: e.pos })) });
       if (b - a > 3) { l.push({ k: 'p' + a + '-' + b, tipo: 'trecho', aula: i + 1, num: ++num, de: a, ate: b, vel: 0.6 }); usados.add(txt(a, b)); }
+      if (!i) { let m = b; while (m > a + 2 && linha[m - 1].fim - linha[a].ini > 24) m--; l.push({ k: 'b1', tipo: 'batida', aula: 1, parte: 1, de: a, ate: a + 1, vel: 0.6 }, { k: 'b2', tipo: 'batida', aula: 1, parte: 2, de: a, ate: a + 1, vel: 0.6 }, { k: 'b' + a + '-' + m, tipo: 'batida', aula: 1, parte: 3, de: a, ate: m, vel: 0.7 }); } // a mão direita entra logo, com os primeiros acordes da música
     }
     const jan = new Map(); // se sobrou música, entram os pedaços que mais se repetem
     for (let i = 0; i + 8 <= linha.length; i += 8) { const k = txt(i, i + 8); if (new Set(k.split(' ')).size < 2 || usados.has(k)) continue; const o = jan.get(k) || { de: i, ate: i + 8, n: 0 }; o.n++; jan.set(k, o); }
