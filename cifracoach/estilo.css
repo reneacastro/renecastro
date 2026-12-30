@@ -168,3 +168,53 @@ label{display:grid;gap:6px;font-weight:700}
 .tarr .bt{fill:#C9CDD1}.tarr .cd{stroke:#B9AF9C}.tarr.viva .bt{fill:var(--sol)}.tarr.viva .cd{stroke:var(--sol)}
 @media(max-height:740px){.visor{height:22dvh}.cabeca svg{height:28dvh}.cabeca button{width:60px;height:60px}.afina{gap:6px}.diz{min-height:54px}.diz b{font-size:24px}}
 #tampa.cheio{background:var(--fundo)}
+
+/* ---------- acabamento: rosa manda, verde é atmosfera, o resto recua ---------- */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+:root{--vidro:#FFFFFF12;--fio:inset 0 0 0 1px #FFFFFF1C;--sup:#292D31}
+h1{font-size:30px;font-weight:800;letter-spacing:-.01em}h2{font-size:18px;font-weight:750}
+.b{border-radius:16px;font-weight:750;font-size:17px;min-height:54px}
+.pri{background:linear-gradient(#FF8DB7,#FF6BA1);box-shadow:inset 0 1px 0 #FFFFFF66,0 8px 22px -10px #FF7BACAA}
+.sec,.op,.chips button,.ticks button,.cabeca button{background:var(--vidro);box-shadow:var(--fio)}
+.chips button{border-radius:24px;font-weight:650;min-height:44px}.chips [aria-pressed=true],[aria-pressed=true].op{background:var(--tinta);box-shadow:none;font-weight:750}
+input,textarea{border:0;box-shadow:inset 0 0 0 1.5px #7A838B;border-radius:16px}
+.luz{position:absolute;left:0;right:0;top:0;height:380px;z-index:-1;pointer-events:none;background:radial-gradient(90% 100% at 50% 0,var(--luz),#0000);opacity:.42}
+main{position:relative;z-index:0}.palco{isolation:isolate}
+.disc{border-radius:14px;display:block;flex:none;width:64px;height:64px}
+/* abas */
+.abas{background:#17191CF2;border-radius:0;box-shadow:0 -1px 0 #FFFFFF14;padding-top:6px}.abas a{font-weight:600}.abas a[aria-current]{background:none;color:var(--rosa);font-weight:750}
+/* listas: linhas em vez de caixas */
+.trilha{gap:0}.trilha>a{background:none;border-radius:0;padding:12px 0;min-height:78px;box-shadow:0 1px 0 #FFFFFF14}.trilha>a:last-child{box-shadow:none}
+.trilha .n{border-radius:50%;background:var(--vidro);box-shadow:var(--fio);font-size:19px;font-weight:800}.trilha .feito{box-shadow:none}
+.trilha b{font-weight:750}
+.linha{align-items:center;gap:6px;box-shadow:0 1px 0 #FFFFFF14}.linha:last-child{box-shadow:none}.linha>a:first-child{display:flex;align-items:center;gap:14px;min-height:88px;padding:12px 0;color:inherit;text-decoration:none}.trilha .linha b{font-size:18px}.trilha .linha small{display:block;font-size:15px;font-weight:500;line-height:1.35}
+.trilha .nv{font-size:14px!important;font-weight:650!important}.nv::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:#8B9299}.n1::before{background:var(--lima)}.n2::before{background:var(--sol)}.n3::before{background:#FF7F5C}
+.linha>a.aprende{background:none;width:70px;padding:0}.trilha .aprende small{font-size:13px!important}.aprende .anel{width:42px;height:42px;background:radial-gradient(closest-side,var(--fundo) 80%,#0000 82%),conic-gradient(var(--lima) calc(var(--p)*1%),#59616A 0)}
+/* trilha no braço do banjo */
+.dominio{gap:18px;padding-top:14px}.dominio>div:last-child>small{font-size:15px;color:var(--fala);font-weight:600}.capona{position:relative;flex:none}.capona .disc{width:112px;height:112px;border-radius:22px;box-shadow:0 14px 30px -12px #000C}
+.dominio .capona .anel{position:absolute;right:-12px;bottom:-12px;width:62px;height:62px;background:radial-gradient(closest-side,var(--fundo) 80%,#0000 82%),conic-gradient(var(--lima) calc(var(--p)*1%),#59616A 0);box-shadow:0 0 0 5px var(--fundo)}.dominio .capona .anel b{font-size:16px}
+.mapa{gap:0;margin-top:8px;border-radius:14px 0 0 14px}.mapa li+li::before{display:none}
+.mapa li{--c:#F3E9D6;padding-left:96px;min-height:92px;display:grid;align-items:center;
+ background:linear-gradient(#0000 calc(100% - 4px),#F3E9D6 calc(100% - 4px),#8C8172) 0 0/84px 100% no-repeat,linear-gradient(90deg,#0000 15px,var(--c) 15px 18px,#0000 18px 33px,var(--c) 33px 35.4px,#0000 35.4px 50px,var(--c) 50px 52px,#0000 52px 67px,var(--c) 67px 68.4px,#0000 68.4px) 0 0/84px 100% no-repeat,linear-gradient(90deg,#35190F,#5A3020 45%,#2E150C) 0 0/84px 100% no-repeat}
+.mapa li:first-child{border-top:9px solid #0000;border-image:linear-gradient(90deg,#FFF8EC 84px,#0000 84px) 9 0 0}.mapa .feita{--c:var(--lima)}.mapa .preso{--c:#9A8A76}
+.mapa li>*{padding:6px 0;min-height:88px}.mapa li .anel{position:absolute;left:-82px;width:56px;height:56px;box-shadow:0 5px 12px #0009}.mapa li .anel:not(.ok):not(.vez){background:#1F2225;box-shadow:0 0 0 2px #59616A}
+.mapa .atual>*{background:none;outline:0}.mapa .atual .anel{box-shadow:0 0 0 6px #FF7BAC55,0 5px 12px #0009}.mapa .atual .cresce b{font-size:21px}.mapa .cresce>small:first-child{font-weight:650}.mapa .preso .cresce b{font-weight:650}
+/* tocar */
+.modo{background:#0003;box-shadow:var(--fio);border-radius:26px;margin-top:4px}.modo button{border-radius:22px;font-weight:700;font-size:16px}.modo [aria-pressed=true]{background:var(--tinta)}
+#pausar{border-radius:22px;min-height:44px}.carta{background:#292D31E6;box-shadow:var(--fio)}.agora{border:0;box-shadow:0 0 0 2.5px var(--sol),0 18px 40px -18px #FFC94D88}.agora.certo{box-shadow:0 0 0 3px var(--lima),0 18px 40px -14px #C8F16999}
+.canto{flex:1 0 auto;justify-content:center;gap:12px}.canta b{font-size:27px;letter-spacing:-.01em}.canto i{font-size:16px;min-height:20px}.abaixo b{font-size:18px}.abaixo i{font-size:13px;min-height:16px}.comvideo .canta b{font-size:22px}
+.vem{margin:0 -16px -12px;padding:10px 16px;background:#17191C99;box-shadow:0 -1px 0 #FFFFFF14;flex-basis:112px}.vem svg{opacity:1}
+#tampa{background:#1A1D20E8;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}#tampa .op{border-radius:16px;font-size:15px}
+.mini,.forma,.tres div,.erro,.metro,.depois{background:var(--vidro);box-shadow:var(--fio)}.escolha button{background:var(--vidro);border-width:2px;font-weight:700}.escolha [aria-pressed=true]{background:#FF7BAC1F}
+.metro .bate i.on{box-shadow:0 0 24px #FF7BAC}.dica{background:linear-gradient(150deg,#FF97BD,#FF6BA1)}
+/* resultado */
+.nota{background:radial-gradient(120% 140% at 0 0,#14885F,#0B4F38);color:var(--tinta);box-shadow:inset 0 1px 0 #FFFFFF33,0 20px 40px -24px #000}.nota>b{color:var(--lima)}.nota .estr i{color:#FFFFFF38}.nota .estr .on{color:var(--sol)}
+.nota.pct{display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;gap:10px;padding:22px 20px 24px}.nota.pct>.anel{width:168px;height:168px;background:radial-gradient(closest-side,#0C5A40 84%,#0000 85%),conic-gradient(var(--lima) calc(var(--p)*1%),#FFFFFF2B 0);animation:enche .9s cubic-bezier(.2,.8,.2,1)}.nota.pct>.anel b{font-size:52px;font-weight:850;font-stretch:112%;letter-spacing:-.03em}.nota.pct h2{font-size:26px}.nota.pct .estr{font-size:40px;gap:6px}.nota.pct .estr .on{animation:pula .5s backwards}.nota.pct .estr .on:nth-child(1){animation-delay:.5s}.nota.pct .estr .on:nth-child(2){animation-delay:.65s}.nota.pct .estr .on:nth-child(3){animation-delay:.8s}
+@keyframes enche{from{--p:0}}@keyframes pula{from{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.25)}}
+.fita button{height:34px;border-radius:8px}.semana i{background:var(--vidro);box-shadow:var(--fio);border-radius:50%;height:auto;aspect-ratio:1}.semana .ok{box-shadow:none}
+.combo{border-radius:20px}.visor{box-shadow:var(--fio)}.cabeca .ok{background:var(--lima);box-shadow:none}.cabeca svg{filter:drop-shadow(0 16px 20px #0008)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.trilha .n.feito{background:var(--lima);color:var(--escuro)}.trilha .linha>a{background:none;border-radius:0}.trilha .aprende .anel b{font-size:12px}
+.abas{background:#17191C}.metro input[type=range]{box-shadow:none;background:none}.bate i{background:var(--vidro)}
+.dominio h1{font-size:23px;margin:2px 0 6px}
+.cabeca button{background:#33383D;z-index:1}.cabeca button.ok{background:var(--lima)}

@@ -34,7 +34,7 @@ const Pista = (() => {
     }
     c.globalAlpha = 1;
     // braço: a pista cai aqui
-    const bx = cx(canhoto ? 3 : 0) - passo * 0.42, bw = passo * 3.84, hc = (hb - 10) / n; c.fillStyle = '#4A2F22'; c.beginPath(); c.roundRect(bx, yl, bw, hb - 6, [0, 0, 14, 14]); c.fill();
+    const bx = cx(canhoto ? 3 : 0) - passo * 0.42, bw = passo * 3.84, hc = (hb - 10) / n; const mad = c.createLinearGradient(bx, 0, bx + bw, 0); mad.addColorStop(0, '#35190F'); mad.addColorStop(0.45, '#5A3020'); mad.addColorStop(1, '#2E150C'); c.fillStyle = mad; c.beginPath(); c.roundRect(bx, yl, bw, hb - 6, [0, 0, 14, 14]); c.fill();
     c.fillStyle = '#C9B79A'; for (let q = 1; q < n; q++) c.fillRect(bx, yl + hc * q - 1.5, bw, 3);
     c.fillStyle = '#C9CDD1'; c.font = FONTE(13, 700); c.textAlign = 'center'; c.textBaseline = 'middle'; for (let q = 0; q < n; q++) c.fillText(base + q + 1, canhoto ? bx + bw + 13 : bx - 13, yl + hc * (q + 0.5));
     for (let i = 0; i < 4; i++) { c.strokeStyle = '#E9E3D6'; c.lineWidth = 3.4 - i * 0.5; c.beginPath(); c.moveTo(cx(i), yl); c.lineTo(cx(i), h - 6); c.stroke(); }
