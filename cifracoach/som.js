@@ -68,15 +68,17 @@ const Som = (() => {
   }
   async function liga() {
     abre();
-    if (an) return true;
+    if (an && fluxo?.getAudioTracks()[0]?.readyState === 'live') return true; if (an) desliga();
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
     fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     fluxo = await melhorMic(fluxo);
+    if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 800))]); } catch {} } // o pedido de permissão do iPhone pausa o áudio
     fonte = ctx.createMediaStreamSource(fluxo);
     const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 180;
     an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0;
     fonte.connect(f).connect(an);
     todo = ctx.createAnalyser(); todo.fftSize = 8192; todo.smoothingTimeConstant = 0; fonte.connect(todo);
+    const mudo = ctx.createGain(); mudo.gain.value = 0; an.connect(mudo); todo.connect(mudo); mudo.connect(ctx.destination); // o Safari só processa o que chega à saída
     mag = new Float32Array(an.frequencyBinCount); onda = new Float32Array(an.fftSize);
     return true;
   }
@@ -90,5 +92,5 @@ const Som = (() => {
   function notas() { an.getFloatFrequencyData(mag); for (let i = 0; i < mag.length; i++) mag[i] = 10 ** (mag[i] / 20); return Musica.notas(mag, ctx.sampleRate, an.fftSize); }
   const altura = () => { an.getFloatTimeDomainData(onda); return Musica.altura(onda.subarray(8192 - 4096), ctx.sampleRate); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { desliga(); ctx?.suspend(); dispatchEvent(new Event('som-parou')); } });
-  return { abre, banda, quadro, nota, acorde, surdo, liga, desliga, nivel, notas, altura, ligado: () => !!an, calado: () => performance.now() < caladoAte };
+  return { abre, banda, quadro, nota, acorde, surdo, liga, desliga, nivel, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
 })();

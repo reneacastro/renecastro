@@ -134,10 +134,11 @@ const Musica = (() => {
   function altura(x, sr) {
     const W = 2048, max = Math.min(Math.floor(sr / 180), x.length - W - 1), min = Math.floor(sr / 1100), d = new Float32Array(max + 1);
     let e = 0; for (let i = 0; i < W; i++) e += x[i] * x[i];
-    if (Math.sqrt(e / W) < 0.0012) return null;
+    if (Math.sqrt(e / W) < 0.0004) return null;
     let soma = 0; d[0] = 1;
     for (let t = 1; t <= max; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; } soma += s; d[t] = soma ? (s * t) / soma : 1; }
-    for (let t = min; t < max; t++) if (d[t] < 0.15) {
+    let m = 1; for (let t = min; t < max; t++) if (d[t] < m) m = d[t]; if (m > 0.4) return null; const corte = Math.max(0.15, m * 1.25); // corda de banjo é cheia de harmônicos: aceita som menos limpo
+    for (let t = min; t < max; t++) if (d[t] < corte) {
       while (t + 1 < max && d[t + 1] < d[t]) t++;
       const a = d[t - 1], b = d[t], c = d[t + 1], den = a - 2 * b + c;
       return sr / (t + (den ? (a - c) / (2 * den) : 0));

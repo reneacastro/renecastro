@@ -1,8 +1,10 @@
 // Funciona sem internet: tenta a rede e cai na cópia guardada.
-const C = 'cifracoach-16', A = ['./', 'estilo.css', 'musica.js', 'musicas.js', 'som.js', 'video.js', 'nota.js', 'pista.js', 'acervo.js', 'app.js', 'manifest.webmanifest', 'banjo.jpg', 'mao.jpg', 'icone-180.png', 'icone-512.png'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(C).then((c) => c.addAll(A)).then(() => self.skipWaiting())));
+const C = 'cifracoach-2026.12.29-2326', A = ['./', 'estilo.css', 'musica.js', 'musicas.js', 'som.js', 'video.js', 'nota.js', 'pista.js', 'letra.js', 'acervo.js', 'app.js', 'manifest.webmanifest', 'banjo.jpg', 'mao.jpg', 'icone-180.png', 'icone-512.png'];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(C).then((c) => c.addAll(A.map((x) => new Request(x, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('cifracoach-') && x !== C).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
+  if (e.request.url.includes('versao.json')) return; // sempre direto da rede
   if (e.request.method !== 'GET' || !e.request.url.startsWith('http') || /youtube/.test(new URL(e.request.url).host)) return;
-  e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const k = r.clone(); caches.open(C).then((c) => c.put(e.request, k)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || Response.error())));
+  const meu = e.request.url.startsWith(self.location.origin), pede = meu && e.request.mode !== 'navigate' ? new Request(e.request, { cache: 'no-cache' }) : e.request; // pergunta ao servidor se mudou, sem esperar os 10 minutos do cache
+  e.respondWith(fetch(meu && e.request.mode === 'navigate' ? e.request.url : pede, meu ? { cache: 'no-cache' } : undefined).then((r) => { if (r.ok) { const k = r.clone(); caches.open(C).then((c) => c.put(e.request, k)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || Response.error())));
 });
