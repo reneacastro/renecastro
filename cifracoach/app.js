@@ -436,7 +436,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1433'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1442'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -509,6 +509,9 @@ function montaLinha() {
 }
 const relogio = () => { const t = S.F.tempo(); return t + ajuste(t); };
 const fala = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+// no fim do karaokê, tocado até a última troca: convida a gravar. Com nota, só a partir de 7; quem foi mal vê o que melhorar
+const convida = () => rota[0] === 'video' && treino() === 1 && !S.f && S.cabou && (!S.res?.n || S.res.nota >= 7);
+const convite = () => convida() ? `<div class="depois convite"><h2>Agora grave a sua</h2><p>Uns 20 segundos tocando ${esc(S.m.titulo)}. Sai um vídeo com os acordes na tela, pronto para postar.</p><button class="b ${noTreino() ? 'sec' : 'pri'}" data-a="gravar:${esc(rota[1])}">Gravar meu vídeo</button></div>` : '';
 function pintaPalco() {
   const el = $('#din'); if (!el) return; const id = rota[1], f = S.fase, on = S.F.rodando(); $('#pausar').hidden = !(f === 'toca' && on);
   if (S.erro) { el.innerHTML = `<div class="corpo"><h2>${esc(S.erro)}</h2>${/conexão/.test(S.erro) ? '<button class="b pri" data-a="denovo">Tentar de novo</button>' : ''}<a class="b ${/conexão/.test(S.erro) ? 'sec' : 'pri'}" href="#musicas">Escolher outra música</a></div>`; return; }
@@ -522,7 +525,7 @@ function pintaPalco() {
     fone: () => S.fone === 'vaza' ? '<h2>Estou ouvindo a música pelo microfone</h2><p>A nota tem que ser só sua. Ponha o fone, confira se o som saiu nele e teste de novo.</p><button class="b pri" data-a="medefone">Testar de novo</button><button class="b sec" data-a="semnota">Tocar sem nota</button>'
       : S.fone ? `<h2>${S.fone === 'silencio' ? 'Fique em silêncio um instante' : 'Agora a música, ainda sem tocar'}</h2>${ouvido('Conferindo o fone…')}<button class="b sec" data-a="semnota">Cancelar</button>`
       : '<h2>Para valer nota, use fone</h2><p>A música fica no seu ouvido e eu escuto só o banjo. Com fio funciona melhor.</p><button class="b pri" data-a="medefone">Estou de fone</button><button class="b sec" data-a="semnota">Agora não</button>',
-    nota: () => S.f ? fimTrecho() : (S.res?.n ? boletim(S.res, !!sinc()) : `<h1>${S.cabou ? 'Da primeira à última troca' : 'Boa! Amanhã tem mais'}</h1>`) + `${S.pts ? `<p><b>${S.pts.p.toLocaleString('pt-BR')} pontos.</b> Maior sequência: ${S.pts.max}.</p>` : ''}${noTreino() ? '<a class="b pri" href="#hoje">Continuar o treino de hoje</a>' : ''}<button class="b ${noTreino() ? 'sec' : 'pri'}" data-a="denovo">Tocar de novo</button>${rota[0] === 'video' && treino() === 1 && comOriginal(id) ? '<button class="b pre" data-a="modo:2">Agora com a original</button>' : ''}${rota[0] === 'video' ? `<a class="b sec" href="#aprender-${esc(id)}">Treinar os acordes desta música</a>` : ''}${S.pior ? `<button class="b sec" data-a="treinapior:${S.pior}">Treinar a troca mais lenta</button>` : ''}`
+    nota: () => S.f ? fimTrecho() : (S.res?.n ? boletim(S.res, !!sinc()).replace('<div class="fita">', () => convite() + '<div class="fita">') : `<h1>${S.cabou ? 'Da primeira à última troca' : 'Boa! Amanhã tem mais'}</h1>` + convite()) + `${S.pts ? `<p><b>${S.pts.p.toLocaleString('pt-BR')} pontos.</b> Maior sequência: ${S.pts.max}.</p>` : ''}${noTreino() ? '<a class="b pri" href="#hoje">Continuar o treino de hoje</a>' : ''}<button class="b ${noTreino() || convida() ? 'sec' : 'pri'}" data-a="denovo">Tocar de novo</button>${rota[0] === 'video' && treino() === 1 && comOriginal(id) ? '<button class="b pre" data-a="modo:2">Agora com a original</button>' : ''}${rota[0] === 'video' ? `<a class="b sec" href="#aprender-${esc(id)}">Treinar os acordes desta música</a>` : ''}${S.pior ? `<button class="b sec" data-a="treinapior:${S.pior}">Treinar a troca mais lenta</button>` : ''}`
   }[f];
   if (h) el.innerHTML = '<div class="corpo">' + h() + '</div>';
 }
