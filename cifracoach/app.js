@@ -122,7 +122,7 @@ const arte = () => '<img class="arte" src="banjo.jpg" alt="" width="1037" height
 const NIVEL = ['', 'Fácil', 'Média', 'Difícil'];
 const disco = (n, v) => `<span class="disco v${v}">${n}</span>`;
 const nivelDe = (id) => { const a = Acervo.pega(id); if (a) return a.n; const m = musica(id); return m.pos.length <= 6 ? 1 : m.pos.length <= 9 ? 2 : 3; };
-const linhaMusica = (id, t, a, n, v, extra) => (pronta(id) ? (h) => `<div class="linha">${h}<button data-a="antes:${esc(id)}" aria-label="Escolher as posições de ${esc(t)}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14M5 4v16M9.7 4v16M14.3 4v16M19 4v16M5 10h14M5 16h14"/><circle cx="9.7" cy="13" r="2" fill="currentColor"/><circle cx="14.3" cy="7" r="2" fill="currentColor"/></svg><small>Posições</small></button></div>` : String)(`<a href="#${pronta(id) ? 'video' : 'musica'}-${esc(id)}">${n ? disco(n, v) : '<span class="disco v2">+</span>'}<span class="cresce"><b>${esc(t || 'Sem nome')}</b><small>${esc([a, extra || (n ? NIVEL[v].toLowerCase() + ', ' + n + ' posições' : 'colar a cifra')].filter(Boolean).join(' · '))}</small></span></a>`);
+const linhaMusica = (id, t, a, n, v, extra) => (pronta(id) ? (h) => `<div class="linha">${h}<button data-a="antes:${esc(id)}" aria-label="Escolher as posições de ${esc(t)}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14M5 4v16M9.7 4v16M14.3 4v16M19 4v16M5 10h14M5 16h14"/><circle cx="9.7" cy="13" r="2" fill="currentColor"/><circle cx="14.3" cy="7" r="2" fill="currentColor"/></svg><small>Posições</small></button></div>` : String)(`<a href="#${pronta(id) ? 'video' : !Acervo.lista.length && id.startsWith('ac') ? 'libera' : 'musica'}-${esc(id)}">${n ? disco(n, v) : '<span class="disco v2">+</span>'}<span class="cresce"><b>${esc(t || 'Sem nome')}</b><small>${esc([a, extra || (n ? NIVEL[v].toLowerCase() + ', ' + n + ' posições' : 'colar a cifra')].filter(Boolean).join(' · '))}</small></span></a>`);
 const minhaLinha = (m) => { const x = musica(m.id); return linhaMusica(m.id, m.titulo, m.artista, x.pos.length, x.pos.length ? nivelDe(m.id) : 0, recorde(m.id) != null && 'melhor nota ' + virg(recorde(m.id))); };
 const virg = (n) => String(n).replace('.', ',');
 const sei = (id) => (D.sabe[id] || 0) >= 4;
@@ -148,16 +148,18 @@ const LETRAS_DE = { jogo: 24863037 }, letraDe = (id) => LETRAS_DE[id] || Acervo.
 const pronta = (id) => !!letraDe(id) && !!(Prontas[id] || Acervo.pronta(id))?.s?.length;
 const comOriginal = (id) => { const p = Prontas[id] || Acervo.pronta(id); return vids(p).some((v) => p.c?.[v]); };
 const visiveis = () => D.musicas.filter((m) => m.texto || pronta(m.id));
-const FILTRO = { q: '', f: 'todas', n: 40 };
+const FILTRO = { q: '', f: 'todas', e: '', n: 40 }, ESTILOS = [['', 'Todos os estilos'], ['s', 'Samba'], ['p', 'Pagode'], ['m', 'MPB']], ESTILO_DE = { jogo: 'p' };
 function achaMusicas() {
   const q = FILTRO.q.split(/\s+/).map(Acervo.chave).filter(Boolean), f = FILTRO.f, minhas = new Set(D.musicas.map((m) => m.id));
-  const l = [...visiveis().map((m) => ({ minha: m, ok: Prontas[m.id] || Acervo.pega(m.id)?.ok, b: Acervo.chave(m.titulo) + ' ' + Acervo.chave(m.artista || '') })), ...Acervo.prontas.filter((x) => !minhas.has(x.id) && !(Acervo.chave(x.t) === 'conselho' || Acervo.chave(x.t) === 'coracaoradiante'))];
-  return l.filter((x) => q.every((w) => x.b.includes(w)) && (f === 'todas' || ( x.minha ? f === 'sei' ? musica(x.minha.id).pos.length && musica(x.minha.id).pos.every((p) => sei(p.id)) : musica(x.minha.id).pos.length && nivelDe(x.minha.id) === +f : f === 'sei' ? [...seqIds(x).keys()].every(sei) : x.n === +f))).sort((a, b) => !!b.minha - !!a.minha || (f === 'todas' && !q.length ? !!b.ok - !!a.ok || a.n - b.n || a.p - b.p : 0));
+  const l = [...visiveis().map((m) => ({ minha: m, ok: Prontas[m.id] || Acervo.pega(m.id)?.ok, b: Acervo.chave(m.titulo) + ' ' + Acervo.chave(m.artista || '') })), ...(Acervo.lista.length ? Acervo.prontas : Acervo.nomes).filter((x) => !minhas.has(x.id) && !(Acervo.chave(x.t) === 'conselho' || Acervo.chave(x.t) === 'coracaoradiante'))];
+  return l.filter((x) => q.every((w) => x.b.includes(w)) && (!FILTRO.e || (x.minha ? ESTILO_DE[x.minha.id] || Acervo.pega(x.minha.id)?.e : x.e) === FILTRO.e) && (f === 'todas' || ( x.minha ? f === 'sei' ? musica(x.minha.id).pos.length && musica(x.minha.id).pos.every((p) => sei(p.id)) : musica(x.minha.id).pos.length && nivelDe(x.minha.id) === +f : f === 'sei' ? !x.preso && [...seqIds(x).keys()].every(sei) : x.n === +f))).sort((a, b) => !!b.minha - !!a.minha || (f === 'todas' && !q.length ? !!b.ok - !!a.ok || a.n - b.n || a.p - b.p : 0));
 }
-const totalMusicas = () => { const { q, f } = FILTRO; FILTRO.q = ''; FILTRO.f = 'todas'; const n = achaMusicas().length; FILTRO.q = q; FILTRO.f = f; return n; };
-const listaH = () => { const l = achaMusicas(); return (l.length ? `<p class="sub" aria-live="polite">${l.length} ${l.length > 1 ? 'músicas' : 'música'}</p><nav class="trilha">${l.slice(0, FILTRO.n).map((x) => x.minha ? minhaLinha(x.minha) : linhaMusica(x.id, x.t, x.a, seqIds(x).size || x.p, x.n)).join('')}</nav>` : `<p>${FILTRO.f === 'sei' ? 'As suas primeiras estão chegando. Cada aula abre músicas aqui.' : 'Essa ainda não está na roda. Que tal outra?'}</p>`) + (l.length > FILTRO.n ? '<button class="b sec" data-a="mais">Mostrar mais</button>' : ''); };
-T.musicas = () => (Video.prepara(), 0) || `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Qual vai ser hoje?</h1>${totalMusicas() > 8 ? `<input id="busca" type="search" aria-label="Buscar por música ou artista" placeholder="Música ou artista" value="${esc(FILTRO.q)}" autocapitalize="off" autocorrect="off"><div class="chips">${[['todas', 'Todas'], ['sei', 'Já sei tocar'], ['1', 'Fáceis'], ['2', 'Médias'], ['3', 'Difíceis']].map(([k, t]) => chip(t, FILTRO.f === k, 'filtro:' + k)).join('')}</div>` : ''}
-  ${Acervo.lista.length ? '' : `<div class="dica"><h2>Tem mais samba esperando você</h2><label for="cod">Código do acervo<input id="cod" style="background:#fff;color:#16181A;border-color:#16181A" autocapitalize="off" autocorrect="off" autocomplete="off"></label><button class="b" data-a="acervo">Abrir</button></div>`}<div id="lista" style="display:grid;gap:12px">${listaH()}</div></div>${abas('musicas')}`;
+const totalMusicas = () => { const { q, f, e } = FILTRO; Object.assign(FILTRO, { q: '', f: 'todas', e: '' }); const n = achaMusicas().length; Object.assign(FILTRO, { q, f, e }); return n; };
+const listaH = () => { const l = achaMusicas(); return (l.length ? `<p class="sub" aria-live="polite">${l.length} ${l.length > 1 ? 'músicas' : 'música'}</p><nav class="trilha">${l.slice(0, FILTRO.n).map((x) => x.minha ? minhaLinha(x.minha) : linhaMusica(x.id, x.t, x.a, x.preso ? x.p : seqIds(x).size || x.p, x.n)).join('')}</nav>` : `<p>${FILTRO.f === 'sei' ? 'As suas primeiras estão chegando. Cada aula abre músicas aqui.' : 'Essa ainda não está na roda. Que tal outra?'}</p>`) + (l.length > FILTRO.n ? '<button class="b sec" data-a="mais">Mostrar mais</button>' : ''); };
+T.musicas = () => (Video.prepara(), 0) || `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Qual vai ser hoje?</h1><input id="busca" type="search" aria-label="Buscar por música ou artista" placeholder="Nome da música ou artista" value="${esc(FILTRO.q)}" autocapitalize="off" autocorrect="off" autocomplete="off"><div class="chips" role="group" aria-label="Estilo">${ESTILOS.map(([k, t]) => chip(t, FILTRO.e === k, 'estilo:' + k)).join('')}</div><div class="chips" role="group" aria-label="Nível">${[['todas', 'Todas'], ['sei', 'Já sei tocar'], ['1', 'Fáceis'], ['2', 'Médias'], ['3', 'Difíceis']].map(([k, t]) => chip(t, FILTRO.f === k, 'filtro:' + k)).join('')}</div>
+  <div id="lista" style="display:grid;gap:12px">${listaH()}</div></div>${abas('musicas')}`;
+// primeira música tocada neste aparelho: libera uma vez e nunca mais pergunta
+T.libera = (id) => { const x = Acervo.nomes.find((y) => y.id === id); return topo('', 'Só desta vez') + `<div class="corpo"><h1>${esc(x?.t || 'Sua música')}${x ? ' já vai tocar' : ''}</h1><p>Libere este aparelho uma vez. Depois é só escolher a música e sair tocando.</p><label for="cod">Seu código<input id="cod" autocapitalize="off" autocorrect="off" autocomplete="off"></label><div class="cresce"></div><button class="b pri" data-a="acervo:${esc(id || '')}">Liberar e tocar</button></div>`; };
 const OPC = (k, l) => `<div class="escolha">${l.map(([v, t, x]) => `<button data-a="opcao:${k}:${v}" aria-pressed="${String(D[k]) === String(v)}">${t}${x ? `<small>${x}</small>` : ''}</button>`).join('')}</div>`;
 T.bemvindo = () => {
   const p = S.bv || 0, pt = `<div class="etapas" role="img" aria-label="Tela ${p + 1} de 4">${[0, 1, 2, 3].map((i) => `<i class="${i <= p ? 'ok' : ''}" style="${i > p ? 'background:var(--sup2)' : ''}"></i>`).join('')}</div>`;
@@ -390,7 +392,8 @@ const A = {
   bvfim() { D.visto = 1; salva(); navigator.storage?.persist?.().catch(() => {}); /* pede ao aparelho para não apagar o que a pessoa escolheu */ if (S.bv === 3 && D.nivel === 1) ['7:M', '2:7', '0:M'].forEach((x) => (D.sabe[x] = 9)); S = {}; const h = S.bv, n = D.nivel; vai(n === 2 ? 'musicas' : n === 1 ? (voltaDe = 'trocar', 'afinador') : n === 0 ? 'mao' : ''); pinta(); scrollTo(0, 0); },
   rever() { D.visto = 0; salva(); vai(''); },
   filtro(f) { FILTRO.f = f; FILTRO.n = 40; pinta(); }, mais() { FILTRO.n += 60; $('#lista').innerHTML = listaH(); },
-  async acervo() { const b = $('[data-a=acervo]'), c = $('#cod').value; if (!c.trim()) return; b.disabled = true; b.textContent = 'Abrindo…'; try { const n = await Acervo.abre(c); pinta(); avisa(n + ' músicas abertas neste aparelho.'); } catch (e) { b.disabled = false; b.textContent = 'Abrir'; avisa(e.message === 'rede' || e.name === 'TypeError' ? 'Sem conexão. Tente de novo com internet.' : 'Esse código não abre o acervo. Confira e tente de novo.'); } },
+  estilo(e = '') { FILTRO.e = e; FILTRO.n = 40; pinta(); },
+  async acervo(id) { const b = $('[data-a^=acervo]'), c = $('#cod').value; if (!c.trim()) return; b.disabled = true; b.textContent = 'Abrindo…'; try { await Acervo.abre(c); location.replace('#' + (id && pronta(id) ? 'video-' + id : 'musicas')); } catch (e) { b.disabled = false; b.textContent = 'Liberar e tocar'; avisa(e.message === 'rede' || e.name === 'TypeError' ? 'Sem conexão. Tente de novo com internet.' : 'Esse código não abre o acervo. Confira e tente de novo.'); } },
   afinou() { D.afinado = dia(); feito('afinador'); marcaHoje('afina'); const v = voltaDe; voltaDe = null; vai(v ?? (noTreino() ? 'hoje' : D.feito.montar ? '' : 'montar')); },
   afinaja() { voltaDe = location.hash.slice(1); vai('afinador'); },
   reteste() { S = {}; pinta(); },
@@ -399,7 +402,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-0019'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-0835'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -571,12 +574,12 @@ Object.assign(A, {
 let voltaDe = null, proxS = null, trava;
 // botões principais presos embaixo: dá para pausar e avançar sem rolar
 function prende() { if ($('.abas') || $('.nota')) return; const c = $('.corpo>.cresce:last-of-type') || [...app.querySelectorAll('.corpo>.cresce')].pop(); if (!c?.nextSibling) return; const d = document.createElement('div'); d.className = 'pe'; while (c.nextSibling) d.append(c.nextSibling); if (d.children.length) c.after(d); }
-function pinta() { if (PALCO[rota[0]] && $('#din')) return pintaPalco(); const y = scrollY; app.innerHTML = (T[rota[0]] || T.inicio)(...rota.slice(1)); prende(); const c = $('.chips'), s = c && $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 40; app.classList.toggle('comabas', !!$('.abas')); scrollTo(0, y); }
+function pinta() { if (PALCO[rota[0]] && $('#din')) return pintaPalco(); const y = scrollY; app.innerHTML = (T[rota[0]] || T.inicio)(...rota.slice(1)); prende(); for (const c of app.querySelectorAll('.chips')) { const s = $('[aria-pressed=true]', c); if (s) c.scrollLeft = s.offsetLeft - 40; } app.classList.toggle('comabas', !!$('.abas')); scrollTo(0, y); }
 const veste = () => document.documentElement.classList.toggle('grande', !!D.grande);
 async function abre() {
   const h = decodeURIComponent(location.hash.slice(1)), p = h.split('-'); rota = h ? [p[0], p[1], p.slice(2).join('-').replace('~', '>')].filter(Boolean) : ['inicio'];
   if (h === '') { if (D.hoje) D.hoje.on = false; }
-  if (rota[0] === 'acervo' && rota[1]) { history.replaceState(null, '', '#musicas'); rota = ['musicas']; Acervo.abre(h.slice(7)).then((n) => { if (rota[0] === 'musicas') pinta(); avisa(n + ' músicas abertas neste aparelho.'); }, () => avisa('Não consegui abrir o acervo com esse link.')); }
+  if (rota[0] === 'acervo' && rota[1]) { history.replaceState(null, '', '#musicas'); rota = ['musicas']; Acervo.abre(h.slice(7)).then(() => { if (rota[0] === 'musicas') pinta(); avisa(Acervo.prontas.length + ' músicas prontas para tocar.'); }, () => avisa('Não consegui abrir o acervo com esse link.')); }
   if (rota[0] !== 'afinador') voltaDe = null;
   Video.fecha(); Som.banda.fecha(); Som.metro.para(); S = proxS || {}; proxS = null; picoAntes = 0; quadro = Q[rota[0]] || null; Som.desliga();
   app.innerHTML = ''; pinta(); scrollTo(0, 0); if (PALCO[rota[0]]) abrePalco();
@@ -589,7 +592,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) S.F?.
 addEventListener('som-parou', () => { Som.metro.para(); trava = null; S.F?.pausa(); pinta(); });
 let antes = performance.now();
 (function gira(n) { const dt = Math.min(0.1, Math.max(0, (n - antes) / 1000)); antes = n; try { quadro?.(dt); } catch (e) { console.error(e); quadro = null; } requestAnimationFrame(gira); })(antes);
-veste(); abre(); Acervo.renova();
+veste(); abre(); Acervo.renova(); Acervo.indice().then((mudou) => { if (mudou && rota[0] === 'musicas' && document.activeElement?.id !== 'busca') pinta(); else if (mudou && rota[0] === 'musicas') $('#lista').innerHTML = listaH(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 // saiu versão nova: troca sozinho, menos no meio de uma música, da escuta ou de um texto sendo escrito
 let viu = 0;

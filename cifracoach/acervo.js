@@ -17,6 +17,9 @@ const Acervo = (() => {
     return m.length;
   }
   const renova = () => { if (g) abre(g.codigo).catch(() => {}); };
+  // o índice é aberto: só nome, artista, estilo e nível, para a busca achar tudo mesmo antes de o aparelho ser liberado. Acordes nunca vão nele
+  const KI = 'cifracoach-indice'; let ind = []; try { ind = JSON.parse(localStorage.getItem(KI)) || []; } catch {}
+  const indice = () => fetch('indice.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : null).then((l) => { if (!l) return false; const mudou = JSON.stringify(l) !== JSON.stringify(ind); ind = l; try { localStorage.setItem(KI, JSON.stringify(l)); } catch {} return mudou; }).catch(() => false);
   function pronta(id) { // trechos de pelo menos 8 trocas, sempre no fim de uma linha da cifra
     const x = idx.get(id); if (!x) return null;
     if (x.pr) return x.pr; const partes = []; let at = [];
@@ -24,5 +27,5 @@ const Acervo = (() => {
     if (at.length) at.length < 4 && partes.length ? partes[partes.length - 1].push(...at) : partes.push(at);
     return (x.pr = { partes: partes.map((p, i) => ['Trecho ' + (i + 1), p.join(' '), 1]), ritmo: false, ok: !!x.ok, vs: x.y, s: x.s, c: x.cal, fontes: [x.f, x.ok].filter(Boolean).map((u) => [new URL(u).host.replace(/^www\./, ''), u]) });
   }
-  return { abre, renova, pronta, chave, pega: (id) => idx.get(id), get lista() { return lista; }, get prontas() { return lista.filter((x) => x.l && x.s?.length); } };
+  return { abre, renova, indice, get nomes() { return ind.map((x) => ({ ...x, id: 'ac' + chave(x.t + x.a), b: chave(x.t) + ' ' + chave(x.a), preso: true })); }, pronta, chave, pega: (id) => idx.get(id), get lista() { return lista; }, get prontas() { return lista.filter((x) => x.l && x.s?.length); } };
 })();

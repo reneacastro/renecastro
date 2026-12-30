@@ -1,7 +1,17 @@
 // Som: banjo sintético, base de samba e microfone.
 const Som = (() => {
   let ctx, saida, fluxo, fonte, an, todo, mag, onda, pre = {}, caladoAte = 0;
+  // no iPhone, som de página obedece à chave de silencioso; como "tocador", sai mesmo com ela ligada. Com microfone, a sessão muda
+  const sessao = (tipo) => { try { if (navigator.audioSession && navigator.audioSession.type !== tipo) navigator.audioSession.type = tipo; } catch {} };
+  // às vezes o iPhone diz que o áudio está ligado, mas o relógio dele não anda: troca por um novo, ainda dentro do toque da pessoa
+  function vigia() {
+    const c = ctx, t = c.currentTime; setTimeout(() => {
+      if (c !== ctx || document.hidden || an || c.currentTime > t || !(metro.on || banda.on)) return;
+      c.close().catch(() => {}); ctx = null; pre = {}; ruidoB = null; abre(); if (metro.on) metro.liga(false); if (banda.on) { banda.c0 = ctx.currentTime + 0.12; banda.k = Math.ceil(banda.p / banda.pulso - 0.001); }
+    }, 900);
+  }
   function abre() {
+    if (!fluxo) sessao('playback');
     if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); saida = ctx.createDynamicsCompressor(); saida.connect(ctx.destination); }
     if (ctx.state !== 'running') ctx.resume();
     return ctx;
@@ -37,12 +47,12 @@ const Som = (() => {
   function chia(em, vol, corte, dura) { if (!ruidoB) { ruidoB = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate); const y = ruidoB.getChannelData(0); for (let i = 0; i < y.length; i++) y[i] = Math.random() * 2 - 1; } const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruidoB; f.type = 'highpass'; f.frequency.value = corte; g.gain.setValueAtTime(vol, em); g.gain.exponentialRampToValueAtTime(0.001, em + dura); s.connect(f).connect(g).connect(saida); s.start(em); s.stop(em + dura + 0.02); }
   function pele(em, de, ate, vol, dura) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(de, em); o.frequency.exponentialRampToValueAtTime(ate, em + 0.1); g.gain.setValueAtTime(vol, em); g.gain.exponentialRampToValueAtTime(0.001, em + dura); o.connect(g).connect(saida); o.start(em); o.stop(em + dura + 0.03); }
   function grave(em, midi, vol, dura) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = Musica.hz(midi); g.gain.setValueAtTime(0.001, em); g.gain.exponentialRampToValueAtTime(vol, em + 0.015); g.gain.exponentialRampToValueAtTime(0.001, em + dura); o.connect(g).connect(saida); o.start(em); o.stop(em + dura + 0.03); }
-  function clique(em, forte) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = forte ? 1760 : 1175; g.gain.setValueAtTime(forte ? 0.3 : 0.17, em); g.gain.exponentialRampToValueAtTime(0.001, em + 0.045); o.connect(g).connect(saida); o.start(em); o.stop(em + 0.06); }
+  function clique(em, forte) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = forte ? 1760 : 1175; g.gain.setValueAtTime(forte ? 0.75 : 0.5, em); g.gain.exponentialRampToValueAtTime(0.001, em + 0.07); o.connect(g).connect(saida); o.start(em); o.stop(em + 0.09); }
   function percussao(em, k) { const b = ((k % 16) + 16) % 16, c = b % 8; if (c === 0) pele(em, 105, 80, 0.3, 0.16); if (c === 4) pele(em, 86, 56, 0.75, 0.42); chia(em, [0.13, 0.05, 0.06, 0.11, 0.12, 0.05, 0.07, 0.1][c], 6500, 0.05); if ([0, 2, 5, 7, 9, 11, 12, 14].includes(b)) pele(em, 900, 820, 0.05, 0.05); } // surdo, pandeiro e tamborim
   // ---------- metrônomo do treino livre: som marcado com antecedência pelo relógio do áudio ----------
   const metro = {
     on: false, bpm: 72, tempos: 2, samba: false, fila: [],
-    liga() { abre(); metro.on = true; metro.k = 0; metro.em = ctx.currentTime + 0.12; metro.fila = []; }, para() { metro.on = false; metro.fila = []; },
+    liga(olha = true) { abre(); if (olha) vigia(); metro.on = true; metro.k = 0; metro.em = ctx.currentTime + 0.12; metro.fila = []; }, para() { metro.on = false; metro.fila = []; },
     gira() { // devolve a batida que está soando
       if (!metro.on) return -1; if (metro.em < ctx.currentTime - 0.3) metro.em = ctx.currentTime + 0.05;
       while (metro.em < ctx.currentTime + 0.25) { const n = metro.k % 4; if (metro.samba) percussao(metro.em, metro.k); else if (!n) clique(metro.em, (metro.k / 4) % metro.tempos === 0); if (!n) metro.fila.push([metro.em, (metro.k / 4) % (metro.samba ? 2 : metro.tempos)]); metro.k++; metro.em += 15 / metro.bpm; }
@@ -53,7 +63,7 @@ const Som = (() => {
     p: 0, on: false, v: 1, k: 0, pulso: 0.2, posDe: null, so: false, metro: false,
     monta(pulso, ini, posDe) { Object.assign(banda, { pulso, posDe, p: ini, on: false, k: Math.ceil(ini / pulso - 0.001) }); },
     tempo() { return banda.on ? banda.p + (ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - banda.c0) * banda.v : banda.p; },
-    toca() { abre(); if (banda.on) return; banda.c0 = ctx.currentTime + 0.12; banda.on = true; banda.k = Math.ceil(banda.p / banda.pulso - 0.001); },
+    toca() { abre(); if (banda.on) return; vigia(); banda.c0 = ctx.currentTime + 0.12; banda.on = true; banda.k = Math.ceil(banda.p / banda.pulso - 0.001); },
     pausa() { if (banda.on) { banda.p = banda.tempo(); banda.on = false; } }, vai(t) { const on = banda.on; banda.on = false; banda.p = t; if (on) banda.toca(); },
     velocidade(v) { const on = banda.on; banda.pausa(); banda.v = v; if (on) banda.toca(); }, fecha() { banda.on = false; }, tocando: () => banda.on, rodando: () => banda.on, pronto: () => true,
     gira() {
@@ -80,7 +90,7 @@ const Som = (() => {
     abre();
     if (an && fluxo?.getAudioTracks()[0]?.readyState === 'live') return true; if (an) desliga();
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
-    fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    sessao('play-and-record'); try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { sessao('playback'); throw e; }
     fluxo = await melhorMic(fluxo);
     if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 800))]); } catch {} } // o pedido de permissão do iPhone pausa o áudio
     fonte = ctx.createMediaStreamSource(fluxo);
@@ -92,7 +102,7 @@ const Som = (() => {
     mag = new Float32Array(an.frequencyBinCount); onda = new Float32Array(an.fftSize);
     return true;
   }
-  function desliga() { fluxo?.getTracks().forEach((t) => t.stop()); fonte?.disconnect(); an = todo = fluxo = fonte = null; }
+  function desliga() { fluxo?.getTracks().forEach((t) => t.stop()); fonte?.disconnect(); if (fluxo) sessao('playback'); an = todo = fluxo = fonte = null; }
   function quadro() { // notas agudas e graves do que está tocando, para a sincronia
     const m = new Float32Array(4096), a = Array(12).fill(0), g = Array(12).fill(0), p = ctx.sampleRate / 8192; todo.getFloatFrequencyData(m);
     for (let i = Math.ceil(50 / p); i * p < 2000; i++) { const f = i * p, n = 12 * Math.log2(f / 440) + 69, k = Math.round(n); (f < 260 ? g : a)[k % 12] += 10 ** (m[i] / 40) * Math.exp(-((n - k) ** 2) / 0.08); }
