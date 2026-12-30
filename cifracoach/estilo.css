@@ -242,3 +242,10 @@ main{position:relative;z-index:0}.palco{isolation:isolate}
 
 /* liga da semana */
 .liga{list-style:none;margin:0;padding:0;display:grid;gap:8px}.liga li{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;background:var(--vidro);box-shadow:var(--fio)}.liga b{min-width:38px;font-variant-numeric:tabular-nums}.liga span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.liga small{display:block;font-size:14px;font-weight:500;color:var(--fala)}.liga em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}.liga .eu{background:#FF7BAC1F;box-shadow:inset 0 0 0 2px var(--rosa)}
+
+/* classificados */
+.anuns{display:grid;gap:10px}.anun{display:grid;gap:4px;padding:14px 16px;border-radius:18px;background:var(--vidro);box-shadow:var(--fio);color:inherit;text-decoration:none;overflow-wrap:anywhere}.anun b{font-size:19px}.anun small{font-size:15px;color:var(--fala)}.anun em{font-style:normal;font-weight:700}.texto{white-space:pre-line;overflow-wrap:anywhere}
+textarea.normal{font-family:inherit;white-space:pre-wrap;height:120px;font-size:17px}select{font:inherit;font-size:17px;color:inherit;background:var(--fundo2);border:0;box-shadow:inset 0 0 0 1.5px #7A838B;border-radius:16px;padding:13px 14px;width:100%;min-height:50px}.aceite{grid-template-columns:auto 1fr;align-items:start;gap:12px;font-weight:500;font-size:16px;line-height:1.4}.aceite input{width:24px;height:24px;margin:0;accent-color:var(--rosa);box-shadow:none}.erroform{font-weight:700;color:#FFB4CF}[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--rosa)}
+.lin{list-style:none;margin:0;padding:0;display:grid;gap:8px}.lin li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--vidro);box-shadow:var(--fio)}.lin span{flex:1;min-width:0;overflow-wrap:anywhere}.lin small{display:block;color:var(--fala);font-size:14px}
+button.anun{border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
+.reta>div:first-child{grid-template-columns:1fr}.reta>div:first-child small{grid-column:auto}
