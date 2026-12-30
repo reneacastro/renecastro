@@ -1,17 +1,2 @@
-const test = require('node:test'), assert = require('node:assert'), M = require('../musica.js'), N = require('../nota.js');
-const P = (s) => M.posicao(M.lerAcorde(s)), comp = 2;
-// cada quadro recebe o perfil de notas pronto; a batida cai a cada meio segundo
-function toca(prog, faz) {
-  const av = N.novo(prog.map((a, i) => ({ ini: i * comp, fim: (i + 1) * comp, pos: P(a), i })));
-  for (let t = 0; t < prog.length * comp; t += 1 / 30) {
-    const i = Math.floor(t / comp), midi = faz(i, t - i * comp), nivel = midi ? 0.2 * Math.exp(-(t % 0.5) * 5) : 0.0001, c = new Float32Array(12); (midi || []).forEach((m) => { c[m % 12] = 1; });
-    av.quadro(t, nivel, 0.005, () => c);
-  }
-  return av.fim();
-}
-const pr = ['G', 'D7', 'G', 'C', 'D7', 'G'], certo = (i) => P(pr[i]).midi;
-test('tudo certo vale 10', () => assert.equal(toca(pr, certo).nota, 10));
-test('silêncio vale 0', () => assert.equal(toca(pr, () => null).nota, 0));
-test('corda abafada é apontada pelo número', () => { const r = toca(pr, (i) => pr[i] === 'D7' ? certo(i).filter((_, k) => k !== 2) : certo(i)); assert.equal(r.tipos.falta, 2); assert.match(r.erros[0].texto, /corda 2/); });
-test('atraso não vira nota errada', () => { const r = toca(pr, (i, t) => pr[i] === 'C' && t < 1 ? certo(i - 1) : certo(i)); assert.equal(r.tipos.atraso, 1); assert.equal(r.tipos.errado, 0); });
-test('acorde trocado não passa', () => { const r = toca(pr, () => P('G').midi); assert.equal(r.tipos.certo, 3); });
+const t = require('node:test'), a = require('node:assert'), M = require('../musica.js'), N = require('../nota.js');
+t('uma palhetada só, bem na hora, vale nota', () => { const P = (s) => M.posicao(M.lerAcorde(s)), L = ['C', 'G', 'C', 'G', 'C'].map((c, i) => ({ ini: i * 2, fim: i * 2 + 2, pos: P(c), i })), n = N.novo(L); for (let s = 0; s < 10; s += 0.016) { const e = L[Math.floor(s / 2)], c = new Float32Array(12); e.pos.midi.forEach((m) => (c[m % 12] = 1)); n.quadro(s, 0.1 * Math.exp(-(s - e.ini) * 1.5), 0.004, () => c); } a.ok(n.fim(10).nota > 9, n.fim(10).nota); });

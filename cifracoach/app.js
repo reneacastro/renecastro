@@ -120,14 +120,14 @@ const arte = () => '<img class="arte" src="banjo.jpg" alt="" width="1037" height
 const NIVEL = ['', 'Fácil', 'Média', 'Difícil'];
 const disco = (n, v) => `<span class="disco v${v}">${n}</span>`;
 const nivelDe = (id) => { const a = Acervo.pega(id); if (a) return a.n; const m = musica(id); return m.pos.length <= 6 ? 1 : m.pos.length <= 9 ? 2 : 3; };
-const linhaMusica = (id, t, a, n, v, extra) => `<a href="#musica-${esc(id)}">${n ? disco(n, v) : '<span class="disco v2">+</span>'}<span class="cresce"><b>${esc(t || 'Sem nome')}</b><small>${esc([a, extra || (n ? NIVEL[v].toLowerCase() + ', ' + n + ' posições' : 'colar a cifra')].filter(Boolean).join(' · '))}</small></span></a>`;
+const linhaMusica = (id, t, a, n, v, extra) => `<a href="#${pronta(id) ? 'video' : 'musica'}-${esc(id)}">${n ? disco(n, v) : '<span class="disco v2">+</span>'}<span class="cresce"><b>${esc(t || 'Sem nome')}</b><small>${esc([a, extra || (n ? NIVEL[v].toLowerCase() + ', ' + n + ' posições' : 'colar a cifra')].filter(Boolean).join(' · '))}</small></span></a>`;
 const minhaLinha = (m) => { const x = musica(m.id); return linhaMusica(m.id, m.titulo, m.artista, x.pos.length, x.pos.length ? nivelDe(m.id) : 0, recorde(m.id) != null && 'melhor nota ' + virg(recorde(m.id))); };
 const virg = (n) => String(n).replace('.', ',');
 const sei = (id) => (D.sabe[id] || 0) >= 4;
 const seqIds = (x) => x.ids ??= (() => { const v = new Map(); for (const c of new Set(x.c.split(/[ |]/))) { const p = M.posicao(M.transpoe(M.simplifica(M.lerAcorde(c)), x.tom)); if (p) v.set(p.id, p); } return v; })();
 function proximaPosicao() { // qual posição nova abre mais músicas
   const c = new Map(); let abertas = 0;
-  for (const x of Acervo.lista) { const f = [...seqIds(x).values()].filter((p) => !sei(p.id)); if (!f.length) abertas++; f.forEach((p) => { const o = c.get(p.id) || { p, ja: 0, em: 0 }; o.em++; if (f.length === 1) o.ja++; c.set(p.id, o); }); }
+  for (const x of Acervo.prontas) { const f = [...seqIds(x).values()].filter((p) => !sei(p.id)); if (!f.length) abertas++; f.forEach((p) => { const o = c.get(p.id) || { p, ja: 0, em: 0 }; o.em++; if (f.length === 1) o.ja++; c.set(p.id, o); }); }
   const l = [...c.values()].sort((a, b) => b.ja - a.ja || b.em - a.em); return { abertas, m: l[0] };
 }
 T.inicio = () => {
@@ -137,21 +137,22 @@ T.inicio = () => {
   return `<div class="capa">${arte()}<a class="eng" href="#ajustes" aria-label="Ajustes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a><h1 style="max-width:330px">${h ? (feitas === n ? 'Hoje você mandou bem' : 'Hoje tem samba') : esc(prox[1])}</h1><div class="etapas" role="img" aria-label="${feitas} de ${n} etapas feitas">${Array.from({ length: n }, (_, i) => `<i class="${i < feitas ? 'ok' : ''}"></i>`).join('')}</div><a class="b pri" href="#${h ? 'hoje' : prox[0]}">${feitas ? feitas === n ? 'Ver o treino' : 'Continuar' : 'Bora tocar'}</a></div>
   <div class="corpo" style="padding-top:20px"><div class="semana" role="img" aria-label="Treinos nos últimos sete dias: ${dias.filter((d) => D.dias[d.toLocaleDateString('sv')]).length}">${dias.map((d) => { const ok = D.dias[d.toLocaleDateString('sv')]; return `<span><i class="${ok ? 'ok' : ''}">${ok ? '✓' : d.getDate()}</i>${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()]}</span>`; }).join('')}</div>
   ${pp?.m ? `<div class="dica"><h2>${pp.m.ja ? 'Só falta ' + pp.m.p.nome + ' para você tocar mais ' + pp.m.ja + (pp.m.ja > 1 ? ' músicas' : ' música') : pp.m.p.nome + ' está em ' + pp.m.em + ' músicas. Vamos?'}</h2><p>${pp.abertas ? 'Você já tem ' + pp.abertas + (pp.abertas > 1 ? ' músicas' : ' música') + ' na mão. Vem mais por aí.' : 'Uma posição nova, muito samba pela frente.'}</p><button class="b" data-a="aprende:${pp.m.p.id}">Aprender ${pp.m.p.nome}</button></div>` : ''}
-  <h2>${u ? 'De onde você parou' : 'Escolha seu samba'}</h2><nav class="trilha">${(u ? [u, ...D.musicas.filter((m) => m.id !== u.id)] : D.musicas).slice(0, 3).map(minhaLinha).join('')}</nav><a class="b sec" href="#musicas">${Acervo.lista.length ? 'Abrir as ' + totalMusicas() + ' músicas' : 'Ver todas as músicas'}</a></div>${abas('hoje')}`;
+  <h2>${u ? 'De onde você parou' : 'Escolha seu samba'}</h2><nav class="trilha">${(u && (u.texto || pronta(u.id)) ? [u, ...visiveis().filter((m) => m.id !== u.id)] : visiveis()).slice(0, 3).map(minhaLinha).join('')}</nav><a class="b sec" href="#musicas">${Acervo.lista.length ? 'Abrir as ' + totalMusicas() + ' músicas' : 'Ver todas as músicas'}</a></div>${abas('hoje')}`;
 };
 const AULAS = [['mao', 'Conheça seu novo parceiro', 'Dedos, casas e cordas'], ['afinador', 'Deixe o banjo no ponto', 'Afinado, tudo soa melhor'], ['montar', 'Seu primeiro acorde', 'Um dedo de cada vez'], ['trocar', 'Troque sem travar', 'O segredo de quem toca solto'], ['tocar-samba2', 'Seu primeiro samba', 'Duas posições e ele sai'], ['tocar-samba3', 'Três acordes, muito samba', 'Sol, Dó e Ré 7']];
 T.aulas = () => `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Do zero à roda</h1><nav class="trilha">${AULAS.map(([k, t, x], i) => `<a href="#${k}"><span class="n ${D.feito[k] ? 'feito' : ''}">${D.feito[k] ? '✓' : i + 1}</span><span><b>${t}</b><small>${x}</small></span></a>`).join('')}</nav><h2>Preparar</h2><nav class="trilha"><a href="#escuta"><span class="n ${D.feito.escuta ? 'feito' : ''}">${D.feito.escuta ? '✓' : '?'}</span><span><b>Testar a escuta</b><small>Dez segundos e eu acompanho você</small></span></a><a href="#ajustes"><span class="n"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></span><span><b>Ajustes</b><small>Canhoto, letra maior, ordem das cordas</small></span></a></nav></div>${abas('aulas')}`;
-const comGrav = (x) => !!(x.y?.length || (x.minha && (temSinc(x.minha.grav) || temSinc(x.minha.yt) || Prontas[x.minha.id] || Acervo.pega(x.minha.id)?.y?.length)));
+const pronta = (id) => temPronta({ pronta: Prontas[id] || Acervo.pronta(id) }); // só aparece música que toca na hora; e as cifras que a própria pessoa trouxe
+const visiveis = () => D.musicas.filter((m) => m.texto || pronta(m.id));
 const FILTRO = { q: '', f: 'todas', n: 40 };
 function achaMusicas() {
   const q = FILTRO.q.split(/\s+/).map(Acervo.chave).filter(Boolean), f = FILTRO.f, minhas = new Set(D.musicas.map((m) => m.id));
-  const l = [...D.musicas.map((m) => ({ minha: m, ok: Prontas[m.id] || Acervo.pega(m.id)?.ok, b: Acervo.chave(m.titulo) + ' ' + Acervo.chave(m.artista || '') })), ...Acervo.lista.filter((x) => !minhas.has(x.id) && !(Acervo.chave(x.t) === 'conselho' || Acervo.chave(x.t) === 'coracaoradiante'))];
-  return l.filter((x) => q.every((w) => x.b.includes(w)) && (f === 'todas' || (f === 'grav' ? comGrav(x) : f === 'ok' ? x.ok : x.minha ? f === 'sei' ? musica(x.minha.id).pos.length && musica(x.minha.id).pos.every((p) => sei(p.id)) : musica(x.minha.id).pos.length && nivelDe(x.minha.id) === +f : f === 'sei' ? [...seqIds(x).keys()].every(sei) : x.n === +f))).sort((a, b) => !!b.minha - !!a.minha || ((f === 'todas' || f === 'ok' || f === 'grav') && !q.length ? comGrav(b) - comGrav(a) || !!b.ok - !!a.ok || a.n - b.n || a.p - b.p : 0));
+  const l = [...visiveis().map((m) => ({ minha: m, ok: Prontas[m.id] || Acervo.pega(m.id)?.ok, b: Acervo.chave(m.titulo) + ' ' + Acervo.chave(m.artista || '') })), ...Acervo.prontas.filter((x) => !minhas.has(x.id) && !(Acervo.chave(x.t) === 'conselho' || Acervo.chave(x.t) === 'coracaoradiante'))];
+  return l.filter((x) => q.every((w) => x.b.includes(w)) && (f === 'todas' || ( x.minha ? f === 'sei' ? musica(x.minha.id).pos.length && musica(x.minha.id).pos.every((p) => sei(p.id)) : musica(x.minha.id).pos.length && nivelDe(x.minha.id) === +f : f === 'sei' ? [...seqIds(x).keys()].every(sei) : x.n === +f))).sort((a, b) => !!b.minha - !!a.minha || (f === 'todas' && !q.length ? !!b.ok - !!a.ok || a.n - b.n || a.p - b.p : 0));
 }
 const totalMusicas = () => { const { q, f } = FILTRO; FILTRO.q = ''; FILTRO.f = 'todas'; const n = achaMusicas().length; FILTRO.q = q; FILTRO.f = f; return n; };
-const listaH = () => { const l = achaMusicas(); return (l.length ? `<p class="sub" aria-live="polite">${l.length} ${l.length > 1 ? 'músicas' : 'música'}</p><nav class="trilha">${l.slice(0, FILTRO.n).map((x) => x.minha ? minhaLinha(x.minha) : linhaMusica(x.id, x.t, x.a, x.p, x.n)).join('')}</nav>` : `<p>${FILTRO.f === 'sei' ? 'As suas primeiras estão chegando. Cada aula abre músicas aqui.' : 'Essa ainda não está aqui. Traga a cifra e toque hoje mesmo.'}</p>`) + (l.length > FILTRO.n ? '<button class="b sec" data-a="mais">Mostrar mais</button>' : ''); };
-T.musicas = () => `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Qual vai ser hoje?</h1><input id="busca" type="search" aria-label="Buscar por música ou artista" placeholder="Música ou artista" value="${esc(FILTRO.q)}" autocapitalize="off" autocorrect="off"><div class="chips">${[['todas', 'Todas'], ['grav', 'Com gravação'], ['sei', 'Já sei tocar'], ['ok', 'Conferidas'], ['1', 'Fáceis'], ['2', 'Médias'], ['3', 'Difíceis']].map(([k, t]) => chip(t, FILTRO.f === k, 'filtro:' + k)).join('')}</div>
-  ${Acervo.lista.length ? '' : `<div class="dica"><h2>Mais de 400 sambas e pagodes esperando você</h2><label for="cod">Código do acervo<input id="cod" style="background:#fff;color:#16181A;border-color:#16181A" autocapitalize="off" autocorrect="off" autocomplete="off"></label><button class="b" data-a="acervo">Abrir</button></div>`}<div id="lista" style="display:grid;gap:12px">${listaH()}</div><button class="b sec" data-a="nova">Trazer outra cifra</button></div>${abas('musicas')}`;
+const listaH = () => { const l = achaMusicas(); return (l.length ? `<p class="sub" aria-live="polite">${l.length} ${l.length > 1 ? 'músicas' : 'música'}</p><nav class="trilha">${l.slice(0, FILTRO.n).map((x) => x.minha ? minhaLinha(x.minha) : linhaMusica(x.id, x.t, x.a, x.p, x.n)).join('')}</nav>` : `<p>${FILTRO.f === 'sei' ? 'As suas primeiras estão chegando. Cada aula abre músicas aqui.' : 'Essa ainda não está na roda. Que tal outra?'}</p>`) + (l.length > FILTRO.n ? '<button class="b sec" data-a="mais">Mostrar mais</button>' : ''); };
+T.musicas = () => (Video.prepara(), 0) || `<div class="corpo" style="padding-top:calc(24px + env(safe-area-inset-top))"><h1>Qual vai ser hoje?</h1><input id="busca" type="search" aria-label="Buscar por música ou artista" placeholder="Música ou artista" value="${esc(FILTRO.q)}" autocapitalize="off" autocorrect="off"><div class="chips">${[['todas', 'Todas'], ['sei', 'Já sei tocar'], ['1', 'Fáceis'], ['2', 'Médias'], ['3', 'Difíceis']].map(([k, t]) => chip(t, FILTRO.f === k, 'filtro:' + k)).join('')}</div>
+  ${Acervo.lista.length ? '' : `<div class="dica"><h2>Os maiores sambas e pagodes esperando você</h2><label for="cod">Código do acervo<input id="cod" style="background:#fff;color:#16181A;border-color:#16181A" autocapitalize="off" autocorrect="off" autocomplete="off"></label><button class="b" data-a="acervo">Abrir</button></div>`}<div id="lista" style="display:grid;gap:12px">${listaH()}</div></div>${abas('musicas')}`;
 const OPC = (k, l) => `<div class="escolha">${l.map(([v, t, x]) => `<button data-a="opcao:${k}:${v}" aria-pressed="${String(D[k]) === String(v)}">${t}${x ? `<small>${x}</small>` : ''}</button>`).join('')}</div>`;
 T.bemvindo = () => {
   const p = S.bv || 0, pt = `<div class="etapas" role="img" aria-label="Tela ${p + 1} de 4">${[0, 1, 2, 3].map((i) => `<i class="${i <= p ? 'ok' : ''}" style="${i > p ? 'background:var(--sup2)' : ''}"></i>`).join('')}</div>`;
@@ -170,20 +171,20 @@ const noTreino = () => D.hoje?.dia === dia() && D.hoje.on;
 function marcaHoje(k) { if (noTreino()) { D.hoje.ok[k] = 1; salva(); } }
 function planoHoje() {
   if (D.hoje?.dia !== dia()) {
-    const id = musica(D.ultima)?.ev.length ? D.ultima : D.musicas.find((m) => musica(m.id).ev.length)?.id || 'samba2', m = musica(id);
+    const id = musica(D.ultima)?.ev.length && (CURSO[D.ultima] || achada(D.ultima)?.texto || pronta(D.ultima)) ? D.ultima : visiveis().find((m) => musica(m.id).ev.length)?.id || 'samba2', m = musica(id);
     const lento = m.pares.map(([a, b]) => a.id + '>' + b.id).sort((a, b) => (D.hist[b] ?? 99) - (D.hist[a] ?? 99))[0];
     const p = m.partes.findIndex((x, i) => x.ev.length > 1 && !D.partes[id + 'p' + i]);
     D.hoje = { dia: dia(), id, par: lento, p: Math.max(0, p), ok: {}, on: false }; salva();
   }
   const h = D.hoje, m = musica(h.id); if (!m) { D.hoje = null; return planoHoje(); }
   const [a, b] = (h.par || '').split('>').map((x) => x && daId(x));
-  return { h, m, l: [['afina', 'Afinar', 'Quatro cordas no ponto', 'afinador'], a && b && ['troca', a.nome + ' → ' + b.nome, 'Um minuto para a troca ficar macia', 'trocar-' + h.id + '-' + h.par.replace('>', '~')], ['parte', m.partes[h.p]?.nome || 'Uma parte', 'Duas voltas sem parar', 'tocar-' + h.id + '-p' + h.p], ['musica', m.titulo + ' inteira', 'Do começo ao fim, para valer', 'tocar-' + h.id]].filter(Boolean) };
+  return { h, m, l: [['afina', 'Afinar', 'Quatro cordas no ponto', 'afinador'], a && b && ['troca', a.nome + ' → ' + b.nome, 'Um minuto para a troca ficar macia', 'trocar-' + h.id + '-' + h.par.replace('>', '~')], ['parte', m.partes[h.p]?.nome || 'Uma parte', 'Duas voltas sem parar', 'tocar-' + h.id + '-p' + h.p], ['musica', m.titulo + ' inteira', 'Do começo ao fim, para valer', (pronta(h.id) ? 'video-' : 'tocar-') + h.id]].filter(Boolean) };
 }
 T.hoje = () => {
   const { h, m, l } = planoHoje(), prox = l.find((x) => !h.ok[x[0]]); h.on = true; salva();
   return topo('', 'Treino de hoje') + `<div class="corpo"><h1>${prox ? (Object.keys(h.ok).length ? 'Agora: ' + esc(prox[1]) : 'Quatro passos e o samba sai') : 'Missão cumprida'}</h1><p>${prox ? 'No seu tempo. O que você fez fica marcado.' : 'Dedo ardendo no começo é normal: tem músico nascendo. Descanse e volte amanhã.'}</p>
   <nav class="trilha">${l.map(([k, t, s, r], i) => `<a href="#${esc(r)}"><span class="n ${h.ok[k] ? 'feito' : ''}">${h.ok[k] ? '✓' : i + 1}</span><span><b>${esc(t)}</b><small>${s}</small></span></a>`).join('')}</nav>
-  <h2>Música do treino</h2><div class="chips">${D.musicas.slice(0, 12).filter((x) => musica(x.id).ev.length).map((x) => chip(x.titulo, x.id === h.id, 'trocahoje:' + x.id)).join('')}</div><div class="cresce"></div>${prox ? `<a class="b pri" href="#${esc(prox[3])}">${Object.keys(h.ok).length ? 'Continuar' : 'Bora tocar'}</a>` : '<a class="b pri" href="#">Voltar ao início</a>'}</div>`;
+  <h2>Música do treino</h2><div class="chips">${visiveis().slice(0, 12).filter((x) => musica(x.id).ev.length).map((x) => chip(x.titulo, x.id === h.id, 'trocahoje:' + x.id)).join('')}</div><div class="cresce"></div>${prox ? `<a class="b pri" href="#${esc(prox[3])}">${Object.keys(h.ok).length ? 'Continuar' : 'Bora tocar'}</a>` : '<a class="b pri" href="#">Voltar ao início</a>'}</div>`;
 };
 T.escuta = () => {
   const d = S.des?.length ? S.des.reduce((a, b) => a + b, 0) / S.des.length : 0, on = Som.ligado();
@@ -225,12 +226,12 @@ T.musica = (id) => {
   const busca = 'https://www.cifraclub.com.br/?q=' + encodeURIComponent(m.titulo + ' ' + (m.artista || ''));
   if (S.edita || (!m.texto && !m.pronta)) return topo(m.texto || m.pronta ? 'musica-' + id : 'musicas', m.texto || m.pronta ? 'Editar' : 'Trazer a cifra') + `<div class="corpo"><h1>Traga a cifra. Saia tocando.</h1><p>Abra a música no <a href="${busca}" target="_blank" rel="noopener">Cifra Club</a>, copie a cifra inteira e cole aqui. Serve a de cavaquinho ou a de violão.</p>
    <label for="ft">Música<input id="ft" value="${esc(m.titulo)}"></label><label for="fa">Quem toca<input id="fa" value="${esc(m.artista)}"></label><label for="fx">Cifra<textarea id="fx" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="G            D7&#10;Letra da música…">${esc(m.texto)}</textarea></label><p id="achou" class="sub" aria-live="polite">A cifra fica só neste aparelho.</p><div class="cresce"></div><button class="b pri" data-a="guarda">Guardar</button><button class="b sec" data-a="apaga">${S.apaga ? 'Toque de novo para confirmar' : 'Tirar das minhas músicas'}</button></div>`;
-  return topo('musicas', m.artista || 'Músicas') + `<div class="corpo"><h1>${esc(m.titulo)}</h1>${D.afinado === dia() ? '' : '<div class="depois fila"><span class="cresce"><b>Já afinou hoje?</b> É rápido e tudo soa melhor.</span><button class="op" data-a="afinaja">Afinar</button></div>'}<a class="b pri" href="#${temSinc(m.m.grav) ? 'grav' : 'video'}-${id}">Tocar com a gravação</a><a class="b pre" href="#tocar-${id}">Tocar com a base de samba</a><div class="fila"><a class="b sec" href="#montar-${id}">Aprender posições</a><a class="b sec" href="#trocar-${id}">Treinar trocas</a></div>
+  return topo('musicas', m.artista || 'Músicas') + `<div class="corpo"><h1>${esc(m.titulo)}</h1>${D.afinado === dia() ? '' : '<div class="depois fila"><span class="cresce"><b>Já afinou hoje?</b> É rápido e tudo soa melhor.</span><button class="op" data-a="afinaja">Afinar</button></div>'}<a class="b pri" href="#${pronta(id) ? 'video' : 'tocar'}-${id}">Tocar agora</a><div class="fila"><a class="b sec" href="#montar-${id}">Aprender posições</a><a class="b sec" href="#trocar-${id}">Treinar trocas</a></div>
   ${recorde(id) != null ? `<div class="nota"><b>${virg(recorde(id))}</b><div><h2>Seu recorde</h2><p>Música inteira. Dá para bater?</p></div></div>` : (D.notas[id] || []).length ? '<p class="sub">Você já tocou pedaços desta. Vá até o fim e ganhe sua primeira nota.</p>' : ''}<h2>Vá por partes</h2><nav class="trilha" >${m.partes.map((p, i) => p.ev.length < 2 ? '' : `<a href="#tocar-${id}-p${i}"><span class="n ${D.partes[id + 'p' + i] ? 'feito' : ''}">${D.partes[id + 'p' + i] ? '✓' : i + 1}</span><span><b>${esc(p.nome)}</b><small>${new Set(p.ev.map((e) => e.pos.id)).size} posições, em repetição</small></span></a>`).join('')}</nav>
   <h2>${m.pos.length} posições</h2><div class="minis">${m.pos.map((p, i) => `<button class="mini" data-a="vermini:${i}"><b>${p.nome}</b>${braco(p, { mini: 1 })}<span class="sub">${janela(p).base ? 'a partir da casa ' + (janela(p).base + 1) : dedos(p).length ? dedos(p).length + (dedos(p).length > 1 ? ' dedos' : ' dedo') : 'Cordas soltas'}</span></button>`).join('')}</div>
   <h2>Tom</h2><div class="toms"><button class="op" style="font-size:24px" data-a="tom:-1" aria-label="Descer o tom">−</button><span><b>${m.original ? 'Igual ao da cifra' : Math.abs(m.tom) + (Math.abs(m.tom) > 1 ? ' semitons ' : ' semitom ') + (m.tom > 0 ? 'acima' : 'abaixo') + ' da cifra'}</b><br><small class="sub">${m.m.tom == null ? 'Escolhi o mais fácil para os dedos' : 'Escolhido por você'}</small></span><button class="op" style="font-size:24px" data-a="tom:1" aria-label="Subir o tom">+</button></div>
   <div class="fila"><button class="b sec" data-a="tomauto">Mais fácil</button><button class="b sec" data-a="tomzero">Tom da cifra</button></div>
-  <button class="b sec" data-a="facil">${D.facil ? 'Posições simplificadas: ligado' : 'Posições simplificadas: desligado'}</button><button class="b sec" data-a="edita">${m.pronta ? 'Usar outra cifra, com letra' : 'Editar a cifra'}</button>${m.pronta ? `<p class="sub fontes">${Prontas[id] || m.pronta.ok ? 'Acordes conferidos em' : 'Acordes de'} ${m.pronta.fontes.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(' e ')}. ${m.pronta.ritmo ? 'A duração de cada acorde vem de uma aula de cavaquinho.' : 'Na base de samba, a duração de cada acorde é estimada. Com a gravação, o tempo é o da música.'}</p>` : ''}</div>`;
+  <button class="b sec" data-a="facil">${D.facil ? 'Posições simplificadas: ligado' : 'Posições simplificadas: desligado'}</button>${m.pronta ? '' : '<button class="b sec" data-a="edita">Editar a cifra</button>'}${m.pronta ? `<p class="sub fontes">${Prontas[id] || m.pronta.ok ? 'Acordes conferidos em' : 'Acordes de'} ${m.pronta.fontes.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(' e ')}. ${m.pronta.ritmo ? 'A duração de cada acorde vem de uma aula de cavaquinho.' : 'No treino por partes, a duração de cada acorde é estimada. Com a gravação, o tempo é o da música.'}</p>` : ''}</div>`;
 };
 const FITA = { certo: ['✓', 'certo'], atraso: ['›', 'chegou tarde'], falta: ['–', 'corda abafada'], errado: ['×', 'outra nota'], mudo: ['·', 'não ouvi'], pulou: ['»', 'passou pelo botão'] };
 function boletim(x, comVideo) {
@@ -339,7 +340,7 @@ const A = {
   paratreino() { S.nota = `Você fez ${S.treino.n} trocas.`; S.treino = null; S.b = false; pinta(); },
   alvo(i) { i = +i; if (S.alvo === i) S.alvo = null; else { S.alvo = i; Som.nota(M.CORDAS[i]); } S.h = []; pinta(); },
   nova() { const id = 'm' + Date.now().toString(36); D.musicas.push({ id, titulo: '', artista: '', texto: '' }); salva(); vai('musica-' + id); },
-  guarda() { const x = $('#fx').value, t = $('#ft').value.trim(); if (!M.lerCifra(x).length) return avisa('Não achei acordes nesse texto. Cole a cifra com os acordes em cima da letra.'); S.edita = false; mexe((m) => { if (m.texto !== x) { delete m.dur; delete m.tom; if (m.yt) m.yt.t = []; delete m.grav; } m.texto = x; m.titulo = t || 'Sem nome'; m.artista = $('#fa').value.trim(); }); scrollTo(0, 0); },
+  guarda() { const x = $('#fx').value, t = $('#ft').value.trim(); if (!M.lerCifra(x).length) return avisa('Não achei acordes nesse texto. Cole a cifra com os acordes em cima da letra.'); S.edita = false; mexe((m) => { if (m.texto !== x) { delete m.dur; delete m.tom;  } m.texto = x; m.titulo = t || 'Sem nome'; m.artista = $('#fa').value.trim(); }); scrollTo(0, 0); },
   apaga() { if (!S.apaga) { S.apaga = true; $('[data-a=apaga]').textContent = 'Toque de novo para confirmar'; return; } D.musicas = D.musicas.filter((m) => m.id !== rota[1]); salva(); vai('musicas'); },
   edita() { S.edita = true; pinta(); scrollTo(0, 0); },
   vermini(i) { S = {}; proxS = { k: +i }; vai('montar-' + rota[1]); },
@@ -360,69 +361,54 @@ const A = {
   treinapior(...k) { vai('trocar-' + rota[1] + '-' + k.join(':').replace('>', '~')); }
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
-// três fontes de som, a mesma tela: tocar = base de samba do app, grav = arquivo da pessoa, video = YouTube
-const trechoDe = (e) => e.secao || 'p' + e.p;
-const PALCO = { tocar: 1, grav: 1, video: 1 };
-const sinc = () => rota[0] === 'grav' ? S.m.m.grav : rota[0] === 'video' ? S.m.m.yt : null; // { tom, t: [[segundo, troca]…], fim, T: compasso, aj }
-const temSinc = (y) => (y?.t?.length > 1 || !!y?.sq) && y.fim > 0;
+// video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
+const PALCO = { tocar: 1, video: 1 };
+const sinc = () => S.y || null; // pista da gravação: { v, sq, fim, T, tom, aj, w }
 // pistas que já vêm prontas: [duração da gravação, compasso, 'segundo:acorde …', …]. A duração do vídeo diz qual serve
 const lerSq = (s) => s.split(' ').map((x) => { const i = x.indexOf(':'); return [+x.slice(0, i), M.lerAcorde(x.slice(i + 1))]; });
 const vids = (p) => [].concat(p?.vs || p?.video?.[0] || []);
 const temPronta = (m) => !!(m.pronta?.s?.length && vids(m.pronta).length);
-function usaPronta(y, d) {
-  const l = S.m.pronta?.s; if (!l?.length) return false; const v = d ? [...l].sort((a, b) => Math.abs(a[0] - d) - Math.abs(b[0] - d))[0] : l[0]; if (d && Math.abs(v[0] - d) > 3.5) return false;
-  if (y.sq !== v[2]) { const q = lerSq(v[2]); Object.assign(y, { sq: v[2], T: v[1], fim: q[q.length - 1][0] + v[1] * 2, t: [], tom: 0, aj: -0.6, auto: 1, w: [] }); } salva(); return true;
+function usaPronta(v, d) { // d = duração do vídeo, quando já se sabe
+  const p = S.m.pronta, l = p?.s; if (!l?.length || !v) return false; const e = d ? [...l].sort((a, b) => Math.abs(a[0] - d) - Math.abs(b[0] - d))[0] : l[0]; if (d && Math.abs(e[0] - d) > 3.5) return false;
+  const c = p.c?.[v] || [0, -0.6], q = lerSq(e[2]); S.y = { v, sq: e[2], T: e[1], fim: q[q.length - 1][0] + e[1] * 2, tom: c[0], aj: c[1], w: c[2] || [] }; return true;
 }
 const ajuste = (t = S.F?.tempo() || 0) => { // ajuste da pessoa + o que o app aprendeu ouvindo cada trecho
   const y = sinc(), w = y?.w; if (!w?.length) return y?.aj || 0; let k = 0; while (k < w.length && w[k][0] <= t) k++;
   const a = w[k - 1], b = w[k]; return (y.aj || 0) + (!a ? b[1] : !b ? a[1] : a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]));
 };
 const PAD = [0, 4]; // batidas da pista: uma por tempo
-T.tocar = T.grav = T.video = (id) => {
+T.tocar = T.video = (id) => {
   if (!CURSO[id] && !dona(id)) return T.inicio();
-  S.F ??= { tocar: Som.banda, grav: Gravacao, video: Video }[rota[0]]; const x = CURSO[id] ? null : D.musicas.find((y) => y.id === id);
-  S.m = musica(id, rota[0] === 'grav' ? x.grav?.tom ?? 0 : rota[0] === 'video' ? x.yt?.tom ?? 0 : undefined); if (!S.m?.ev.length) return T.musica(id); if (x) { S.m.m = x; D.ultima = id; salva(); }
+  S.F ??= { tocar: Som.banda, video: Video }[rota[0]]; const x = CURSO[id] ? null : D.musicas.find((y) => y.id === id);
+  S.m = musica(id, rota[0] === 'video' ? 0 : undefined); if (rota[0] === 'video' && !pronta(id)) return T.musica(id); if (!S.m?.ev.length) return T.musica(id); if (x) { S.m.m = x; D.ultima = id; salva(); }
   const pt = rota[2] && S.m.partes[+rota[2].slice(1)];
-  return `<div class="palco ${rota[0] === 'video' && x.yt?.v && !S.troca ? 'comvideo' : ''}">${topo(S.m.curso ? 'aulas' : 'musica-' + id, S.m.titulo + (pt ? ' · ' + pt.nome : '')).replace(/<\/div>$/, '<button class="op" id="pausar" data-a="pausa" hidden>Pausar</button></div>')}${rota[0] === 'video' && x.yt?.v && !S.troca ? '<div id="vaga"></div>' : ''}<div id="din"></div></div>`;
+  return `<div class="palco ${rota[0] === 'video' ? 'comvideo' : ''}">${topo(S.m.curso ? 'aulas' : rota[0] === 'video' ? 'musicas' : 'musica-' + id, S.m.titulo + (pt ? ' · ' + pt.nome : '')).replace(/<\/div>$/, '<button class="op" id="pausar" data-a="pausa" hidden>Pausar</button></div>')}${rota[0] === 'video' ? '<div id="vaga"></div>' : ''}<div id="din"></div></div>`;
 };
-async function abrePalco() {
-  if (!$('#din')) return; const este = S; let y = sinc();
-  if (rota[0] === 'tocar') { montaLinha(); S.vel = D.vel; Som.banda.so = false; Som.banda.velocidade(S.vel); Som.banda.monta(PULSO, -PULSO * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); S.fase = 'toca'; return pintaPalco(); }
-  S.vel = 1;
-  if (rota[0] === 'grav') { if (!temSinc(y)) { S.fase = 'traz'; return pintaPalco(); } let ok = false; try { ok = await Gravacao.monta(rota[1]); } catch {} if (este !== S) return; if (!ok) { S.sumiu = true; S.fase = 'traz'; return pintaPalco(); } montaLinha(); S.fase = 'toca'; return pintaPalco(); }
-  if (!y?.v && !S.troca && temPronta(S.m)) { S.m.m.yt = y = { v: vids(S.m.pronta)[0], tom: 0, t: [], aj: 0 }; usaPronta(y); app.innerHTML = ''; pinta(); }
-  else if (y?.v && !temSinc(y) && !y.proprio) usaPronta(y);
-  if (!y?.v || S.troca) { S.fase = 'escolhe'; return pintaPalco(); }
-  if (temSinc(y)) { montaLinha(); S.fase = 'toca'; } else S.fase = 'ouve'; pintaPalco(); poeVideo(este, y);
+function abrePalco() {
+  if (!$('#din')) return; S.fase = 'toca';
+  if (rota[0] === 'tocar') { montaLinha(); S.vel = D.vel; Som.banda.so = false; Som.banda.velocidade(S.vel); Som.banda.monta(PULSO, -PULSO * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); return pintaPalco(); }
+  S.vel = 1; usaPronta(vids(S.m.pronta)[0]); montaLinha(); poeVideo();
 }
-function poeVideo(este, y) {
-  Video.monta($('#vaga'), y.v, (q, d) => { if (este !== S) return; S.erro = q === 'erro' ? d : ''; if (q === 'taxa') S.vel = d; if (q === 'erro' && y.sq && outroVideo(y)) return; if (q === 'estado' && d === 1 && y.sq && !y.conf) confere(y); if (q === 'estado' && d === 0 && S.fase === 'ouve' && S.fr?.length > 200) return A.jachega(); pintaPalco(); });
+function poeVideo() { // abre tocando
+  const este = S, y = S.y; S.abrindo = true; S.erro = ''; pintaPalco(); const solta = () => { if (este === S && S.abrindo) { S.abrindo = false; pintaPalco(); } };
+  Video.monta($('#vaga'), y.v, (q, d) => {
+    if (este !== S || y.v !== S.y.v) return; if (q === 'pronto') { S.comecou = true; Video.toca(); setTimeout(solta, 3500); }
+    if (q === 'taxa') S.vel = d; if (q === 'erro') { if (/conexão/.test(d)) S.erro = d; else return outroVideo(); }
+    if (q === 'estado' && d === 1) { S.abrindo = false; if (!S.conf) confere(); } pintaPalco();
+  });
 }
-function outroVideo(y) { // o vídeo não toca ou é outra gravação: tenta o próximo da lista
-  if (y.meu) return false; S.fui = [...(S.fui || []), y.v]; const v = vids(S.m.pronta).find((x) => !S.fui.includes(x)); if (!v) return false;
-  y.v = v; delete y.conf; salva(); S.erro = ''; S.comecou = false; const este = S; Video.fecha(); poeVideo(este, y); pintaPalco(); return true;
+function outroVideo() { // não toca ou é outra gravação: passa sozinho para o próximo da lista
+  S.fui = [...(S.fui || []), S.y.v]; const v = vids(S.m.pronta).find((x) => !S.fui.includes(x)); Video.fecha();
+  if (!v) { S.abrindo = false; S.erro = 'Esta gravação saiu do ar no YouTube.'; return pintaPalco(); } usaPronta(v); montaLinha(); poeVideo();
 }
-function confere(y) {
-  const d = Video.dura(); if (!d) return; const antes = y.sq;
-  if (usaPronta(y, d)) { y.conf = 1; salva(); if (y.sq !== antes) { S.m = Object.assign(musica(rota[1], y.tom), { m: S.m.m }); montaLinha(); } return; }
-  Video.pausa(); if (outroVideo(y)) return avisa('Esse vídeo é de outra gravação. Troquei por outro, toque de novo.');
-  Object.assign(y, { sq: '', fim: 0, t: [], proprio: 1 }); salva(); S.fase = 'ouve'; pintaPalco();
-}
-function acertaTempo(y, agora) { // nos primeiros segundos, o microfone confere o tom e o tempo exatos, com a música rolando
-  if (agora - (S.uq || 0) < 85) return; S.uq = agora; const t = Video.tempo() - 0.09, [a, g] = Som.quadro(); if (t > 0) S.fa.push([t, a, g]); const n = S.fa.length; if (n < 150 || n % (S.achou ? 60 : 40)) return;
-  const q = lerSq(y.sq), linhaSq = q.map(([ini, ac], i) => ({ ini, fim: q[i + 1]?.[0] ?? y.fim, ac })), r = S.achou ? null : Sinc.afina(S.fa, linhaSq);
-  if (S.achou) { // já acertou: segue ouvindo e acompanha a música, trecho a trecho, até o fim
-    const u = Sinc.afina(S.fa.filter((f) => f[0] > t - 26), linhaSq, { soTom: y.tom, centro: -(y.aj + (y.w.at(-1)?.[1] || 0)), raio: 0.6 });
-    if (u.ok && t - 13 > (y.w.at(-1)?.[0] ?? 0)) { y.w.push([+(t - 13).toFixed(1), +(-u.of - y.aj).toFixed(2)]); salva(); } return;
-  }
-  if (r.ok) { const mudou = r.tom !== y.tom; y.tom = r.tom; y.aj = -r.of; y.w = []; y.auto = 0; S.achou = 1; salva(); S.m = Object.assign(musica(rota[1], y.tom), { m: S.m.m }); montaLinha(); avisa(mudou ? 'Acertei o tom e o tempo com a gravação.' : 'Acertei o tempo com a gravação.'); }
-  else if (n > 560) { S.fa = null; y.auto = (y.auto || 1) + 1; if (y.auto > 3) y.auto = 0; salva(); Som.desliga(); avisa('Não ouvi a gravação direito. Se as notas caírem fora da hora, pause e abra Ajustes.'); }
+function confere() { // a duração diz qual pista é a desta gravação
+  const d = Video.dura(); if (!d) return; const antes = S.y.sq; if (!usaPronta(S.y.v, d)) return outroVideo(); S.conf = true; if (S.y.sq !== antes) montaLinha();
 }
 function montaLinha() {
   const ev = S.m.ev, y = sinc(); S.marcas = []; S.ac = {}; S.kv = -2;
   if (y) {
-    const d = (y.t || []).map(([a], k) => (y.t[k + 1]?.[0] ?? y.fim) - a).sort((a, b) => a - b), C = y.T || d[d.length >> 1];
-    S.linha = y.sq ? lerSq(y.sq).map(([a, ac], k, l) => ({ ini: a, fim: l[k + 1]?.[0] ?? y.fim, pos: M.posicao(M.transpoe(D.facil ? M.simplifica(ac) : ac, y.tom)) })).filter((e) => e.pos && e.fim > e.ini) : y.t.map(([a, i], k) => ({ ini: a, fim: y.t[k + 1]?.[0] ?? y.fim, pos: ev[i]?.pos, i })).filter((e) => e.pos && e.fim > e.ini);
+    const C = y.T;
+    S.linha = lerSq(y.sq).map(([a, ac], k, l) => ({ ini: a, fim: l[k + 1]?.[0] ?? y.fim, pos: M.posicao(M.transpoe(D.facil ? M.simplifica(ac) : ac, y.tom)) })).filter((e) => e.pos && e.fim > e.ini);
     for (const e of S.linha) { const n = Math.max(0.5, Math.round((e.fim - e.ini) / C * 2) / 2), q = (e.fim - e.ini) / (8 * n); for (let k = 1; k < 8 * n; k++) if (PAD.includes(k % 8)) S.marcas.push({ t: e.ini + k * q }); }
   } else {
     const pt = rota[2] && S.m.partes[+rota[2].slice(1)], g = pt ? pt.ev : ev, voltas = pt ? 40 : S.m.curso ? 3 : 1; let a = 0; S.linha = []; S.porVolta = g.length;
@@ -433,19 +419,14 @@ const relogio = () => { const t = S.F.tempo(); return t + ajuste(t); };
 const fala = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function pintaPalco() {
   const el = $('#din'); if (!el) return; const id = rota[1], f = S.fase, on = S.F.rodando(); $('#pausar').hidden = !(f === 'toca' && on);
-  if (S.erro) { el.innerHTML = `<div class="corpo"><h2>${esc(S.erro)}</h2>${/conexão/.test(S.erro) ? '<button class="b pri" data-a="denovo">Tentar de novo</button>' : ''}<button class="b sec" data-a="yttroca">Escolher outro vídeo</button></div>`; return; }
+  if (S.erro) { el.innerHTML = `<div class="corpo"><h2>${esc(S.erro)}</h2>${/conexão/.test(S.erro) ? '<button class="b pri" data-a="denovo">Tentar de novo</button>' : ''}<a class="b ${/conexão/.test(S.erro) ? 'sec' : 'pri'}" href="#musicas">Escolher outra música</a></div>`; return; }
   if (f === 'toca') {
     if (!$('#pista')) { el.innerHTML = '<div class="hud"><span class="nome" id="ag"></span><span id="dp"></span><b id="placar"></b></div><div class="caixa"><canvas id="pista" data-a="pausa" role="img" aria-label="Pista de notas"></canvas><div id="tampa"></div></div>'; S.kv = -2; }
-    const tp = $('#tampa'), y = sinc(), comecou = S.comecou; tp.hidden = on; if (on) return;
-    tp.innerHTML = `<button class="b pri" data-a="toca">${comecou ? 'Continuar' : 'Tocar'}</button>${comecou && S.av ? '<button class="b pre" data-a="termina">Parar e ver a nota</button>' : ''}${!comecou && !D.semMic ? '<button class="b pre" data-a="valendo">Tocar valendo nota</button>' : ''}<div class="ops"><button class="op" data-a="vel">${S.vel * 100}% da velocidade</button>${comecou ? '<button class="op" data-a="denovo">Do começo</button>' : ''}${y ? `<button class="op" data-a="laco" aria-pressed="${!!S.laco}">${S.laco ? 'Repetindo' : 'Repetir trecho'}</button><button class="op" data-a="ajustes" aria-pressed="${!!S.ajuste}">Ajustes</button>` : ''}</div>${S.ajuste ? `<div class="toms"><button class="op" data-a="aj:-1">Mais tarde</button><b>${!y.aj ? 'No tempo' : Math.abs(y.aj).toFixed(1).replace('.', ',') + ' s ' + (y.aj > 0 ? 'mais cedo' : 'mais tarde')}</b><button class="op" data-a="aj:1">Mais cedo</button></div>${y.sq ? `<div class="toms"><button class="op" data-a="tomg:-1">Tom abaixo</button><b>${y.tom ? (y.tom > 0 ? '+' : '') + y.tom : 'Tom da cifra'}</b><button class="op" data-a="tomg:1">Tom acima</button></div>` : ''}<button class="b sec" data-a="${rota[0] === 'grav' ? 'trazoutra' : 'reouve'}">${rota[0] === 'grav' ? 'Trocar a gravação' : 'Escutar de novo'}</button>${rota[0] === 'video' ? '<button class="b sec" data-a="yttroca">Trocar de vídeo</button>' : ''}` : ''}`;
+    const tp = $('#tampa'), y = sinc(), comecou = S.comecou; tp.hidden = on; if (on) return; if (S.abrindo) { tp.innerHTML = '<p style="text-align:center"><b>Já vai começar…</b></p>'; return; }
+    tp.innerHTML = `<button class="b pri" data-a="toca">${comecou ? 'Continuar' : 'Tocar'}</button>${comecou && S.av ? '<button class="b pre" data-a="termina">Parar e ver a nota</button>' : ''}${!S.av && !D.semMic ? '<button class="b pre" data-a="valendo">Tocar valendo nota</button>' : ''}<div class="ops"><button class="op" data-a="vel">${S.vel * 100}% da velocidade</button>${comecou ? '<button class="op" data-a="denovo">Do começo</button>' : ''}${y ? `<button class="op" data-a="laco" aria-pressed="${!!S.laco}">${S.laco ? 'Repetindo' : 'Repetir trecho'}</button>` : ''}</div>${y ? `<a class="b sec" href="#musica-${esc(id)}">Treinar por partes</a>` : ''}`;
     return;
   }
-  const sug = S.m.pronta?.video, h = {
-    traz: () => S.lendo ? `<h1>Aprendendo a música</h1><p id="lendo">${S.lendo}</p><div class="tempo"><i id="falta" style="transform:scaleX(0)"></i></div>`
-      : `<h1>Toque com a gravação original</h1><p>${S.sumiu ? 'O arquivo não está mais neste aparelho. Traga de novo.' : 'Escolha o arquivo da música. Em segundos eu acho cada acorde e as notas descem junto com ela.'}</p><label class="b pri arq">Escolher o arquivo<input type="file" id="arq" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac"></label><p class="sub">MP3 ou M4A que você comprou ou tirou de CD. Fica só neste aparelho. Downloads do Spotify e do Apple Music são travados e não abrem.</p><h2>Não tem o arquivo?</h2><a class="b sec" href="#video-${esc(id)}">Usar um vídeo do YouTube</a><a class="b sec" href="#tocar-${esc(id)}">Tocar com a base de samba</a>`,
-    escolhe: () => `<h1>Toque com seus ídolos</h1><p>${S.m.pronta?.s ? 'A pista desta música já está pronta. Só falta escolher o vídeo.' : 'O vídeo toca, eu escuto uma vez e monto a pista. Você não marca nada.'}</p>${sug ? `<button class="b pri" data-a="ytusa:${sug[0]}">Usar o vídeo sugerido</button><p class="sub">${esc(sug[1])}</p>` : ''}<label for="yl">${sug ? 'Ou cole outro link do YouTube' : 'Link do YouTube'}<input id="yl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://youtu.be/…"></label><button class="b ${sug ? 'sec' : 'pri'}" data-a="ytcola">Usar este link</button><a class="b sec" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(S.m.titulo + ' ' + (S.m.artista || ''))}">Procurar no YouTube</a><a class="b sec" href="#grav-${esc(rota[1])}">Tenho o arquivo da música</a>`,
-    ouve: () => S.fr ? `<h2>Estou ouvindo a música</h2><p id="cont">${on ? 'Deixe tocar até o fim.' : 'Toque no vídeo para começar.'}</p>${ouvido('Ouvindo…')}<button class="b sec" data-a="jachega" id="chega" ${S.fr.length > 600 ? '' : 'hidden'}>Já chega, montar a pista</button>` : '<h2>Deixe tocar uma vez</h2><p>Esta gravação é nova para mim. Sem fone e com o volume alto. Eu escuto pelo microfone, acho cada acorde e monto a pista. Da próxima vez já está pronta.</p><button class="b pri" data-a="ouve">Ouvir e sincronizar</button><button class="b sec" data-a="yttroca">Escolher outro vídeo</button>',
-    duvida: () => '<h1>Essa gravação não bate com a cifra</h1><p>Pode ser outra versão, ou a cifra ter erro. Dá para tentar, mas as notas podem cair fora da hora.</p><button class="b pri" data-a="outra">Escolher outra gravação</button><button class="b sec" data-a="mesmo">Tentar assim mesmo</button>',
+  const h = {
     fone: () => S.fone === 'vaza' ? '<h2>Estou ouvindo a música pelo microfone</h2><p>A nota tem que ser só sua. Ponha o fone, confira se o som saiu nele e teste de novo.</p><button class="b pri" data-a="medefone">Testar de novo</button><button class="b sec" data-a="semnota">Tocar sem nota</button>'
       : S.fone ? `<h2>${S.fone === 'silencio' ? 'Fique em silêncio um instante' : 'Agora a música, ainda sem tocar'}</h2>${ouvido('Conferindo o fone…')}<button class="b sec" data-a="semnota">Cancelar</button>`
       : '<h2>Para valer nota, use fone</h2><p>A música fica no seu ouvido e eu escuto só o banjo. Com fio funciona melhor.</p><button class="b pri" data-a="medefone">Estou de fone</button><button class="b sec" data-a="semnota">Agora não</button>',
@@ -459,18 +440,13 @@ function tela() { // canvas no tamanho certo para a nitidez do aparelho
 }
 Q.tocar = Q.grav = Q.video = () => {
   const F = S.F; if (!F) return; if (rota[0] === 'tocar') Som.banda.gira(); const y = sinc(), agora = performance.now();
-  if (S.fase === 'ouve' && S.fr && Som.ligado()) {
-    mostraNivel(Som.nivel()); if (!Video.tocando() || agora - (S.uq || 0) < 85) return; S.uq = agora; const t = Video.tempo() - 0.09, [a, g] = Som.quadro(); if (t > 0) S.fr.push([t, a, g]);
-    poe('#cont', 'Deixe tocar até o fim. ' + fala(t) + (Video.dura() ? ' de ' + fala(Video.dura()) : '')); if (S.fr.length > 600 && $('#chega')) $('#chega').hidden = false; return;
-  }
   if (S.fase === 'fone' && S.fone && S.fone !== 'vaza' && Som.ligado()) { // prova do fone: com a música tocando, o microfone tem que continuar no silêncio
     const n = Som.nivel(); mostraNivel(n);
-    if (S.fone === 'silencio') { S.sil.push(n); if (agora - S.ft > 1800) { S.sil.sort((a, b) => a - b); ruido = Math.max(0.0003, S.sil[S.sil.length >> 1]); S.fone = 'som'; S.som = []; S.ft = 0; F.vai(y.t[y.t.length >> 1][0]); F.toca(); pintaPalco(); } return; }
+    if (S.fone === 'silencio') { S.sil.push(n); if (agora - S.ft > 1800) { S.sil.sort((a, b) => a - b); ruido = Math.max(0.0003, S.sil[S.sil.length >> 1]); S.fone = 'som'; S.som = []; S.ft = 0; F.vai(S.linha[S.linha.length >> 1].ini); F.toca(); pintaPalco(); } return; }
     if (!F.tocando()) return; S.ft ||= agora; if (agora - S.ft > 700) S.som.push(n); if (agora - S.ft < 4200) return;
     S.som.sort((a, b) => a - b); if (S.som[Math.floor(S.som.length * 0.8)] > Math.max(0.0012, ruido * 2.2)) { S.fone = 'vaza'; F.pausa(); return pintaPalco(); }
     S.fone = null; S.fase = 'toca'; comecaNota(); F.vai(Math.max(0, S.linha[0].ini - 4 - ajuste())); pintaPalco(); return;
   }
-  if (S.fase === 'toca' && S.fa && Som.ligado() && F.tocando()) acertaTempo(y, agora);
   if (S.fase !== 'toca' || !S.linha) return; const q = tela(); if (!q) return;
   const t = relogio(), on = F.tocando(), L = S.linha, k = Pista.desenha(q.x, { ...q, t, linha: L, marcas: S.marcas.filter((m) => m.t > t && m.t < t + 6), olha: 5.5 * Math.max(0.6, S.vel), canhoto: D.canhoto, acertos: S.ac, calmo: calmo() });
   if (S.laco && on && t >= S.laco[1]) { F.vai(S.laco[0] - 1.5 - ajuste()); if (S.av) comecaNota(); return; }
@@ -496,24 +472,8 @@ function termina() {
   if (S.cabou) { marcaHoje('musica'); feito('tocar-' + id); treinou(); if (!S.res) S.m.pos.forEach((p) => (D.sabe[p.id] = (D.sabe[p.id] || 0) + 1)); salva(); }
   S.fase = 'nota'; pintaPalco(); scrollTo(0, 0);
 }
-function guardaSinc(r, extra) { // resultado do alinhador vira a pista desta gravação
-  const m = D.musicas.find((x) => x.id === rota[1]); m[rota[0] === 'grav' ? 'grav' : 'yt'] = { ...(rota[0] === 'video' ? { v: m.yt.v } : {}), ...extra, tom: r.tom, t: r.t, fim: r.fim, T: r.T, aj: 0 }; salva();
-  S.m = musica(rota[1], r.tom); S.m.m = m; montaLinha(); S.fr = null; S.lendo = ''; S.fase = r.folga > 0.055 && r.saltos < r.t.length * 0.12 && r.t.length > 5 ? 'toca' : 'duvida'; pintaPalco();
-}
-const paraSinc = () => S.m.ev.map((e) => ({ ac: e.ac, p: e.p, bar: e.bar || 1 }));
-async function traz(arq) {
-  const este = S, diz = (t, v) => { S.lendo = t; if (!$('#lendo')) pintaPalco(); poe('#lendo', t); if ($('#falta')) $('#falta').style.transform = `scaleX(${v})`; };
-  diz('Abrindo o arquivo…', 0.03);
-  try {
-    const b = await arq.arrayBuffer(); let som; try { som = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b.slice(0)); } catch { throw Object.assign(Error(), { nome: 'abre' }); }
-    diz('Ouvindo a música…', 0.1); const q = await Sinc.ouve(Array.from({ length: Math.min(2, som.numberOfChannels) }, (_, i) => som.getChannelData(i)), som.sampleRate, (v) => este === S && diz('Ouvindo a música…', 0.1 + v * 0.75)); som = null; if (este !== S) return;
-    diz('Achando os acordes…', 0.9); await new Promise((r) => setTimeout(r, 50)); const r = Sinc.alinha(q, paraSinc());
-    await Gravacao.guarda(rota[1], { b, t: arq.type, n: arq.name }); try { navigator.storage?.persist?.(); } catch {} await Gravacao.monta(rota[1]); if (este !== S) return; S.sumiu = false; guardaSinc(r, { nome: arq.name });
-  } catch (e) { if (este !== S) return; S.lendo = ''; pintaPalco(); avisa(e.nome === 'abre' ? 'Não consegui abrir esse arquivo. Se veio do Spotify ou do Apple Music, ele é travado.' : 'Não consegui guardar a música. Veja se há espaço no aparelho.'); console.warn(e); }
-}
 Object.assign(A, {
-  toca() { if (!S.F.pronto()) return avisa('Ainda está carregando.'); S.comecou = true; const yy = sinc(); if (yy?.sq && yy.auto && !D.semMic && !S.av && !Som.ligado()) { const s = S; ligaMic().then((ok) => { if (s === S && ok) s.fa = []; else if (ok && s !== S) Som.desliga(); }); }
-    S.F.velocidade(S.vel); S.F.toca(); const s = S; setTimeout(() => { if (s === S) pintaPalco(); }, 60); if (rota[0] === 'video') setTimeout(() => { if (s === S && S.fase === 'toca' && !Video.rodando()) avisa('Se o vídeo não começar, toque direto nele.'); }, 2000); },
+  toca() { if (!S.F.pronto()) return avisa('Ainda está carregando.'); S.comecou = true; S.F.velocidade(S.vel); S.F.toca(); const s = S; setTimeout(() => { if (s === S) pintaPalco(); }, 60); if (rota[0] === 'video') setTimeout(() => { if (s === S && S.fase === 'toca' && !Video.rodando()) avisa('Toque no vídeo para começar.'); }, 2000); },
   pausa() { if (S.fase !== 'toca' || !S.F.rodando()) return; S.F.pausa(); const s = S; setTimeout(() => { if (s === S) pintaPalco(); }, 60); },
   async valendo() { if (rota[0] !== 'tocar') { S.fase = 'fone'; S.fone = null; return pintaPalco(); } const s = S; if (!await ligaMic() || s !== S) return; Som.banda.so = true; comecaNota(); A.toca(); },
   async medefone() { const s = S; S.F.pausa(); if (!await ligaMic() || s !== S) return; S.sil = []; S.fone = 'silencio'; S.ft = performance.now(); pintaPalco(); },
@@ -521,16 +481,7 @@ Object.assign(A, {
   termina() { termina(); },
   denovo() { S.F.pausa(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); },
   vel() { S.vel = S.vel >= 1 ? 0.5 : S.vel + 0.25; if (rota[0] === 'tocar') { D.vel = S.vel; salva(); } S.F.velocidade(S.vel); pintaPalco(); },
-  laco() { if (S.laco) S.laco = null; else if (sinc()?.sq) { const L = S.linha, a = Math.floor(Math.max(0, S.kv) / 8) * 8; S.laco = [L[a].ini, L[Math.min(L.length, a + 8) - 1].fim]; } else { const L = S.linha, c = Math.max(0, S.kv), ev = S.m.ev, g = trechoDe(ev[L[c].i]); let a = c, b = c + 1; while (a > 0 && L[a].i === L[a - 1].i + 1 && trechoDe(ev[L[a - 1].i]) === g) a--; while (b < L.length && L[b].i === L[b - 1].i + 1 && trechoDe(ev[L[b].i]) === g) b++; S.laco = [L[a].ini, L[b - 1].fim]; } pintaPalco(); },
-  ajustes() { S.ajuste = !S.ajuste; pintaPalco(); }, aj(n) { const y = sinc(); y.aj = Math.round(((y.aj || 0) + n * 0.1) * 10) / 10; y.auto = 0; salva(); pintaPalco(); },
-  tomg(n) { const y = sinc(); y.tom = ((y.tom || 0) + +n + 17) % 12 - 5; y.auto = 0; salva(); S.kv = -2; montaLinha(); pintaPalco(); },
-  async ouve() { const s = S; Video.pausa(); if (!await ligaMic() || s !== S) return; S.fr = []; Video.vai(0); Video.velocidade(1); Video.toca(); pintaPalco(); },
-  jachega() { const fr = S.fr; Video.pausa(); Som.desliga(); S.fr = null; const r = Sinc.alinha(fr, paraSinc()); Video.vai(0); if (!r.t.length) { avisa('Não ouvi a música. Aumente o volume e tire o fone.'); return pintaPalco(); } guardaSinc(r); },
-  reouve() { const y = sinc(); y.t = []; y.sq = ''; y.fim = 0; y.proprio = 1; salva(); A.denovo(); }, mesmo() { S.fase = 'toca'; pintaPalco(); }, outra() { rota[0] === 'grav' ? A.trazoutra() : A.yttroca(); },
-  trazoutra() { S.F.pausa(); S.fase = 'traz'; S.ajuste = false; pintaPalco(); },
-  ytusa(v) { const m = D.musicas.find((x) => x.id === rota[1]); if (m.yt?.v !== v) m.yt = { v, tom: 0, t: [], aj: 0, meu: 1 }; salva(); A.denovo(); },
-  ytcola() { const v = Video.lerLink($('#yl').value); if (!v) return avisa('Não reconheci esse link. Copie o endereço de um vídeo do YouTube.'); A.ytusa(v); },
-  yttroca() { Video.fecha(); S = { troca: true }; app.innerHTML = ''; pinta(); abrePalco(); },
+  laco() { if (S.laco) S.laco = null; else { const L = S.linha, a = Math.floor(Math.max(0, S.kv) / 8) * 8; S.laco = [L[a].ini, L[Math.min(L.length, a + 8) - 1].fim]; } pintaPalco(); },
   ytir(t) { S.fase = 'toca'; S.comecou = true; S.av = null; pintaPalco(); S.F.vai(+t); A.toca(); }
 });
 let voltaDe = null, proxS = null, trava;
@@ -543,13 +494,13 @@ async function abre() {
   if (h === '') { if (D.hoje) D.hoje.on = false; }
   if (rota[0] === 'acervo' && rota[1]) { history.replaceState(null, '', '#musicas'); rota = ['musicas']; Acervo.abre(h.slice(7)).then((n) => { if (rota[0] === 'musicas') pinta(); avisa(n + ' músicas abertas neste aparelho.'); }, () => avisa('Não consegui abrir o acervo com esse link.')); }
   if (rota[0] !== 'afinador') voltaDe = null;
-  Video.fecha(); Gravacao.fecha(); Som.banda.fecha(); S = proxS || {}; proxS = null; picoAntes = 0; quadro = Q[rota[0]] || null; Som.desliga();
+  Video.fecha(); Som.banda.fecha(); S = proxS || {}; proxS = null; picoAntes = 0; quadro = Q[rota[0]] || null; Som.desliga();
   app.innerHTML = ''; pinta(); scrollTo(0, 0); if (PALCO[rota[0]]) abrePalco();
   try { if (quadro && navigator.wakeLock) trava ??= await navigator.wakeLock.request('screen'); else if (!quadro) { trava?.release(); trava = null; } } catch {}
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target.closest('a[href^="#"]')) Som.abre(); return; } Som.abre(); const [n, ...a] = b.dataset.a.split(':'); A[n](...a); });
 document.addEventListener('input', (e) => { if (e.target.id === 'busca') { FILTRO.q = e.target.value; FILTRO.n = 40; $('#lista').innerHTML = listaH(); return; } if (e.target.id !== 'fx') return; const u = M.unicos(M.lerCifra(e.target.value)); poe('#achou', u.length ? 'Achei ' + u.length + ' acordes: ' + u.map(M.cifra).join(', ') : 'Ainda não achei acordes.'); });
-addEventListener('hashchange', abre); document.addEventListener('change', (e) => { if (e.target.id === 'arq' && e.target.files[0]) traz(e.target.files[0]); });
+addEventListener('hashchange', abre);
 document.addEventListener('visibilitychange', () => { if (document.hidden) S.F?.pausa(); }); document.addEventListener('visibilitychange', async () => { try { if (!document.hidden && quadro) trava = await navigator.wakeLock?.request('screen'); } catch {} });
 addEventListener('som-parou', () => { trava = null; S.F?.pausa(); pinta(); });
 let antes = performance.now();
