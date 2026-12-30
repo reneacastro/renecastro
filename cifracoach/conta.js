@@ -36,6 +36,7 @@ const Conta = (() => {
     r.notas = {}; for (const id of new Set([...Object.keys(a.notas || {}), ...Object.keys(b.notas || {})])) { const v = new Set(), l = [...(b.notas?.[id] || []), ...(a.notas?.[id] || [])].filter((x) => { const k = JSON.stringify([x.d, x.n, x.t]); return !v.has(k) && v.add(k); }).sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0), m = l.filter((x) => x.t).sort((x, y) => y.n - x.n)[0], f = l.slice(-30); if (m && !f.includes(m)) f[0] = m; r.notas[id] = f; }
     const ms = new Map([...(b.musicas || []), ...(a.musicas || [])].map((m) => [m.id, m])); for (const m of b.musicas || []) if (m.texto && !ms.get(m.id).texto) ms.set(m.id, m); r.musicas = [...ms.values()]; const g = jogo(a.jogo, b.jogo); if (g) r.jogo = g; return r;
   }
-  return { pede, prepara, temFacebook, entra, sai: () => A.signOut(auth), le, grava, ligaLe, ligaGrava, ligaSai, exclui, erro, leva, junta, get eu() { return auth?.currentUser || null; } };
+  const prova = async () => auth.currentUser.getIdToken(); // mostra ao Mac de quem é a conta; vale uma hora
+  return { prova, pede, prepara, temFacebook, entra, sai: () => A.signOut(auth), le, grava, ligaLe, ligaGrava, ligaSai, exclui, erro, leva, junta, get eu() { return auth?.currentUser || null; } };
 })();
 if (typeof module !== 'undefined') module.exports = Conta;

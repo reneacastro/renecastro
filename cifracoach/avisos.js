@@ -1,8 +1,8 @@
 // Notificações do Cifra Coach: liga e desliga neste aparelho e manda ao Mac do René, cifrado, o que ele precisa para avisar na hora certa.
-// Só vai: o endereço de aviso do aparelho, as escolhas, o último dia de treino, a sequência e o XP. Nada de nome, som ou vídeo. As ativações ficam em bin/lib/cifracoach-ativacoes.mjs.
+// Só vai: o endereço de aviso do aparelho, as escolhas, o último dia de treino, a sequência e o XP; com conta, também a prova de quem é, para avisar de pedidos e respostas. Nada de som, vídeo ou mensagem. As ativações ficam em bin/lib/cifracoach-ativacoes.mjs.
 const Avisos = (() => {
   const BANCO = 'https://renecastro-a6d57-default-rtdb.firebaseio.com/cifracoach/avisos/', VAPID = 'BCwyjQ4lhx8n1oUKGBvU5sndUojxPqzS8P-EOlPzXjy-ctCU_80HfwTmTBnmz2Fef551hdC4-ss3miukSg3mwF8', CAIXA = 'BCQJH6WS2EA4pFhlInnGwW_ln9F7MA6C6RkP2p26tEi_wy4-P4zbaYBeXsrSzCV8MW9beXHZ695qF0G-kfvhrJM';
-  const TIPOS = [['lembrete', 'Lembrete de treino', 'Nos dias em que você ainda não tocou'], ['volta', 'Quando eu sumir', 'Depois de 3, 7, 14 e 30 dias sem treinar'], ['musicas', 'Músicas novas', 'Quando chega um lote novo'], ['dica', 'Dica de treino', 'Uma por semana, na quarta'], ['resumo', 'Resumo da semana', 'No domingo, com o seu XP']];
+  const TIPOS = [['lembrete', 'Lembrete de treino', 'Nos dias em que você ainda não tocou'], ['volta', 'Quando eu sumir', 'Depois de 3, 7, 14 e 30 dias sem treinar'], ['musicas', 'Músicas novas', 'Quando chega um lote novo'], ['dica', 'Dica de treino', 'Uma por semana, na quarta'], ['resumo', 'Resumo da semana', 'No domingo, com o seu XP'], ['contatos', 'Contatos e roda', 'Pedido, resposta, tarefa e aprovação']];
   const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), texto = (b) => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const sorteia = () => texto(crypto.getRandomValues(new Uint8Array(16)));
   // só o Mac abre: chave descartável + AES-GCM
