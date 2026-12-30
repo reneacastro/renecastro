@@ -44,7 +44,7 @@ const Musica = (() => {
 
   // formas escolhidas à mão, da corda 4 para a 1: casas e dedos
   const FIXAS = {
-    '7:M': [[0, 0, 0, 0], [0, 0, 0, 0]], '2:7': [[0, 2, 1, 0], [0, 2, 1, 0]], '0:M': [[2, 0, 1, 2], [2, 0, 1, 3]],
+    '7:M': [[0, 0, 0, 0], [0, 0, 0, 0]], '2:7': [[4, 2, 1, 0], [4, 2, 1, 0]], '0:M': [[2, 0, 1, 2], [2, 0, 1, 3]],
     '4:7': [[2, 1, 0, 0], [2, 1, 0, 0]], '9:m': [[2, 2, 1, 2], [2, 3, 1, 4]], '7:7': [[0, 0, 0, 3], [0, 0, 0, 3]],
     '4:m': [[2, 0, 0, 2], [1, 0, 0, 2]], '9:M': [[2, 2, 2, 2], [1, 1, 1, 1]]
   };
@@ -69,30 +69,28 @@ const Musica = (() => {
     const max = Math.max(...ap), min = Math.min(...ap);
     return new Set(d.filter(Boolean)).size + (pestana ? 1.5 : 0) + (max - min) * 0.6 + max * 0.3 + (min > 4 ? 2 : 0) + (d.includes(4) ? 0.5 : 0);
   };
-  const cache = {};
-  function posicao(a) {
-    const k = id(a);
-    if (cache[k]) return cache[k];
-    let melhor = null;
-    if (FIXAS[k]) { const [f, d] = FIXAS[k]; melhor = { f, d, pestana: k === '9:M' }; melhor.custo = custoForma(f, d, melhor.pestana); }
-    else {
-      const [tons, obrig] = Q[a.q], pcs = tons.map((t) => (a.raiz + t) % 12), ob = obrig.map((t) => (a.raiz + t) % 12);
-      const op = CORDAS.map((c) => { const o = []; for (let n = 0; n <= 8; n++) if (pcs.includes((c + n) % 12)) o.push(n); return o; });
-      for (const w of op[0]) for (const x of op[1]) for (const y of op[2]) for (const z of op[3]) {
-        const f = [w, x, y, z], ap = f.filter(Boolean);
-        if (ap.length && Math.max(...ap) - Math.min(...ap) > 3) continue;
-        if (ap.length < 4 && ap.length && Math.max(...ap) > 4) continue;
-        const tem = f.map((n, i) => (CORDAS[i] + n) % 12);
-        if (!ob.every((p) => tem.includes(p))) continue;
-        const justo = dedilha(f), dd = justo || dedilha(f, true);
-        if (!dd) continue;
-        const custo = (justo ? 0 : 2) + custoForma(f, dd.d, dd.pestana) + (tem.includes(a.raiz) ? 0 : 1.5);
-        if (!melhor || custo < melhor.custo) melhor = { f, ...dd, custo };
-      }
+  // biblioteca: todas as formas do acorde que cabem na mão, da mais fácil para a mais difícil.
+  // Tônica, terça e sétima (ou sexta) nunca faltam; a quinta pode faltar quando são quatro notas em quatro cordas
+  const cache = {}, livro = {}; let gosto = {};
+  const forma = (a, f, d, pestana, custo) => { const tem = new Set(f.map((n, i) => (CORDAS[i] + n) % 12)); return { f, d, pestana, custo, ac: a, id: id(a), forma: f.join('-'), falta: Q[a.q][0].map((t) => (a.raiz + t) % 12).filter((t) => !tem.has(t)).map((t) => NOTAS[t]), semTonica: !tem.has(a.raiz), nome: nome(a), cifra: cifra(a), midi: f.map((n, i) => CORDAS[i] + n) }; };
+  function posicoes(a) {
+    const k = id(a); if (livro[k]) return livro[k];
+    const [tons, obrig] = Q[a.q], pcs = tons.map((t) => (a.raiz + t) % 12), ob = [0, ...obrig].map((t) => (a.raiz + t) % 12), l = [], leves = [], fx = FIXAS[k];
+    const op = CORDAS.map((c) => { const o = []; for (let n = 0; n <= 12; n++) if (pcs.includes((c + n) % 12)) o.push(n); return o; });
+    for (const w of op[0]) for (const x of op[1]) for (const y of op[2]) for (const z of op[3]) {
+      const f = [w, x, y, z], ap = f.filter(Boolean);
+      if (ap.length && Math.max(...ap) - Math.min(...ap) > 3) continue;
+      if (ap.length < 4 && ap.length && Math.max(...ap) > 4) continue;
+      const tem = f.map((n, i) => (CORDAS[i] + n) % 12); const leve = !ob.every((p) => tem.includes(p)); if (leve && !(tons.length === 4 && ob.every((p) => p === a.raiz || tem.includes(p)))) continue;
+      if (fx && fx[0].join() === f.join()) { const pt = k === '9:M'; l.push(forma(a, fx[0], fx[1], pt, -1)); continue; }
+      const justo = dedilha(f), dd = justo || dedilha(f, true); if (!dd) continue;
+      (leve ? leves : l).push(forma(a, f, dd.d, dd.pestana, (justo ? 0 : 2) + custoForma(f, dd.d, dd.pestana) + (pcs.every((p) => tem.includes(p)) ? 0 : 1.2)));
     }
-    if (!melhor) return null;
-    return (cache[k] = { ...melhor, ac: a, id: k, nome: nome(a), cifra: cifra(a), midi: melhor.f.map((n, i) => CORDAS[i] + n) });
+    return (livro[k] = l.sort((x, y) => x.custo - y.custo).map((p) => (p.custo < 0 ? { ...p, custo: custoForma(p.f, p.d, p.pestana) } : p)).slice(0, 8).concat(leves.sort((x, y) => x.custo - y.custo).slice(0, 2))); // no fim, duas formas leves, sem a tônica: a base toca essa nota
   }
+  // a forma que o app usa: a escolhida pela pessoa ou a mais fácil
+  function posicao(a) { const k = id(a); return cache[k] ??= (posicoes(a).find((p) => p.forma === gosto[k]) || posicoes(a)[0] || null); }
+  function prefere(g) { gosto = g || {}; for (const k in cache) delete cache[k]; }
 
   // cifra em texto → linhas com letra e trocas
   const IGNORA = /^(\||\|\||%|\(|\)|-|x|\(?\d+x\)?|\/|\.{2,}|:)$/i;
@@ -175,6 +173,6 @@ const Musica = (() => {
     const fora = c.reduce((m, v, i) => alvo.has(i) ? m : Math.max(m, v), 0);
     return { ok: fora <= max * 0.25 && !faltam.length, limpo: fora <= max * 0.25, taxa, faltam };
   }
-  return { CORDAS, NOTAS, hz, lerAcorde, simplifica, transpoe, id, nome, cifra, posicao, lerCifra, unicos, tomFacil, altura, cents, cordaPerto, notas, confere, Q };
+  return { CORDAS, NOTAS, hz, lerAcorde, simplifica, transpoe, id, nome, cifra, posicao, posicoes, prefere, lerCifra, unicos, tomFacil, altura, cents, cordaPerto, notas, confere, Q };
 })();
 if (typeof module !== 'undefined') module.exports = Musica;

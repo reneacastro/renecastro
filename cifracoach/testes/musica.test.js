@@ -41,3 +41,9 @@ test('músicas prontas: todo acorde tem posição e os compassos fecham', () => 
   const Pr = require('../musicas.js');
   for (const k in Pr) for (const [n, seq] of Pr[k].partes) { let c = 0; for (const x of seq.split(' ')) { const [a, b] = x.split(':'), ac = M.lerAcorde(a); as.ok(ac, k + n + a); for (let t = -5; t <= 6; t++) as.ok(M.posicao(M.transpoe(ac, t))); c += +(b || 1); } as.equal(c % 1, 0, k + ' ' + n); }
 });
+test('biblioteca: vários jeitos por acorde, e o sugerido tem tônica, terça e sétima', () => {
+  for (let r = 0; r < 12; r++) for (const q in M.Q) { const a = { raiz: r, q }, l = M.posicoes(a), n = M.Q[q][1]; as.ok(l.length >= 3, r + q); as.equal(new Set(l.map((p) => p.forma)).size, l.length);
+    for (const t of [0, ...n]) as.ok(M.posicao(a).midi.some((m) => m % 12 === (r + t) % 12), M.nome(a) + ' sem ' + M.NOTAS[(r + t) % 12]);
+    l.forEach((p) => { p.midi.forEach((m) => as.ok(M.Q[q][0].includes((m - r + 120) % 12), p.nome)); const ap = p.f.filter(Boolean); if (ap.length) as.ok(Math.max(...ap) - Math.min(...ap) <= 3); }); }
+  const d7 = { raiz: 2, q: '7' }, f = M.posicoes(d7)[1].forma; M.prefere({ '2:7': f }); as.equal(M.posicao(d7).forma, f); M.prefere({}); as.equal(M.posicao(d7).forma, '4-2-1-0');
+});
