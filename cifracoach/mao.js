@@ -29,7 +29,7 @@ const Mao = (() => {
     if (sentido > 0 && fundo.y - topo.y > v[0].k * 0.2) g.push({ de: topo.t, ate: fundo.t, desce: true }); if (sentido < 0 && fundo.y - topo.y > v[0].k * 0.2) g.push({ de: fundo.t, ate: topo.t, desce: false });
     return g;
   }
-  function parada(v) { let m = 0; for (let i = 0; i < v.length; i++) { let a = v[i].y, b = a, j = i; while (j + 1 < v.length && Math.max(b, v[j + 1].y) - Math.min(a, v[j + 1].y) < v[i].k * 0.25) { j++; a = Math.min(a, v[j].y); b = Math.max(b, v[j].y); } m = Math.max(m, v[j].t - v[i].t); if (j === v.length - 1) break; } return m; } // maior trecho com a mão quase parada
+  function parada(v) { let m = 0; for (let i = 0; i < v.length; i++) { let a = v[i].y, b = a, j = i; while (j + 1 < v.length && v[j + 1].t - v[j].t < 0.3 && Math.max(b, v[j + 1].y) - Math.min(a, v[j + 1].y) < v[i].k * 0.25) { j++; a = Math.min(a, v[j].y); b = Math.max(b, v[j].y); } m = Math.max(m, v[j].t - v[i].t); if (j === v.length - 1) break; } return m; } // maior trecho com a mão quase parada
   function resume(q, canhoto = false) {
     const nada = { duas: 0, uma: 0, vista: 0, braco: 0, qps: 0, golpes: [], desce: 0, sobe: 0, para: 0, hz: 0, forca: 0, v: [] }; if (!q.length) return nada;
     const seg = q.at(-1).t - q[0].t || 1, r = rastros(q), sabe = q.some((x) => x.h), lado = canhoto ? -1 : 1, pc = (n) => Math.round(n / q.length * 100);

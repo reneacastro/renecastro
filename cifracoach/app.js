@@ -436,7 +436,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1409'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1422'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -641,7 +641,7 @@ function naLetra(i) {
 const partitura = (f, i) => `<div class="partitura" role="img" aria-label="Sequência: ${f.seq.map((x) => x.pos.nome).join(', ')}">${f.seq.map((x) => `<span class="${x.i === i ? 'aqui' : i >= 0 && x.i < i ? 'foi' : ''}">${esc(x.pos.nome.length > 7 ? x.pos.cifra : x.pos.nome)}</span>`).join('')}</div>`;
 T.aprender = (id) => {
   if (!pronta(id)) return T.musica(id); dona(id); const x = andamento(id), n = x.fs.length, st = x.l.reduce((a, o) => a + (o ? Trilha.estrelas(o.p) : 0), 0), P_ = (f) => f.aula ? 'Aula ' + f.aula + ' · ' + { acordes: 'Acordes', sequencia: 'Sequência', trecho: 'Ritmo', batida: 'Mão direita' }[f.tipo] : 'Música';
-  return luz(x.m.titulo) + topo('musicas', x.m.artista || '') + modos(id, 'aprender') + `<div class="corpo"><div class="dominio"><div class="capona">${Capas.img(x.m.titulo)}${anel(x.total)}</div><div><small>${esc(x.m.titulo)}</small><h1>${x.prox === n ? 'Pronta para a roda' : !x.prox ? 'A aula é a própria música' : x.prox < n / 2 ? 'Você está pegando o jeito' : 'Falta pouco para a roda'}</h1><p class="sub">${x.prox} de ${n} fases · ${st} de ${n * 3} estrelas</p></div></div>
+  return luz(x.m.titulo) + topo('musicas', x.m.artista || '') + modos(id, 'aprender') + `<div class="corpo"><div class="dominio"><div class="capona">${Capas.img(x.m.titulo)}${anel(x.total)}</div><div><small>${esc(x.m.titulo)}</small><h1>${x.prox === n ? 'Pronta para a roda' : !x.prox ? 'A aula é a própria música' : x.prox < n / 2 ? 'Você está pegando o jeito' : 'Falta pouco para a roda'}</h1><p class="sub">${x.prox} de ${n} fases · ${st} de ${n * 3} estrelas</p></div></div><button class="b sec" data-a="gravar:${esc(id)}">Gravar meu vídeo</button>
   <ol class="mapa">${x.fs.map((f, i) => { const o = x.l[i], preso = i > x.prox && !o?.ok, d = `${o?.ok ? o.p ? anel(o.p, '✓', 'ok') : anel(100, '✓', 'ok') : o ? anel(o.p, i + 1, 'vez') : anel(0, preso ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>' : i + 1, preso ? '' : 'vez')}<span class="cresce"><small>${P_(f)}</small><b>${esc(nomeFase(f))}</b>${i === x.prox ? `<small>${esc(subFase(f))}</small>` : ''}</span>${o?.p ? `<span class="pt"><b>${o.p}%</b>${estr(o.p)}</span>` : o?.ok ? '<small>feita</small>' : ''}`; return `<li class="${i === x.prox ? 'atual' : preso ? 'preso' : 'feita'}">${preso ? `<div aria-label="Fase ${i + 1}, ainda fechada">${d}</div>` : `<a href="#fase-${esc(id)}-${i}">${d}</a>`}</li>`; }).join('')}</ol>
   <button class="b sec" data-a="antes:${esc(id)}">Escolher como fazer cada acorde</button><div class="cresce"></div>${x.prox < n ? `<a class="b pri" href="#fase-${esc(id)}-${x.prox}">${x.prox ? 'Continuar' : 'Começar'}</a>` : `<button class="b pri" data-a="modo:1:${esc(id)}">Tocar no karaokê</button>`}</div>`;
 };
@@ -731,6 +731,12 @@ function fimBatida() { // onde a frase falhou, por pedaço, e o que fazer
   const dica = !r.n ? 'Não ouvi nenhum toque. Chegue o aparelho mais perto do banjo.' : r.extras > r.l.length * 0.25 ? bat.roca ? 'As sílabas apagadas estão soando tão forte quanto as acesas. Nelas a mão só roça de leve.' : bat === Batida.TODAS.partido ? 'Saiu toque a mais. Depois de cada golpe para baixo, a mão volta sem encostar nas cordas.' : 'O “co” está soando tão forte quanto o “te”. Nele a mão passa no ar, ou só roça de leve.' : r.corre < -0.04 ? 'Você foi acelerando. Fale a frase em voz alta enquanto toca.' : r.corre > 0.04 ? 'Você foi ficando para trás. Solte o pulso e toque mais leve.' : pior.p < 85 ? `O pedaço que mais escapou foi “${pior.nome}”. Repita só ele algumas vezes, falando.` : 'Mão firme. É isso que segura uma roda.';
   return `<p class="grande">${dica}</p><h2>A frase, por pedaço</h2><div class="acertos">${g.map((x) => `<div><b>${x.nome}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>`;
 }
+// a câmera mora em outra página, que não consegue mandar nada para fora do aparelho; leva daqui só o que precisa da música
+A.gravar = (id) => {
+  const x = fasesDe(id), b = batidaDe(), pos = {}; for (const e of x.L) pos[e.pos.id] ??= { id: e.pos.id, nome: e.pos.nome.length > 13 ? e.pos.cifra : e.pos.nome, midi: e.pos.midi, html: carta(e.pos) };
+  try { sessionStorage.setItem('cifracoach-gravar', JSON.stringify({ id, t: x.m.titulo, a: x.m.artista || '', pulso: x.pulso, L: x.L.slice(0, 80).map((e) => ({ ini: e.ini, fim: e.fim, id: e.pos.id })), pos, batida: Object.keys(Batida.TODAS).find((k) => Batida.TODAS[k] === b), canhoto: !!D.canhoto, grande: !!D.grande })); } catch { return avisa('Não consegui abrir a câmera neste aparelho.'); }
+  location.href = 'camera.html#' + encodeURIComponent(id);
+};
 A.qualbatida = (x) => { D.batida = x; salva(); pinta(); };
 A.batida = async (sem) => {
   const s = S, f = S.f, x = S.x; if (!sem && !await ligaMic() || s !== S) return; if (sem) Som.desliga(); Som.abre();

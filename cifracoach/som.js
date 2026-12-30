@@ -91,12 +91,12 @@ const Som = (() => {
       f.getTracks().forEach((t) => t.stop()); return n;
     } catch { return f; }
   }
-  async function liga() {
+  async function liga(dado) { // dado: som que já veio junto com a câmera
     abre();
     if (an && fluxo?.getAudioTracks()[0]?.readyState === 'live') return true; if (an) desliga();
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
-    sessao('play-and-record'); try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { sessao('playback'); throw e; }
-    fluxo = await melhorMic(fluxo);
+    sessao('play-and-record'); if (dado) fluxo = dado; else { try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { sessao('playback'); throw e; }
+    fluxo = await melhorMic(fluxo); }
     if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 800))]); } catch {} } // o pedido de permissão do iPhone pausa o áudio
     fonte = ctx.createMediaStreamSource(fluxo);
     const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 180;
