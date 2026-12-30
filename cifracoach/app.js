@@ -272,7 +272,7 @@ T.musica = (id) => {
 const FITA = { certo: ['✓', 'certo'], atraso: ['›', 'chegou tarde'], falta: ['–', 'corda abafada'], errado: ['×', 'outra nota'], mudo: ['·', 'não ouvi'], pulou: ['»', 'passou pelo botão'] };
 function boletim(x, comVideo) {
   const n = x.nota, pedaco = x.total && !inteira(x), frase = pedaco ? 'Nota deste pedaço' : n >= 9 ? 'Pode ir para a roda' : n >= 7 ? 'Já soa samba' : n >= 5 ? 'Está ganhando corpo' : 'Todo samba começa assim';
-  return `<div class="nota"><b aria-label="Nota ${virg(n)} de 10">${virg(n)}</b><div><h2>${frase}</h2><p>${x.certos} de ${x.n} ${x.n > 1 ? 'trocas certas' : 'troca certa'}${x.tipos.atraso ? ', ' + x.tipos.atraso + ' com atraso' : ''}.${pedaco ? ` Você tocou ${x.n} das ${x.total} trocas. Vá até o fim e leve a nota da música.` : ''}</p></div></div>
+  return `<div class="nota"><b aria-label="Nota ${virg(n)} de 10">${virg(n)}</b><div><h2>${frase}</h2><p>${x.certos} de ${x.n} ${x.n > 1 ? 'trocas certas' : 'troca certa'}${x.tipos.atraso ? ', ' + x.tipos.atraso + ' com atraso' : ''}${x.vel ? `, a ${pct(x.vel)} da velocidade` : ''}.${pedaco ? ` Você tocou ${x.n} das ${x.total} trocas. Vá até o fim e leve a nota da música.` : ''}</p></div></div>
   <div class="fita">${x.l.map((e) => `<button class="f-${e.tipo}" ${comVideo ? `data-a="ytir:${Math.max(0, e.ini - 3)}"` : 'disabled'} aria-label="${esc(e.pos.nome + ': ' + FITA[e.tipo][1])}">${FITA[e.tipo][0]}</button>`).join('')}</div><div class="legenda">${Object.keys(FITA).filter((k) => x.tipos[k]).map((k) => `<span><i class="f-${k}">${FITA[k][0]}</i>${FITA[k][1]}</span>`).join('')}</div>${comVideo ? '<p class="sub">Toque num quadradinho para ouvir aquele ponto na música.</p>' : ''}
   ${x.erros.length ? '<h2>Onde ganhar pontos</h2>' + x.erros.slice(0, 4).map((e) => `<div class="erro"><h2>${esc(e.titulo)}</h2><p>${esc(e.texto)}</p><button class="b sec" data-a="${e.tipo === 'atraso' && e.par ? 'treinapior:' + e.par : 'aprende:' + e.pos.id}">${e.tipo === 'atraso' && e.par ? 'Treinar a troca' : 'Rever a posição'}</button></div>`).join('') : ''}`;
 }
@@ -448,7 +448,7 @@ function pegaVideo() { let v; try { v = localStorage.getItem('cifracoach-gravou'
 // só a música inteira vale como nota da música; pedaço e parte ficam marcados como treino
 const inteira = (x) => !!x?.total && x.n >= x.total * 0.95;
 const recorde = (id) => { const l = (D.notas[id] || []).filter((x) => x.t); return l.length ? Math.max(...l.map((x) => x.n)) : null; };
-function guardaNota(x) { if (x?.nota != null && x.n > 3 && !CURSO[rota[1]]) { (D.notas[rota[1]] ??= []).push({ d: dia(), n: x.nota, t: inteira(x) ? 1 : 0 }); D.notas[rota[1]] = D.notas[rota[1]].slice(-30); treinou(); } }
+function guardaNota(x) { if (x?.nota != null && x.n > 3 && !CURSO[rota[1]]) { (D.notas[rota[1]] ??= []).push({ d: dia(), n: x.nota, t: inteira(x) ? 1 : 0, ...(x.vel ? { v: x.vel } : {}) }); D.notas[rota[1]] = D.notas[rota[1]].slice(-30); treinou(); } }
 
 // ---------- ações ----------
 const feito = (k) => { const ja = D.feito[k]; D.feito[k] = 1; salva(); if (!ja && ['mao', 'afinador', 'montar', 'trocar', 'escuta'].includes(k) && rota[0] !== 'fase') { const r = ganha({ t: 'aula' }); avisa(`+${r.xp} XP`); } };
@@ -532,7 +532,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1802'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-2009'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -555,20 +555,23 @@ const naGravacao = () => { // que segundo da gravação está soando, também na
 };
 const ABAS = [['aprender', 'Aprender'], [1, 'Karaokê'], [2, 'Original']];
 const modos = (id, qual) => `<div class="modo" role="group" aria-label="Como tocar">${ABAS.filter(([k]) => k !== 2 || comOriginal(id)).map(([k, t]) => `<button data-a="modo:${k}:${esc(id)}" aria-pressed="${k === qual}">${t}</button>`).join('')}</div>`;
+// velocidade: o karaokê guarda a de cada música; a gravação original aceita só três
+const VELS = () => naBanda() ? [0.5, 0.6, 0.75, 0.9, 1] : [0.5, 0.75, 1], pct = (v) => Math.round(v * 100) + '%';
+const escolheVel = () => `<div class="vels"><p id="rv">Velocidade</p><div class="seg" role="group" aria-labelledby="rv" style="grid-template-columns:repeat(${VELS().length},1fr)">${VELS().map((v) => `<button data-a="vel:${v}" aria-pressed="${Math.abs(v - S.vel) < 0.01}">${pct(v)}</button>`).join('')}</div></div>`;
 const PAD = [0, 4]; // batidas da pista: uma por tempo
 T.tocar = T.video = (id) => {
   if (!CURSO[id] && !dona(id)) return T.inicio();
   S.F ??= rota[0] === 'video' && treino(id) === 2 ? Video : Som.banda; const x = CURSO[id] ? null : D.musicas.find((y) => y.id === id);
   S.m = musica(id, rota[0] === 'video' ? 0 : undefined); if (rota[0] === 'video' && !pronta(id)) return T.musica(id); if (!S.m?.ev.length) return T.musica(id); if (x) { S.m.m = x; D.ultima = id; salva(); }
   const pt = rota[2] && S.m.partes[+rota[2].slice(1)];
-  return `<div class="palco ${naBanda() ? '' : 'comvideo'}">${luz(S.m.titulo)}${topo(S.m.curso ? 'aulas' : rota[0] === 'video' ? 'musicas' : 'musica-' + id, S.m.titulo + (pt ? ' · ' + pt.nome : '')).replace('<span>', '<span role="heading" aria-level="1">').replace(/<\/div>$/, '<button class="op" id="pausar" data-a="pausa" hidden>Pausar</button></div>')}${naBanda() ? '' : '<div id="vaga"></div>'}<div id="din"></div></div>`;
+  return `<div class="palco ${naBanda() ? '' : 'comvideo'}">${luz(S.m.titulo)}${topo(S.m.curso ? 'aulas' : rota[0] === 'video' ? 'musicas' : 'musica-' + id, S.m.titulo + (pt ? ' · ' + pt.nome : '')).replace('<span>', '<span role="heading" aria-level="1">').replace(/<\/div>$/, (naBanda() && rota[0] === 'video' ? '<button class="op ritmo" id="ritmo" data-a="ritmo" hidden></button>' : '') + '<button class="op" id="pausar" data-a="pausa" hidden>Pausar</button></div>')}${naBanda() ? '' : '<div id="vaga"></div>'}<div id="din"></div></div>`;
 };
 function abrePalco() {
   if (!$('#din')) return; S.fase = 'toca'; if (S.f) return abreTrecho();
   if (rota[0] === 'tocar') { montaLinha(); S.vel = D.vel; Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(S.vel); Som.banda.monta(PULSO, -PULSO * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); return pintaPalco(); }
-  S.vel = 1; usaPronta(vids(S.m.pronta)[0]); montaLinha(); buscaLetra(); const este = S;
+  S.vel = naBanda() && D.vels?.[rota[1]] || 1; usaPronta(vids(S.m.pronta)[0]); montaLinha(); buscaLetra(); const este = S;
   if (!naBanda()) return poeVideo();
-  Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(1); Som.banda.monta(S.pulso, -S.pulso * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); S.comecou = true; Som.banda.toca(); pintaPalco(); // abre tocando
+  Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(S.vel); Som.banda.monta(S.pulso, -S.pulso * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); S.comecou = true; Som.banda.toca(); pintaPalco(); // abre tocando
   const t0 = Som.banda.tempo(); setTimeout(() => { if (este === S && Som.banda.rodando() && Som.banda.tempo() - t0 < 0.05) { Som.banda.pausa(); Som.banda.vai(-S.pulso * 16); S.comecou = false; pintaPalco(); } }, 600); // aparelho que exige um toque
 }
 function poeVideo() { // abre tocando
@@ -612,12 +615,12 @@ const convite = () => convida() ? cartaoGrava(`Uns 20 segundos tocando ${esc(S.m
 // na aula, só depois da última fase de batida, e se passou. "Próxima fase" segue como botão principal
 const conviteBatida = () => S.f === S.x.fs.filter((f) => f.tipo === 'batida').at(-1) && (S.p == null || S.p >= Trilha.PASSA) ? cartaoGrava(`${S.p == null ? '' : `Você já tem o ${batidaDe().nome.toLowerCase()} na mão. `}Uns 20 segundos de ${esc(S.x.m.titulo)} e sai um vídeo pronto para postar.`, 'pre') : '';
 function pintaPalco() {
-  const el = $('#din'); if (!el) return; const id = rota[1], f = S.fase, on = S.F.rodando(); $('#pausar').hidden = !(f === 'toca' && on);
+  const el = $('#din'); if (!el) return; const id = rota[1], f = S.fase, on = S.F.rodando(); $('#pausar').hidden = !(f === 'toca' && on); const rt = $('#ritmo'); if (rt) { rt.hidden = $('#pausar').hidden; rt.innerHTML = Icones.icone('metronomo') + pct(S.vel); rt.setAttribute('aria-label', `Velocidade: ${pct(S.vel)}. Mudar`); }
   if (S.erro) { el.innerHTML = `${rota[0] === 'video' ? modos(id, treino()) : ''}<div class="corpo"><h2>${esc(S.erro)}</h2>${rota[0] === 'video' ? '<p>O karaokê funciona sem o vídeo.</p><button class="b pri" data-a="modo:1">Tocar no karaokê</button>' : ''}${/conexão/.test(S.erro) ? '<button class="b sec" data-a="denovo">Tentar de novo</button>' : ''}<a class="b sec" href="#musicas">Escolher outra música</a></div>`; return; }
   if (f === 'toca') {
     if (!$('#tampa')) { el.innerHTML = (rota[0] === 'video' ? modos(id, treino()) : '') + (D.descendo ? '<div class="hud"><span class="nome" id="ag"></span><span id="dp"></span><b id="placar"></b></div><div class="caixa"><canvas id="pista" data-a="pausa" role="img" aria-label="Pista de notas"></canvas><div id="tampa"></div></div>' : '<div class="caixa"><div class="toque" data-a="pausa"><div class="cartas"><div class="carta agora" id="agora"><small id="quando">Agora</small><b id="ag"></b><div id="c1"></div></div><div class="carta prox"><small>Depois</small><b id="dp"></b><div id="c2"></div><div class="barrinha"><i id="bt"></i></div></div></div><div class="passo"><i></i><i></i><p class="conta" id="placar"></p><i></i><i></i></div><div class="canto" id="lt"></div><div class="vem" id="vem"></div></div><div id="tampa"></div></div>'); S.kv = -2; S.kl = null; }
     const tp = $('#tampa'), y = sinc(), comecou = S.comecou; tp.hidden = on; if (on) return; if (S.f) { tp.className = comecou ? '' : 'cheio'; tp.innerHTML = tampaTrecho(); return; } if (S.abrindo) { tp.innerHTML = '<p style="text-align:center"><b>Já vai começar…</b></p>'; return; }
-    tp.innerHTML = `<button class="b pri" data-a="toca">${comecou ? 'Continuar' : 'Tocar'}</button>${comecou && S.av ? '<button class="b pre" data-a="termina">Parar e ver a nota</button>' : ''}${!S.av && !D.semMic ? '<button class="b pre" data-a="valendo">Tocar valendo nota</button>' : ''}<div class="ops"><button class="op" data-a="vel">${S.vel * 100}% da velocidade</button>${comecou ? '<button class="op" data-a="denovo">Do começo</button>' : ''}${y ? `<button class="op" data-a="laco" aria-pressed="${!!S.laco}">${S.laco ? 'Repetindo' : 'Repetir trecho'}</button>` : ''}<button class="op" data-a="vista">${D.descendo ? 'Ver acordes e letra' : 'Ver notas descendo'}</button></div>${naBanda() ? `<button class="b sec" data-a="metromus" aria-pressed="${!!D.metroMus}">Metrônomo: ${D.metroMus ? 'ligado' : 'desligado'}</button>` : ''}<button class="b sec" data-a="posicoes">Trocar posições</button>`;
+    tp.innerHTML = `<button class="b pri" data-a="toca">${comecou ? 'Continuar' : 'Tocar'}</button>${comecou && S.av ? '<button class="b pre" data-a="termina">Parar e ver a nota</button>' : ''}${!S.av && !D.semMic ? '<button class="b pre" data-a="valendo">Tocar valendo nota</button>' : ''}${escolheVel()}<div class="ops">${comecou ? '<button class="op" data-a="denovo">Do começo</button>' : ''}${y ? `<button class="op" data-a="laco" aria-pressed="${!!S.laco}">${S.laco ? 'Repetindo' : 'Repetir trecho'}</button>` : ''}<button class="op" data-a="vista">${D.descendo ? 'Ver acordes e letra' : 'Ver notas descendo'}</button></div>${naBanda() ? `<button class="b sec" data-a="metromus" aria-pressed="${!!D.metroMus}">Metrônomo: ${D.metroMus ? 'ligado' : 'desligado'}</button>` : ''}<button class="b sec" data-a="posicoes">Trocar posições</button>`;
     return;
   }
   const h = {
@@ -686,11 +689,11 @@ function verso(v, seg) { // acordes em cima da palavra em que mudam
   for (const e of S.linha) { if (e.o < v.t - 0.35) { ult = e.pos.id; continue; } if (e.o >= ate - 0.35) break; if (e.pos.id === ult) continue; ult = e.pos.id; const i = v.p.findIndex((p) => e.o < p.b - (p.b - p.a) * 0.25); (i < 0 ? sobra : ac[i]).push(e.pos.cifra); }
   return v.p.map((p, i) => `<span class="w"><i>${ac[i].join(' ')}</i><b>${esc(p.x)}</b></span>`).join(' ') + (sobra.length ? ` <span class="w"><i>${sobra.join(' ')}</i><b>&nbsp;</b></span>` : '');
 }
-function comecaNota() { S.av = Nota.novo(S.linha.map((e, i) => ({ ...e, i }))); S.pts = { p: 0, seq: 0, max: 0 }; S.ac = {}; S.kv = -2; }
+function comecaNota() { S.av = Nota.novo(S.linha.map((e, i) => ({ ...e, i }))); S.pts = { p: 0, seq: 0, max: 0 }; S.ac = {}; S.kv = -2; S.vmin = S.vel; }
 function termina() {
   const ate = relogio(), id = rota[1], antes = recorde(id); S.F.pausa(); S.res = null; S.pior = '';
   if (S.av) {
-    const r = S.av.fim(ate); S.av = null; Som.desliga(); Som.banda.so = false; Som.banda.metro = !!D.metroMus; r.total = rota[2] ? 0 : S.linha.length;
+    const r = S.av.fim(ate); S.av = null; Som.desliga(); Som.banda.so = false; Som.banda.metro = !!D.metroMus; r.total = rota[2] ? 0 : S.linha.length; if (!S.f && S.vmin < 1) r.vel = S.vmin;
     if (r.n > 3) { S.res = r; if (!S.f) guardaNota(r); const pior = {}; r.l.forEach((x, j) => { const a = r.l[j - 1]; if (!a || a.pos.id === x.pos.id || x.tipo === 'mudo') return; const s = x.tipo === 'atraso' ? x.atraso + 0.6 : x.tipo === 'certo' ? 0.6 : 1.5; guardaTroca([a.pos, x.pos], s); (pior[a.pos.id + '>' + x.pos.id] ??= []).push(s); }); const p = Object.entries(pior).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1])[0]; if (p?.[1] > 0.7 && !CURSO[id]) S.pior = p[0]; }
   }
   if (S.f) { if (S.cabou) guardaFase(rota[1], S.f, S.res ? Math.round(S.res.nota * 10) : null); }
@@ -698,14 +701,15 @@ function termina() {
   S.fase = 'nota'; pintaPalco(); scrollTo(0, 0);
 }
 Object.assign(A, {
-  toca() { if (!S.F.pronto()) return avisa('Ainda está carregando.'); S.comecou = true; S.F.velocidade(S.vel); S.F.toca(); const s = S; setTimeout(() => { if (s === S) pintaPalco(); }, 60); if (!naBanda()) setTimeout(() => { if (s === S && S.fase === 'toca' && !Video.rodando()) avisa('Toque no vídeo para começar.'); }, 2000); },
+  toca() { if (!S.F.pronto()) return avisa('Ainda está carregando.'); S.comecou = true; S.ritmo = false; S.F.velocidade(S.vel); S.F.toca(); const s = S; setTimeout(() => { if (s === S) pintaPalco(); }, 60); if (!naBanda()) setTimeout(() => { if (s === S && S.fase === 'toca' && !Video.rodando()) avisa('Toque no vídeo para começar.'); }, 2000); },
   pausa() { if (S.fase !== 'toca' || !S.F.rodando()) return; S.F.pausa(); const s = S; setTimeout(() => { if (s === S) pintaPalco(); }, 60); },
   async valendo() { if (!naBanda()) { S.fase = 'fone'; S.fone = null; return pintaPalco(); } const s = S; if (!await ligaMic() || s !== S) return; Som.banda.so = true; comecaNota(); if (S.f) S.F.vai(-S.pulso * 16); A.toca(); },
   async medefone() { const s = S; S.F.pausa(); if (!await ligaMic() || s !== S) return; S.sil = []; S.fone = 'silencio'; S.ft = performance.now(); pintaPalco(); },
   semnota() { S.F.pausa(); S.F.vai(0); S.av = S.fone = null; S.fase = 'toca'; Som.desliga(); pintaPalco(); },
   termina() { termina(); },
   denovo() { S.F.pausa(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); },
-  vel() { S.vel = S.vel >= 1 ? 0.5 : S.vel + 0.25; if (rota[0] === 'tocar') { D.vel = S.vel; salva(); } S.F.velocidade(S.vel); pintaPalco(); },
+  vel(v) { S.vel = +v; if (S.vmin) S.vmin = Math.min(S.vmin, S.vel); if (rota[0] === 'tocar') D.vel = S.vel; else if (naBanda()) { D.vels ??= {}; if (S.vel === 1) delete D.vels[rota[1]]; else D.vels[rota[1]] = S.vel; } salva(); S.F.velocidade(S.vel); if (S.ritmo) return A.toca(); pintaPalco(); },
+  ritmo() { if (S.fase !== 'toca' || !S.F.rodando()) return; A.pausa(); S.ritmo = true; }, // veio tocando: escolheu, volta a tocar
   modo(v, id) {
     if (v === 'aprender') return rota[0] === 'aprender' || vai('aprender-' + id); if (rota[0] === 'aprender') { (D.treinos ??= {})[id] = +v; salva(); return vai('video-' + id); }
     if (+v === treino() && S.fase !== 'nota') return; (D.treinos ??= {})[rota[1]] = +v; salva(); Video.fecha(); Som.banda.fecha(); Som.desliga(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); },

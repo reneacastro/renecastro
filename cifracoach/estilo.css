@@ -639,3 +639,6 @@ button.anun{border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
 .liga li:nth-child(-n+3)>b{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--escuro);background:#D9A071}.liga li:nth-child(2)>b{background:#C9CDD1}.liga li:nth-child(1)>b{background:var(--sol)}
 label input,label textarea,label select{font-weight:500}.chips button,.modo,.modo button,#pausar,.combo{border-radius:var(--rp)}
 @media(max-width:350px){.placar>span:not(:first-child) .ic{display:none}.placar>span:not(:first-child){grid-template-columns:auto}.placar>span:not(:first-child) small{grid-column:auto}.placar>span:not(:first-child) b{justify-self:center!important}.areas a{padding:12px}.areas b{font-size:16px}}
+
+/* velocidade da música: escolha na pausa e atalho no topo do karaokê */
+.vels{display:grid;gap:6px}.vels p{font-weight:700;margin:0}.vels .seg button{padding:4px 0;font-size:15px}.topo .ritmo{display:flex;align-items:center;gap:5px;flex:none;margin-right:4px;padding:4px 10px;white-space:nowrap}.topo .ritmo[hidden]{display:none}.topo .ritmo .ic{width:18px;height:18px}
