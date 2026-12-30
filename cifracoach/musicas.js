@@ -12,7 +12,8 @@ const Prontas = (() => {
     conselho: { video: ['LhNEAINnxD0', 'Almir Guineto, canal de músicas do artista'], partes: [['Abertura', 'G D7 G D7', 1], ['Primeira parte', 'G:2 Bm:2 Dm G7 C:2 Cm F7 Bm E7 A7:2 Am D7', 1], ['Segunda parte', meia, 1], ['Refrão', meia, 2], ['Laiá', meia, 1], ['Final', 'A7:.5 D7:.5 Bm:.5 E7:.5 A7:.5 D7:.5 G:2', 1]],
       ritmo: false, fontes: [['Dsgcifra', 'https://www.dsgcifra.com.br/2013/01/cifra-conselho-almir-guineto.html'], ['Acordesweb', 'https://acordesweb.com/cancion/almir-guineto/conselho']] }
   };
-  for (const k of Object.keys(PISTA)) Object.assign(P[k], PISTA[k], { vs: [...new Set([...(PISTA[k].vs || []), P[k].video[0]])] });
+  const CAL = {"vtvquZGX5hU":[0,-0.8],"1Naa5DgqWF0":[0,0.53]}; // medido por bin/cifracoach-calibrar.mjs, escrito pelo catálogo: vídeo → [tom, atraso]
+  for (const k of Object.keys(PISTA)) Object.assign(P[k], PISTA[k], { c: CAL, vs: [...new Set([...(PISTA[k].vs || []), P[k].video[0]])].sort((a, b) => !!CAL[b] - !!CAL[a]) });
   return P;
 })();
 if (typeof module !== 'undefined') module.exports = Prontas;
