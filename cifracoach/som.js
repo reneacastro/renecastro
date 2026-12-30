@@ -112,7 +112,7 @@ const Som = (() => {
     for (let i = Math.ceil(50 / p); i * p < 2000; i++) { const f = i * p, n = 12 * Math.log2(f / 440) + 69, k = Math.round(n); (f < 260 ? g : a)[k % 12] += 10 ** (m[i] / 40) * Math.exp(-((n - k) ** 2) / 0.08); }
     return [a, g];
   }
-  let ouve = null; const toque = () => an && ouve ? ouve() : { novo: false, n: 0 }; // toque novo mesmo com as cordas soando (batida)
+  let ouve = null; const toque = () => an && ouve ? ouve() : { novo: false, n: 0, forca: 0 }; // toque novo mesmo com as cordas soando (batida)
   function nivel() { if (!an) return 0; an.getFloatTimeDomainData(onda); let e = 0; for (let i = 6144; i < 8192; i++) e += onda[i] * onda[i]; return Math.sqrt(e / 2048); }
   function notas() { an.getFloatFrequencyData(mag); for (let i = 0; i < mag.length; i++) mag[i] = 10 ** (mag[i] / 20); return Musica.notas(mag, ctx.sampleRate, an.fftSize); }
   const altura = () => { an.getFloatTimeDomainData(onda); return Musica.altura(onda.subarray(8192 - 4096), ctx.sampleRate); };

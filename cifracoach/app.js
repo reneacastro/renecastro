@@ -436,7 +436,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-1213'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-1315'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -699,7 +699,7 @@ Object.assign(A, {
 // ---------- a batida: mão direita ----------
 const SETA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d ? 'M12 4v16M5.5 13.5L12 20l6.5-6.5' : 'M12 20V4M5.5 10.5L12 4l6.5 6.5'}"/></svg>`;
 const frase = (n) => `<div class="frase" role="img" aria-label="A batida: ${Batida.SIL.slice(0, n).map((x, k) => Batida.SOA[k] ? x + (Batida.desce(k) ? ' para baixo' : ' para cima') : 'mão no ar').join(', ')}">${Batida.SIL.slice(0, n).map((x, k) => `<span id="fr${k}" class="${Batida.SOA[k] ? 'soa' : ''}">${SETA(Batida.desce(k))}<b>${x}</b></span>`).join('')}</div>`;
-const TXB = [null, ['Fale antes de tocar: <b>teco teco teleco te</b>.', 'A mão não para: desce, sobe, desce, sobe. Nas sílabas acesas ela acerta as cordas. No “co” ela passa no ar.'], ['Agora a frase inteira: <b>teco teco teleco teco teco teco teleco</b>.', 'É o teleco-teco, a frase do tamborim no samba. Eu toco uma vez, você responde.'], ['A mesma frase, agora trocando os acordes como na música.', 'Se embolar, deixe a mão direita andando e troque o acorde quando der.']];
+const TXB = [null, ['Fale antes de tocar: <b>teco teco teleco te</b>.', 'A mão não para: desce, sobe, desce, sobe. Nas sílabas acesas ela acerta as cordas com vontade. No “co” ela passa no ar, ou só roça de leve.'], ['Agora a frase inteira: <b>teco teco teleco teco teco teco teleco</b>.', 'É o teleco-teco, a frase do tamborim no samba. Eu toco uma vez, você responde.'], ['A mesma frase, agora trocando os acordes como na música.', 'Se embolar, deixe a mão direita andando e troque o acorde quando der.']];
 function telaBatida(f) {
   const n = f.parte === 1 ? 8 : 16, L = S.x.L, p = S.bt ? S.bt.p.pos(Math.max(0, S.bt.k)) : L[f.de].pos;
   if (!S.bt) return `<div class="corpo"><h1>${nomeFase(f)}</h1><p class="grande">${TXB[f.parte][0]}</p>${frase(n)}<p>${TXB[f.parte][1]}</p>${f.parte < 3 ? `<div class="mini umso"><b>${p.nome}</b>${carta(p)}</div>` : `<div class="partitura">${L.slice(f.de, f.ate).map((e) => `<span>${esc(e.pos.nome.length > 7 ? e.pos.cifra : e.pos.nome)}</span>`).join('')}</div>`}<p class="sub">Eu escuto se cada toque caiu na hora. Para que lado a mão foi, eu não ouço: siga as setas.</p><div class="cresce"></div><button class="b pri" data-a="batida">Tocar valendo</button><button class="b sec" data-a="batida:1">Só treinar, sem nota</button></div>`;
@@ -708,7 +708,7 @@ function telaBatida(f) {
 function giraBatida() {
   const b = S.bt; if (S.acabou) return; if (!Som.banda.rodando()) { if (performance.now() - b.em > 1500) A.refaz(); return; }
   Som.banda.gira(); const t = Som.banda.tempo(), k = Math.floor(t / b.u + 1e-6), eu = k >= 0 && b.p.eu(k);
-  if (!b.sem) { const { n, novo } = Som.toque(); if (novo && t > -0.1 && !b.p.eu(Math.max(0, Math.floor((t + 0.1) / b.u)))) { b.toq.push({ t, n }); const j = b.esp.reduce((m, e) => Math.abs(t - 0.06 - e.t) < Math.abs(t - 0.06 - m.t) ? e : m, b.esp[0]); if (Math.abs(t - 0.06 - j.t) < Math.min(0.15, b.u * 0.45)) $('#fr' + j.k % b.p.tam)?.classList.add('bom'); } }
+  if (!b.sem) { const { novo, forca } = Som.toque(), uq = b.toq.at(-1); if (!novo && uq && t - uq.t < 0.06) uq.n = Math.max(uq.n, forca); if (novo && t > -0.1 && !b.p.eu(Math.max(0, Math.floor((t + 0.1) / b.u)))) { b.toq.push({ t, n: forca }); const j = b.esp.reduce((m, e) => Math.abs(t - 0.06 - e.t) < Math.abs(t - 0.06 - m.t) ? e : m, b.esp[0]); if (Math.abs(t - 0.06 - j.t) < Math.min(0.15, b.u * 0.45)) $('#fr' + j.k % b.p.tam)?.classList.add('bom'); } }
   if (k !== b.k) {
     b.k = k; const c = ((k % b.p.tam) + b.p.tam) % b.p.tam; if (k >= 0 && !c) document.querySelectorAll('.frase .bom').forEach((x) => x.classList.remove('bom'));
     document.querySelector('.frase .aqui')?.classList.remove('aqui'); if (k >= 0) $('#fr' + c)?.classList.add('aqui');
@@ -720,7 +720,7 @@ function giraBatida() {
 }
 function fimBatida() { // onde a frase falhou, por pedaço, e o que fazer
   const r = S.bt?.r; if (!r) return '<p class="sub">A batida entra no corpo pela repetição. Fale a frase enquanto toca.</p>'; const G = ['Teco teco', 'teleco te', 'co teco te', 'co teleco'], tam = S.bt.p.tam, g = G.slice(0, tam / 4).map((nome, i) => { const l = r.l.filter((x) => Math.floor(x.k % tam / 4) === i); return { nome, p: Trilha.media(l.map((x) => x.v)) ?? 0 }; }), pior = [...g].sort((a, b) => a.p - b.p)[0];
-  const dica = !r.n ? 'Não ouvi nenhum toque. Chegue o aparelho mais perto do banjo.' : r.extras > r.l.length * 0.25 ? 'Saiu toque demais. No “co” a mão passa sem encostar nas cordas.' : r.corre < -0.04 ? 'Você foi acelerando. Fale a frase em voz alta enquanto toca.' : r.corre > 0.04 ? 'Você foi ficando para trás. Solte o pulso e toque mais leve.' : pior.p < 85 ? `O pedaço que mais escapou foi “${pior.nome}”. Repita só ele algumas vezes, falando.` : 'Mão firme. É isso que segura uma roda.';
+  const dica = !r.n ? 'Não ouvi nenhum toque. Chegue o aparelho mais perto do banjo.' : r.extras > r.l.length * 0.25 ? 'O “co” está soando tão forte quanto o “te”. Nele a mão passa no ar, ou só roça de leve.' : r.corre < -0.04 ? 'Você foi acelerando. Fale a frase em voz alta enquanto toca.' : r.corre > 0.04 ? 'Você foi ficando para trás. Solte o pulso e toque mais leve.' : pior.p < 85 ? `O pedaço que mais escapou foi “${pior.nome}”. Repita só ele algumas vezes, falando.` : 'Mão firme. É isso que segura uma roda.';
   return `<p class="grande">${dica}</p><h2>A frase, por pedaço</h2><div class="acertos">${g.map((x) => `<div><b>${x.nome}</b><span><i style="width:${x.p}%"></i></span><em>${x.p}%</em></div>`).join('')}</div>`;
 }
 A.batida = async (sem) => {

@@ -10,13 +10,13 @@ const Batida = (() => {
     return { tam, total, eu: () => false, pos: (k) => L[em(Math.max(0, k))].pos, prox: (k) => { const i = em(Math.max(0, k)); return [...L.slice(i + 1), ...(k + volta - k % volta < total ? L : [])].find((x) => x.pos.id !== L[i].pos.id)?.pos || null; } };
   }
   const esperadas = (p) => { const l = []; for (let k = 0; k < p.total; k++) if (SOA[k % p.tam] && !p.eu(k)) l.push(k); return l; };
-  // esp: [{ k, t }] e toq: [{ t, n }] em segundos. O atraso fixo do aparelho é descontado; o que sobra é da pessoa
+  // esp: [{ k, t }] e toq: [{ t, n }] em segundos; n é a força. Toque leve entre os acentos faz parte do samba (Arêgo, Unirio; Cazes, UFRJ) e não desconta. O atraso fixo do aparelho é descontado; o que sobra é da pessoa
   function julga(esp, toq, pulso) {
     const jan = Math.min(0.15, pulso * 0.45), casa = (of) => { const usou = new Set(), l = esp.map((e) => { let m = -1, d = jan; toq.forEach((x, i) => { const y = Math.abs(x.t - of - e.t); if (!usou.has(i) && y <= d) { d = y; m = i; } }); if (m >= 0) usou.add(m); return { ...e, d: m < 0 ? null : toq[m].t - of - e.t }; }); return { l, usou }; };
     let of = 0, melhor = -1; for (let o = -0.04; o <= Math.min(0.24, pulso * 0.7); o += 0.02) { const { l } = casa(o), v = l.reduce((a, x) => a + (x.d === null ? 0 : 1 - Math.abs(x.d) / jan * 0.5), 0) - Math.max(0, o) * 0.5; if (v > melhor + 1e-6) { melhor = v; of = o; } }
-    const { l, usou } = casa(of), forca = toq.filter((x, i) => usou.has(i)).map((x) => x.n).sort((a, b) => a - b), med = forca[forca.length >> 1] || 0, extras = toq.filter((x, i) => !usou.has(i) && x.n > med * 0.5).length;
-    l.forEach((x) => { x.v = x.d === null ? 0 : Math.abs(x.d) <= Math.max(0.055, pulso * 0.2) ? 1 : 0.6; });
-    const p = l.length ? Math.max(0, Math.round((l.reduce((a, x) => a + x.v, 0) - Math.max(0, extras - l.length * 0.1) * 0.5) / l.length * 100)) : 0, dif = l.filter((x) => x.d !== null).map((x) => x.d);
+    const { l, usou } = casa(of), forca = toq.filter((x, i) => usou.has(i)).map((x) => x.n).sort((a, b) => a - b), med = forca[forca.length >> 1] || 0, extras = toq.filter((x, i) => !usou.has(i) && x.n > med * 0.65).length;
+    l.forEach((x) => { const bom = Math.min(0.055, pulso * 0.25); x.v = x.d === null ? 0 : Math.abs(x.d) <= bom ? 1 : Math.max(0.2, 1 - 0.8 * (Math.abs(x.d) - bom) / (jan - bom)); });
+    const p = l.length ? Math.max(0, Math.round((l.reduce((a, x) => a + x.v, 0) - Math.max(0, extras - l.length * 0.1) * 0.7) / l.length * 100)) : 0, dif = l.filter((x) => x.d !== null).map((x) => x.d);
     let corre = 0; const n = dif.length; if (n > 7) { const m = n >> 1, md = (y) => y.reduce((a, b) => a + b, 0) / y.length; corre = md(dif.slice(m)) - md(dif.slice(0, m)); } // apressou (negativo) ou arrastou ao longo do treino
     return { p, l, extras, corre, n };
   }

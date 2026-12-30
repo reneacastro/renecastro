@@ -12,6 +12,8 @@ test('nota: atraso do aparelho não pesa; faltar, sobrar e tocar fora pesam', ()
   A.ok(Math.abs(B.julga(e, ok.filter((_, i) => i % 2), u).p - 50) <= 3);
   A.ok(B.julga(e, [...ok, ...e.slice(0, 12).map((x) => ({ t: x.t + 0.13 + 0.15, n: 0.2 }))], u).p < 90);
   A.equal(B.julga(e, [...ok, { t: e[3].t + 0.28, n: 0.01 }], u).extras, 0);
+  const co = []; for (let k = 0; k < 128; k++) if (k % 32 >= 16 && !B.SOA[k % 16]) co.push({ t: k * u + 0.13, n: 0.09 }); A.equal(B.julga(e, [...ok, ...co], u).p, 100); // roçar de leve no “co” não desconta
+  const solto = t((x, i) => ({ t: x.t + 0.13 + ((i * 37) % 31 / 31 - 0.5) * 0.3, n: 0.2 })); A.ok(B.julga(e, solto, u).p < 70); // fora do tempo não passa
   const reto = []; for (let k = 0; k < 128; k += 4) if (k % 32 >= 16) reto.push({ t: k * u, n: 0.2 }); A.ok(B.julga(e, reto, u).p < 50); // só marcar o tempo não passa
   const tudo = []; for (let k = 0; k < 128; k++) if (k % 32 >= 16) tudo.push({ t: k * u, n: 0.2 }); A.ok(B.julga(e, tudo, u).p < 70); // tocar em tudo também não
   A.ok(B.julga(e, t((x, i) => ({ t: x.t - i * 0.004, n: 0.2 })), u).corre < -0.03);

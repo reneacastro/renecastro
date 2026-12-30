@@ -13,6 +13,9 @@ const Mao = (() => {
   function ritmo(v) {
     if (v.length < 20) return { hz: 0, forca: 0 }; const n = v.map((e) => { let s = 0, c = 0; for (const x of v) if (Math.abs(x.t - e.t) < 0.6) { s += x.y; c++; } return { t: e.t, y: (e.y - s / c) / e.k }; }), tot = n.reduce((a, e) => a + e.y * e.y, 0); let hz = 0, m = 0;
     for (let f = 0.8; f <= 7; f += 0.02) { let a = 0, b = 0; for (const e of n) { a += e.y * Math.cos(6.2832 * f * e.t); b += e.y * Math.sin(6.2832 * f * e.t); } const p = a * a + b * b; if (p > m) { m = p; hz = f; } }
+    // o punho também marca o tempo, mais devagar: se há movimento forte no dobro ou no quádruplo, a batida é a mais rápida
+    const pot = (f) => { let q = 0; for (let g = f - 0.06; g <= f + 0.06; g += 0.02) { let a = 0, b = 0; for (const e of n) { a += e.y * Math.cos(6.2832 * g * e.t); b += e.y * Math.sin(6.2832 * g * e.t); } q = Math.max(q, a * a + b * b); } return q; };
+    for (const x of [4, 2]) if (hz < 3 && hz * x <= 7 && pot(hz * x) > m * 0.3) { hz *= x; break; }
     return { hz: +hz.toFixed(2), forca: tot ? +Math.min(1, 2 * m / n.length / tot).toFixed(2) : 0 };
   }
   // idas e voltas maiores que um quinto da palma; o sentido é o da imagem: desce ou sobe
