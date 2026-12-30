@@ -22,7 +22,7 @@ const Acervo = (() => {
     if (x.pr) return x.pr; const partes = []; let at = [];
     for (const l of x.c.split('|')) { at.push(...l.split(' ')); if (at.length >= 8) { partes.push(at); at = []; } }
     if (at.length) at.length < 4 && partes.length ? partes[partes.length - 1].push(...at) : partes.push(at);
-    return (x.pr = { partes: partes.map((p, i) => ['Trecho ' + (i + 1), p.join(' '), 1]), ritmo: false, ok: !!x.ok, fontes: [x.f, x.ok].filter(Boolean).map((u) => [new URL(u).host.replace(/^www\./, ''), u]) });
+    return (x.pr = { partes: partes.map((p, i) => ['Trecho ' + (i + 1), p.join(' '), 1]), ritmo: false, ok: !!x.ok, vs: x.y, s: x.s, fontes: [x.f, x.ok].filter(Boolean).map((u) => [new URL(u).host.replace(/^www\./, ''), u]) });
   }
   return { abre, renova, pronta, chave, pega: (id) => idx.get(id), get lista() { return lista; } };
 })();

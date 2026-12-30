@@ -114,6 +114,17 @@ const Sinc = (() => {
     som.forEach((mag, j) => { const a = Array(12).fill(0), g = Array(12).fill(0); mag.forEach((v, k) => { const [p, w, b] = cai[k]; (b ? g : a)[p] += Math.sqrt(v) * w; }); res.push([pos[j], a, g]); });
     res.desvio = des; return res;
   }
-  return { ouve, fatias, molde, casa, caminho, segmentos, alinha, PASSO };
+  // pista já pronta: poucos segundos de som dizem o tom e quantos segundos a gravação está à frente ou atrás
+  function afina(quadros, linha, { soTom, centro = 0, raio = 1.6 } = {}) { // linha = [{ ini, fim, ac }]; hora real = ini + of
+    const fs = fatias(quadros), ks = []; fs.forEach((f, k) => { if (!f.mudo) ks.push(k); }); const r = [], chaves = linha.map((e) => e.ac.raiz + e.ac.q);
+    for (let tom = 0; tom < 12; tom++) {
+      if (soTom != null && tom !== (soTom + 12) % 12) continue; const m = {}, no = {}; linha.forEach((e, j) => { if (no[chaves[j]]) return; m[chaves[j]] = molde(Mu.transpoe(e.ac, tom)); no[chaves[j]] = fs.map((f) => casa(f, m[chaves[j]])); });
+      for (let of = centro - raio; of <= centro + raio + 0.01; of += 0.05) { let s = 0, n = 0, j = 0; for (const k of ks) { const x = (k + 0.5) * PASSO - of; while (linha[j + 1] && linha[j + 1].ini <= x) j++; if (x < linha[j].ini || x >= linha[j].fim) continue; s += no[chaves[j]][k]; n++; } if (n > 25) r.push({ tom, of: +of.toFixed(2), v: s / n - Math.abs(of - centro) * 0.004, n }); }
+    }
+    if (!r.length) return { ok: false }; r.sort((a, b) => b.v - a.v); const b = r[0], ot = r.find((x) => x.tom !== b.tom), lo = r.find((x) => x.tom === b.tom && Math.abs(x.of - b.of) >= 0.9), trocas = linha.filter((e, j) => j && e.ini < fs.length * PASSO && chaves[j] !== chaves[j - 1]).length;
+    const perto = r.filter((x) => x.tom === b.tom && b.v - x.v < 0.006).map((x) => x.of), of = (Math.min(...perto) + Math.max(...perto)) / 2; // topo largo: fica no meio
+    return { tom: b.tom > 6 ? b.tom - 12 : b.tom, of: +of.toFixed(2), v: b.v, dt: b.v - (ot?.v ?? 0), dl: b.v - (lo?.v ?? 0), ok: trocas >= 3 && b.v > 0.24 && (!ot || b.v - ot.v > (b.tom ? 0.08 : 0.045)) && b.v - (lo?.v ?? (soTom != null ? b.v - 1 : 0)) > 0.03 && Math.abs(b.of - centro) < raio - 0.05 && Math.max(...perto) - Math.min(...perto) < 0.7 };
+  }
+  return { ouve, afina, fatias, molde, casa, caminho, segmentos, alinha, PASSO };
 })();
 if (typeof module !== 'undefined') module.exports = Sinc;
