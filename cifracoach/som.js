@@ -2,6 +2,8 @@
 const Som = (() => {
   let ctx, saida, fluxo, fonte, an, todo, mag, onda, pre = {}, caladoAte = 0;
   // no iPhone, som de página obedece à chave de silencioso; como "tocador", sai mesmo com ela ligada. Com microfone, a sessão muda
+  let mic = false; // microfone aberto ou prestes a abrir: no iPhone, o modo 'playback' recusa a captura e derruba a que estiver aberta
+  const vaiOuvir = (sim) => { mic = sim; sessao(sim ? 'play-and-record' : 'playback'); };
   const sessao = (tipo) => { try { if (navigator.audioSession && navigator.audioSession.type !== tipo) navigator.audioSession.type = tipo; } catch {} };
   // às vezes o iPhone diz que o áudio está ligado, mas o relógio dele não anda: troca por um novo, ainda dentro do toque da pessoa
   function vigia() {
@@ -11,7 +13,7 @@ const Som = (() => {
     }, 900);
   }
   function abre() {
-    if (!fluxo) sessao('playback');
+    if (!fluxo && !mic) sessao('playback');
     if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); saida = ctx.createDynamicsCompressor(); saida.connect(ctx.destination); }
     if (ctx.state !== 'running') ctx.resume();
     return ctx;
@@ -92,10 +94,10 @@ const Som = (() => {
     } catch { return f; }
   }
   async function liga(dado) { // dado: som que já veio junto com a câmera
-    abre();
-    if (an && fluxo?.getAudioTracks()[0]?.readyState === 'live') return true; if (an) desliga();
-    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
-    sessao('play-and-record'); if (dado) fluxo = dado; else { try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { sessao('playback'); throw e; }
+    vaiOuvir(true); abre();
+    if (an && fluxo?.getAudioTracks()[0]?.readyState === 'live') return true; if (an) { desliga(); vaiOuvir(true); }
+    if (!navigator.mediaDevices?.getUserMedia) { vaiOuvir(false); throw Object.assign(new Error(), { name: 'NotFoundError' }); }
+    if (dado) fluxo = dado; else { try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { vaiOuvir(false); throw e; }
     fluxo = await melhorMic(fluxo); }
     if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 800))]); } catch {} } // o pedido de permissão do iPhone pausa o áudio
     fonte = ctx.createMediaStreamSource(fluxo);
@@ -107,7 +109,7 @@ const Som = (() => {
     mag = new Float32Array(an.frequencyBinCount); onda = new Float32Array(an.fftSize);
     return true;
   }
-  function desliga() { fluxo?.getTracks().forEach((t) => t.stop()); fonte?.disconnect(); if (fluxo) sessao('playback'); an = todo = fluxo = fonte = null; }
+  function desliga() { fluxo?.getTracks().forEach((t) => t.stop()); fonte?.disconnect(); if (fluxo || mic) vaiOuvir(false); an = todo = fluxo = fonte = null; }
   function quadro() { // notas agudas e graves do que está tocando, para a sincronia
     const m = new Float32Array(4096), a = Array(12).fill(0), g = Array(12).fill(0), p = ctx.sampleRate / 8192; todo.getFloatFrequencyData(m);
     for (let i = Math.ceil(50 / p); i * p < 2000; i++) { const f = i * p, n = 12 * Math.log2(f / 440) + 69, k = Math.round(n); (f < 260 ? g : a)[k % 12] += 10 ** (m[i] / 40) * Math.exp(-((n - k) ** 2) / 0.08); }
@@ -118,5 +120,5 @@ const Som = (() => {
   function notas() { an.getFloatFrequencyData(mag); for (let i = 0; i < mag.length; i++) mag[i] = 10 ** (mag[i] / 20); return Musica.notas(mag, ctx.sampleRate, an.fftSize); }
   const altura = () => { an.getFloatTimeDomainData(onda); return Musica.altura(onda.subarray(8192 - 4096), ctx.sampleRate); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { desliga(); ctx?.suspend(); dispatchEvent(new Event('som-parou')); } });
-  return { abre, banda, metro, palheta, percussao, marca, quadro, nota, acorde, surdo, liga, desliga, nivel, toque, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
+  return { vaiOuvir, abre, banda, metro, palheta, percussao, marca, quadro, nota, acorde, surdo, liga, desliga, nivel, toque, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
 })();

@@ -74,17 +74,17 @@ function comeca() {
   const p = Batida.plano(3, L, mus.pulso, Batida.TODAS[qual]); toma = { p, u, k: -99, toq: [], bom: new Set(), esp: Batida.esperadas(p).map((k) => ({ k, t: k * u })), espelho }; espelho = false; // no vídeo a imagem sai do lado certo
   const B = Som.banda, conta = Math.ceil(Math.max(5, u * 16) / (u * 8)) * 8; B.velocidade(1); B.monta(u, -u * conta, () => null); B.so = B.metro = false; B.faz = (em, k) => { if (k < p.total) Som.marca(em, k); }; toma.k = -conta; $('#ve').hidden = true; $('#grava').hidden = true; $('#sai').textContent = 'Parar'; B.toca();
 }
-function desliga() { rodando = false; Som.banda.fecha(); Som.desliga(); somOn = false; if (toma) espelho = toma.espelho; $('#ve').hidden = $('#grava').hidden = false; $('#sai').textContent = 'Desligar a câmera'; fluxo?.getTracks().forEach((t) => t.stop()); fluxo = null; cam.srcObject = null; }
+function desliga() { rodando = false; Som.banda.fecha(); fluxo?.getTracks().forEach((t) => t.stop()); Som.desliga(); somOn = false; if (toma) espelho = toma.espelho; $('#ve').hidden = $('#grava').hidden = false; $('#sai').textContent = 'Desligar a câmera'; fluxo?.getTracks().forEach((t) => t.stop()); fluxo = null; cam.srcObject = null; }
 function cancela(porque = '') { if (rec) { rec.onstop = null; try { rec.stop(); } catch {} } largou++; dados = null; desliga(); toma = null; mostra('a'); $('#erro').textContent = porque; }
 const PORQUE = { NotAllowedError: 'A câmera ou o microfone foi negado. Libere nos ajustes do navegador e tente de novo.', NotFoundError: 'Não achei câmera e microfone neste aparelho.', NotReadableError: 'Outro app está usando a câmera. Feche e tente de novo.' };
 async function liga(frente) {
   $('#erro').textContent = ''; if (!navigator.mediaDevices?.getUserMedia) { $('#erro').textContent = 'Este navegador não abre a câmera. Tente pelo Safari ou pelo Chrome.'; return; }
   try {
-    Som.abre(); toma = null; // dentro do toque, senão o iPhone não liga o som
+    Som.vaiOuvir(true); Som.abre(); toma = null; // dentro do toque, senão o iPhone não liga o som
     fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? 'user' : { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     await Som.liga(new MediaStream(fluxo.getAudioTracks())); somOn = true;
     espelho = frente; cam.srcObject = fluxo; mostra('g'); $('#grava').disabled = true; $('#grava').textContent = mus ? 'Gravar' : 'Gravar 15 segundos'; await cam.play(); cor = []; dita = ''; desde = 0; ultimo = -1; usaMaos = !mus || $('#maos').checked; ve('Preparando…'); if (usaMaos) try { await prepara(); } catch (e) { if (!mus) throw e; console.warn('mãos', e); usaMaos = false; } if (!fluxo) return; /* sem internet para o desenho, grava assim mesmo */ rodando = true; if (quadros) { novo = false; cam.requestVideoFrameCallback(avisa); } gira();
-  } catch (e) { console.error(e); desliga(); mostra('a'); $('#erro').textContent = PORQUE[e.name] || 'Não consegui preparar a câmera. Confira a internet e tente de novo. (' + (e.message || e.name) + ')'; }
+  } catch (e) { console.error(e); desliga(); mostra('a'); $('#erro').textContent = PORQUE[e.name] || 'Não consegui abrir a câmera. Feche o app, abra de novo e tente outra vez. (' + (e.message || e.name) + ')'; }
 }
 const TIPOS = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 let para = () => {}, largou = 0;
