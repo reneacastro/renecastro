@@ -406,27 +406,44 @@ T.avisos = () => {
     : e === 'desligado' ? `<button class="b pri" data-a="avisosliga" ${S.ligando ? 'disabled' : ''}>${S.ligando ? 'Ligando…' : 'Ligar notificações'}</button>` : ''}${e === 'ligado' ? `<h2>O que eu mando</h2><div class="escolha">${Avisos.TIPOS.map(([k, t, x]) => `<button data-a="avisotipo:${k}" aria-pressed="${!!tudo.tipos[k]}">${t}<small>${x}</small></button>`).join('')}</div><h2>Melhor hora</h2><div class="chips">${[9, 12, 17, 18, 19, 20].map((h) => `<button class="chip" data-a="avisohora:${h}" aria-pressed="${tudo.hora === h}">${h}h</button>`).join('')}</div><button class="b qui" data-a="avisosdesliga">Desligar todas</button>` : ''}<p class="sub">Para avisar com o app fechado, este aparelho envia, cifrados, o endereço de notificação dele, suas escolhas, o último dia de treino, a sequência e o XP. Se você tem conta, ela também vai, para avisar de pedidos e respostas. Nunca som, vídeo ou mensagem.</p></div>`;
 };
 const chamaAvisos = () => { const e = Avisos.estado(D.avisos); return D.avisosNao || !jogo().ult || !['desligado', 'instalar'].includes(e) ? '' : `<div class="depois convite"><h2>Quer um lembrete amanhã?</h2><p>Eu te chamo na hora do treino e aviso quando chegar música nova.</p><div class="fila"><button class="b sec" data-a="avisosnao">Agora não</button><a class="b pre" href="#avisos">Quero</a></div></div>`; };
-// conta: só para quem quer guardar o progresso; nada do treino pede login (conta.js)
+// conta: guarda o progresso e junta o de dois aparelhos (conta.js)
 let tConta, subindo = null, subiu = 0;
 function sincroniza() { // lê o que está na conta, junta com o deste aparelho e guarda o resultado
   return subindo ??= (async () => {
     const u = Conta.eu; if (!u) return; const g = await Conta.le(); if (Conta.eu?.uid !== u.uid) return; // saiu no meio
     const outra = D.conta && D.conta.u !== u.uid, antes = JSON.stringify(D);
-    if (outra) { const fica = Object.fromEntries(['canhoto', 'grande', 'flip', 'semMic', 'facil', 'instr', 'nivel', 'visto', 'avisos', 'avisosNao', 'metro', 'vel'].map((k) => [k, D[k]])); for (const k of Object.keys(D)) delete D[k]; Object.assign(D, NOVO(), fica); } // entrou outra pessoa: o treino da anterior ficou na conta dela
-    const r = Conta.junta(D, g); if (r !== D) Object.assign(D, r); D.conta = { u: u.uid }; D.formas ??= {}; M.prefere(D.formas); jogo(); salva();
+    if (outra) { const fica = Object.fromEntries(['canhoto', 'grande', 'flip', 'semMic', 'facil', 'instr', 'nivel', 'visto', 'avisos', 'avisosNao', 'metro', 'vel'].map((k) => [k, D[k]])); for (const k of Object.keys(D)) delete D[k]; Object.assign(D, NOVO(), fica); Uso.zera(); } // entrou outra pessoa: o treino da anterior ficou na conta dela
+    const r = Conta.junta(D, g); if (r !== D) Object.assign(D, r); D.conta = { u: u.uid }; if (D.usoNao && Uso.ligado) Uso.zera(true); Uso.manda(D, retrato()).catch(() => {}); D.formas ??= {}; M.prefere(D.formas); jogo(); salva();
     const leva = Conta.leva(D); if (JSON.stringify(leva) !== JSON.stringify(g)) await Conta.grava(leva); subiu = Date.now(); await mandaLiga().catch(() => {}); await Mur.sobe().catch(() => {}); await ligaDono().catch(() => {}); if (JSON.stringify(D) !== antes) veste();
   })().finally(() => { subindo = null; });
 }
 const guardaConta = (ms = 20000) => { if (!D.conta) return; clearTimeout(tConta); tConta = setTimeout(() => sincroniza().catch(() => {}), ms); };
-async function abreConta() { if (!D.conta) return; try { if (await Conta.prepara()) { await sincroniza(); if (['inicio', 'conta', 'jornada'].includes(rota[0])) pinta(); } } catch {} }
+async function abreConta() { if (!D.conta || D.conta.fora) return; try { if (!await Conta.prepara()) { D.conta.fora = 1; salva(); } else { await sincroniza(); if (['inicio', 'conta', 'jornada'].includes(rota[0])) pinta(); } } catch {} }
 const nomeConta = (u) => esc(u.displayName || u.email || 'Você');
+// login obrigatório: a pessoa toca a primeira aula sem conta; depois dela, ou a partir do segundo dia, precisa entrar. O progresso vai junto
+const precisaConta = () => { if (!D.visto || Conta.eu || D.conta && !D.conta.fora || D.semConta === dia()) return false; if (!D.desde) { D.desde = dia(); salva(); } return (D.jogo?.xp || 0) >= 15 || D.desde !== dia(); }; // 15 XP = a primeira fase de uma música; afinar e conhecer o banjo rendem menos
+function entrada(h1, p) { // Google primeiro; e-mail e senha para quem não usa. S.em = 'criar' ou 'entrar'
+  const s = S, novo = s.em !== 'entrar', of = s.ocupado ? 'disabled' : '';
+  return `<div class="corpo"><h1>${h1}</h1><p>${p}</p><button class="b pri" data-a="contaentra:google" ${of}>Continuar com Google</button>${s.face ? `<button class="b sec" data-a="contaentra:facebook" ${of}>Continuar com Facebook</button>` : ''}<p class="ou"><span>ou com e-mail</span></p>
+  <form class="form" data-f="contaemail"><label for="ce">E-mail<input id="ce" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(s.mail || '')}" aria-describedby="cerro"></label><label for="cs">${novo ? 'Crie uma senha' : 'Senha'}<input id="cs" type="password" autocomplete="${novo ? 'new-password' : 'current-password'}" aria-describedby="cerro"></label><p class="sub erro-f" id="cerro" role="alert"></p><button class="b pre" type="submit" ${of}>${novo ? 'Criar conta' : 'Entrar'}</button></form>
+  <button class="b qui" data-a="contatroca">${novo ? 'Já tenho conta' : 'Criar uma conta'}</button>${novo ? '' : '<button class="b qui" data-a="contaesqueci">Esqueci a senha</button>'}${s.defeito && rota[0] === 'entrar' ? '<button class="b sec" data-a="contahoje">Continuar sem conta por hoje</button>' : ''}
+  <p class="sub">Guardamos seu e-mail, seu progresso e, sem o seu nome, como você usa o app. Com Google, também nome e foto. Menores de 18 precisam de um responsável. <a href="privacidade.html">Como cuidamos dos seus dados</a></p></div>`;
+}
+T.entrar = () => {
+  const s = S; if (!s.pronto && !s.falhou && !s.indo) { s.indo = true; Promise.all([Conta.prepara(), Conta.temFacebook()]).then(([u, f]) => { s.face = f === true; s.pronto = true; if (u && s === S) return A.contapronta(); }, () => { s.falhou = true; }).finally(() => { s.indo = false; if (s === S) pinta(); }); }
+  const cab = '<div class="topo" style="padding-left:20px"><span>Cifra Coach</span></div>';
+  if (s.falhou) return cab + '<div class="corpo"><h1>Sem conexão agora</h1><p>Para criar a conta ou entrar é preciso internet. Seu treino continua guardado neste aparelho.</p><button class="b pri" data-a="contadenovo">Tentar de novo</button><button class="b sec" data-a="contahoje">Continuar sem conta por hoje</button></div>';
+  if (!s.pronto) return cab + '<div class="corpo"><p role="status">Um instante…</p></div>';
+  return cab + entrada(D.jogo?.xp ? 'Você já começou. Agora guarde.' : 'Crie sua conta e siga tocando', `É grátis. ${D.jogo?.xp ? `Seus ${D.jogo.xp.toLocaleString('pt-BR')} XP vão junto, e` : 'Seu progresso fica guardado, e'} você continua em qualquer celular.`);
+};
 T.conta = () => {
   const s = S, u = Conta.eu; if (!s.pronto && !s.falhou && !s.indo) { s.indo = true; Promise.all([Conta.prepara(), Conta.temFacebook()]).then(([, f]) => { s.face = f === true; s.pronto = true; }, () => { s.falhou = true; }).finally(() => { s.indo = false; if (s === S) pinta(); }); }
   if (s.falhou) return topo('', 'Sua conta') + '<div class="corpo"><h1>Sem conexão agora</h1><p>Para entrar na conta é preciso internet. Seu treino continua guardado neste aparelho.</p><button class="b pri" data-a="contadenovo">Tentar de novo</button></div>';
   if (!s.pronto) return topo('', 'Sua conta') + '<div class="corpo"><p role="status">Abrindo sua conta…</p></div>';
+  if (u && s.apagar && Conta.jeito() === 'senha' && !s.ocupado) return topo('', 'Sua conta') + `<div class="corpo"><h1>Excluir sua conta?</h1><p>Seu cadastro e o progresso guardado na conta serão apagados para sempre. O treino que está neste aparelho continua aqui.</p><form class="form" data-f="contaapaga"><label for="cs">Sua senha, para confirmar<input id="cs" type="password" autocomplete="current-password" aria-describedby="cerro"></label><p class="sub erro-f" id="cerro" role="alert"></p><button class="b pri" type="submit">Excluir para sempre</button></form><button class="b sec" data-a="contanao">Manter minha conta</button></div>`;
   if (u && s.apagar) return topo('', 'Sua conta') + `<div class="corpo"><h1>Excluir sua conta?</h1><p>Seu cadastro e o progresso guardado na conta serão apagados para sempre. O treino que está neste aparelho continua aqui.</p><p class="sub">Vamos pedir que você confirme quem é.</p><button class="b pri" data-a="contaapaga" ${s.ocupado ? 'disabled' : ''}>${s.ocupado ? 'Excluindo…' : 'Excluir para sempre'}</button><button class="b sec" data-a="contanao">Manter minha conta</button></div>`;
-  if (u) return topo('', 'Sua conta') + `<div class="corpo"><h1>${nomeConta(u)}</h1><p>${u.displayName && u.email ? esc(u.email) + '<br>' : ''}${s.ocupado ? 'Guardando seu progresso…' : subiu ? 'Progresso guardado. Entre com esta conta em outro celular e continue de onde parou.' : 'Ainda não consegui guardar o progresso. Tente de novo.'}</p><button class="b pri" data-a="contaguarda" ${s.ocupado ? 'disabled' : ''}>Guardar agora</button><a class="sub" href="privacidade.html">Privacidade</a><button class="b qui" data-a="contasai" ${s.ocupado ? 'disabled' : ''}>${Icones.icone('sair', 20)}Sair</button><button class="b qui per" data-a="contaexclui">${Icones.icone('apagar', 20)}Excluir minha conta</button></div>`;
-  return topo('', 'Sua conta') + `<div class="corpo"><h1>Leve seu treino para qualquer celular</h1><p>Entre e seu progresso fica guardado. Trocou de aparelho? É só entrar de novo.</p><button class="b pri" data-a="contaentra:google" ${s.ocupado ? 'disabled' : ''}>Entrar com Google</button>${s.face ? `<button class="b sec" data-a="contaentra:facebook" ${s.ocupado ? 'disabled' : ''}>Entrar com Facebook</button>` : ''}<p class="sub">Aprender, tocar e afinar continuam livres, sem conta. Guardamos seu nome, e-mail, foto do perfil e progresso. <a href="privacidade.html">Como cuidamos dos seus dados</a></p></div>`;
+  if (u) return topo('', 'Sua conta') + `<div class="corpo"><h1>${u.displayName ? esc(u.displayName) : 'Sua conta está ativa'}</h1><p style="overflow-wrap:anywhere">${u.email ? esc(u.email) + '<br>' : ''}${s.ocupado ? 'Guardando seu progresso…' : subiu ? 'Progresso guardado. Entre com esta conta em outro celular e continue de onde parou.' : 'Ainda não consegui guardar o progresso. Tente de novo.'}</p><button class="b pri" data-a="contaguarda" ${s.ocupado ? 'disabled' : ''}>Guardar agora</button><section class="ajuste"><h2>Ajudar a melhorar o app</h2><div class="seg" role="group"><button data-a="contauso:1" aria-pressed="${Uso.ligado}">Sim</button><button data-a="contauso:" aria-pressed="${!Uso.ligado}">Não</button></div><p class="sub">Conta quais músicas você toca, as posições que prefere e onde trava. Vai cifrado e sem o seu nome.</p></section><a class="sub" href="privacidade.html">Privacidade</a><button class="b qui" data-a="contasai" ${s.ocupado ? 'disabled' : ''}>${Icones.icone('sair', 20)}Sair</button><button class="b qui per" data-a="contaexclui">${Icones.icone('apagar', 20)}Excluir minha conta</button></div>`;
+  return topo('', 'Sua conta') + entrada('Leve seu treino para qualquer celular', 'Entre e seu progresso fica guardado. Trocou de aparelho? É só entrar de novo.');
 };
 // liga da semana: só entra quem quer, com apelido (liga.js); a posição aparece para quem tem conta
 let ligaFoi = '';
@@ -442,9 +459,14 @@ T.liga = () => {
   return cab + `<div class="corpo"><div class="posto"><small>${Liga.falta()}</small><h1>${eu ? eu.p + 'º lugar' : xp ? 'Fora dos ' + Liga.TOPO + ' primeiros' : 'Sua semana começa agora'}</h1><p>${xp.toLocaleString('pt-BR')} XP nesta semana.${acima ? ` Mais ${acima.x - eu.x + 1} e você passa ${esc(acima.n)}.` : eu && s.l.length > 1 ? ' Segura a ponta.' : ''}</p></div>${xp ? '' : '<p>Faça um treino para aparecer no ranking.</p>'}
   ${s.l.length ? `<ol class="liga">${s.l.map((x) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? ' aria-current="true"' : ''}><b>${x.p}º</b><span>${esc(x.n)}${x.eu ? '<small>Você</small>' : ''}</span><em>${x.x.toLocaleString('pt-BR')} XP</em></li>`).join('')}</ol>` : ''}${s.l.length === 1 && eu ? '<p>Por enquanto, só você na roda. Chame alguém para tocar.</p>' : ''}<a class="b pri" href="#musicas">Treinar agora</a>${regra}<button class="b sec" data-a="ligatroca">Trocar apelido</button><button class="b qui" data-a="ligasai" ${s.ocupado ? 'disabled' : ''}>${Icones.icone('sair', 20)}Sair da liga</button></div>`;
 };
+// uso: o que foi aberto, terminado ou largado (uso.js)
+const retrato = () => ({ versao: VERSAO, instalado: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, sistema: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'outro' });
+const usoTela = () => { const [t, id] = rota; if (t === 'aprender') Uso.conta('a', id); else if (t !== 'video' && t !== 'fase') Uso.conta('t', t); };
+const usoComeca = () => { if (rota[0] === 'video') Uso.conta(treino() === 2 ? 'o' : 'k', rota[1]); };
+function largou() { if (!S.tocou || S.cabou || S.fase === 'nota' || S.f || !S.linha?.length) return; Uso.conta('l', S.tocou, Uso.onde(S.kv, S.linha.length)); Uso.conta('r', S.tocou, Math.round(S.vel * 100)); S.tocou = ''; } // saiu no meio
 let segs = 0, tMac; // conta só o tempo tocando
-function contaTempo(dt) { if (document.hidden || !(Som.banda.rodando() || Som.metro.on || S.F && S.F !== Som.banda && S.F.tocando() || rota[0] === 'fase' && S.q && !S.acabou && Som.ligado() && performance.now() - (S.ti || 0) < 30000)) return; segs += dt; if (segs < 5) return; const g = jogo(); if (Jogo.tempo(g, segs, dia())) g.metaNova = 1; segs = 0; salva(); }
-function pegaVideo() { let v; try { v = localStorage.getItem('cifracoach-gravou'); localStorage.removeItem('cifracoach-gravou'); } catch {} if (!v) return; const g = jogo(), d = Jogo.doDia(g, dia()), hoje = !!d.v; d.v = 1; g.vid++; const r = ganha({ t: 'video', hoje }), x = [r.xp ? `+${r.xp} XP pelo vídeo.` : '', ...r.conq.map((c) => 'Conquista: ' + c.nome + '.')].filter(Boolean).join(' '); if (x) avisa(x); }
+function contaTempo(dt) { if (document.hidden || !(Som.banda.rodando() || Som.metro.on || S.F && S.F !== Som.banda && S.F.tocando() || rota[0] === 'fase' && S.q && !S.acabou && Som.ligado() && performance.now() - (S.ti || 0) < 30000)) return; segs += dt; if (segs < 5) return; const g = jogo(); if (Jogo.tempo(g, segs, dia())) g.metaNova = 1; if (['video', 'fase'].includes(rota[0])) Uso.conta('s', rota[1], segs); segs = 0; salva(); }
+function pegaVideo() { let v; try { v = localStorage.getItem('cifracoach-gravou'); localStorage.removeItem('cifracoach-gravou'); } catch {} if (!v) return; Uso.conta('g', v); const g = jogo(), d = Jogo.doDia(g, dia()), hoje = !!d.v; d.v = 1; g.vid++; const r = ganha({ t: 'video', hoje }), x = [r.xp ? `+${r.xp} XP pelo vídeo.` : '', ...r.conq.map((c) => 'Conquista: ' + c.nome + '.')].filter(Boolean).join(' '); if (x) avisa(x); }
 // só a música inteira vale como nota da música; pedaço e parte ficam marcados como treino
 const inteira = (x) => !!x?.total && x.n >= x.total * 0.95;
 const recorde = (id) => { const l = (D.notas[id] || []).filter((x) => x.t); return l.length ? Math.max(...l.map((x) => x.n)) : null; };
@@ -514,11 +536,23 @@ const A = {
   reteste() { S = {}; pinta(); },
   meta(x) { jogo().meta = +x; salva(); pinta(); },
   contadenovo() { S = {}; pinta(); },
-  async contaentra(q) { const s = S; if (s.ocupado) return; const p = Conta.entra(q); s.ocupado = true; pinta(); try { await p; try { await sincroniza(); avisa('Pronto. Seu progresso está guardado.'); } catch { avisa('Você entrou, mas não consegui guardar o progresso. Tente de novo.'); } } catch (e) { const t = Conta.erro(e); if (t) avisa(t); } s.ocupado = false; if (s === S) pinta(); },
+  async contaentra(q) { const s = S; if (s.ocupado) return; const p = Conta.entra(q); s.ocupado = true; pinta(); await A.contafim(p, s); },
+  async contafim(p, s) { // depois do Google, do Facebook ou do e-mail: junta o progresso e segue para onde a pessoa ia
+    let ok = false; try { await p; ok = true; } catch (e) { s.defeito = Conta.defeito(e); const t = Conta.erro(e); if (t) avisa(t); }
+    if (ok) try { await sincroniza(); avisa('Pronto. Seu progresso está guardado.'); } catch { D.conta ??= { u: Conta.eu?.uid }; delete D.conta.fora; salva(); avisa('Você entrou, mas não consegui guardar o progresso. Tento de novo sozinho.'); }
+    s.ocupado = false; if (s !== S) return ok; if (ok && rota[0] === 'entrar') A.contapronta(); else pinta(); return ok; },
+  contapronta() { D.conta ??= { u: Conta.eu?.uid }; delete D.conta.fora; salva(); abre(); },
+  async contaemail() { const s = S; if (s.ocupado) return; const e = $('#ce').value.trim(), k = $('#cs').value, novo = s.em !== 'entrar', b = $('[type=submit]'), diz = (t) => { $('#cerro').textContent = t; }; s.mail = e;
+    if (!/^\S+@\S+\.\S+$/.test(e)) { diz('Confira o e-mail.'); return $('#ce').focus(); } if (k.length < 6) { diz(novo ? 'A senha precisa de pelo menos 6 letras ou números.' : 'Confira a senha.'); return $('#cs').focus(); }
+    s.ocupado = true; b.disabled = true; diz(''); let u; try { u = await Conta.email(e, k, novo); } catch (x) { s.ocupado = false; b.disabled = false; if (s !== S) return; s.defeito = Conta.defeito(x); const t = Conta.erro(x) || 'Não deu certo agora. Tente de novo.'; if (s.defeito) { pinta(); $('#cerro').textContent = t; } else diz(t); return; } await A.contafim(u, s); },
+  contatroca() { S.mail = $('#ce')?.value.trim(); S.em = S.em === 'entrar' ? 'criar' : 'entrar'; pinta(); $('#ce').focus(); },
+  async contaesqueci() { const e = $('#ce').value.trim(), diz = (t) => { const x = $('#cerro'); if (x) x.textContent = t; }; if (!/^\S+@\S+\.\S+$/.test(e)) { diz('Escreva seu e-mail acima e toque de novo.'); return $('#ce').focus(); } try { await Conta.esqueci(e); } catch (x) { if (x?.code !== 'auth/user-not-found') return diz(Conta.erro(x)); } diz('Se houver conta com este e-mail, a mensagem para trocar a senha já foi. Olhe também o spam.'); },
+  contahoje() { D.semConta = dia(); salva(); abre(); },
+  async contauso(v) { const s = S; if (s.ocupado) return; s.ocupado = true; try { await Uso.liga(!!v); D.usoNao = v ? 0 : 1; salva(); guardaConta(0); avisa(v ? 'Obrigado. Isso ajuda a melhorar o app.' : 'Desligado. O que eu tinha guardado será apagado.'); } catch { avisa('Sem internet. Tente de novo.'); } s.ocupado = false; if (s === S) pinta(); },
   async contaguarda() { const s = S; s.ocupado = true; pinta(); try { await sincroniza(); avisa('Progresso guardado.'); } catch { avisa('Sem internet. Seu treino continua neste aparelho.'); } s.ocupado = false; if (s === S) pinta(); },
-  async contasai() { const s = S; s.ocupado = true; pinta(); try { await sincroniza(); await soltaDono(); await Conta.sai(); clearTimeout(tConta); subiu = 0; avisa('Você saiu. O treino continua neste aparelho.'); } catch { avisa('Não consegui guardar antes de sair. Confira a internet e tente de novo.'); } s.ocupado = false; if (s === S) pinta(); },
+  async contasai() { const s = S; s.ocupado = true; pinta(); try { await sincroniza(); await soltaDono(); await Uso.manda(D, retrato(), true).catch(() => {}); await Conta.sai(); clearTimeout(tConta); subiu = 0; if (D.conta) D.conta.fora = 1; salva(); avisa('Você saiu. O treino continua neste aparelho.'); s.ocupado = false; if (s === S) return abre(); } catch { avisa('Não consegui guardar antes de sair. Confira a internet e tente de novo.'); } s.ocupado = false; if (s === S) pinta(); },
   contaexclui() { S.apagar = true; pinta(); }, contanao() { S.apagar = false; pinta(); },
-  async contaapaga() { const s = S; if (s.ocupado) return; clearTimeout(tConta); const era = D.conta, p = Conta.exclui(subindo, async () => { await soltaDono(); await Mur.apagaTudo(); await Rod.apagaTudo(); }); delete D.conta; s.ocupado = true; pinta(); try { await p; subiu = 0; salva(); s.apagar = false; avisa('Conta excluída.'); } catch (e) { D.conta = era; salva(); const t = Conta.erro(e); if (t) avisa(t); } s.ocupado = false; if (s === S) pinta(); },
+  async contaapaga() { const s = S; if (s.ocupado) return; clearTimeout(tConta); const era = D.conta, p = Conta.exclui(subindo, async () => { await soltaDono(); await Uso.apaga(); await Mur.apagaTudo(); await Rod.apagaTudo(); }, $('#cs')?.value); delete D.conta; s.ocupado = true; pinta(); try { await p; subiu = 0; salva(); s.apagar = false; avisa('Conta excluída.'); s.ocupado = false; if (s === S) return abre(); } catch (e) { D.conta = era; salva(); const t = Conta.erro(e); if (t) avisa(t); } s.ocupado = false; if (s === S) pinta(); },
   async ligaentra() { const s = S, n = Liga.limpo($('#apelido').value); s.nome = n; s.erro = Liga.erro(n); if (s.erro) { pinta(); $('#apelido')?.focus(); return; } const era = D.liga; s.ocupado = true; pinta(); D.liga = { n, q: Date.now() }; try { await mandaLiga(); salva(); guardaConta(500); if (s === S) { S = {}; pinta(); } } catch { D.liga = era; s.ocupado = false; s.erro = 'Não consegui entrar agora. Confira a internet e a hora do celular.'; if (s === S) pinta(); } },
   ligatroca() { S.troca = true; pinta(); $('#apelido')?.focus(); }, ligavolta() { S.troca = false; S.erro = ''; S.nome = null; pinta(); },
   async ligasai() { const s = S, era = D.liga; if (s.ocupado) return; s.ocupado = true; pinta(); D.liga = { n: '', q: Date.now() }; try { await Conta.ligaSai(); ligaFoi = ''; salva(); guardaConta(500); avisa('Você saiu da liga. Seu XP continua com você.'); } catch { D.liga = era; avisa('Sem internet. Tente de novo para sair.'); } s.ocupado = false; if (s === S) pinta(); },
@@ -532,7 +566,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-2026'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.30-2128'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
@@ -569,7 +603,7 @@ T.tocar = T.video = (id) => {
 function abrePalco() {
   if (!$('#din')) return; S.fase = 'toca'; if (S.f) return abreTrecho();
   if (rota[0] === 'tocar') { montaLinha(); S.vel = D.vel; Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(S.vel); Som.banda.monta(PULSO, -PULSO * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); return pintaPalco(); }
-  S.vel = naBanda() && D.vels?.[rota[1]] || 1; usaPronta(vids(S.m.pronta)[0]); montaLinha(); buscaLetra(); const este = S;
+  S.vel = naBanda() && D.vels?.[rota[1]] || 1; S.tocou = rota[1]; usoComeca(); usaPronta(vids(S.m.pronta)[0]); montaLinha(); buscaLetra(); const este = S;
   if (!naBanda()) return poeVideo();
   Som.banda.so = false; Som.banda.metro = !!D.metroMus; Som.banda.velocidade(S.vel); Som.banda.monta(S.pulso, -S.pulso * 16, (t) => S.linha?.[Pista.quando(S.linha, t)]?.pos); S.comecou = true; Som.banda.toca(); pintaPalco(); // abre tocando
   const t0 = Som.banda.tempo(); setTimeout(() => { if (este === S && Som.banda.rodando() && Som.banda.tempo() - t0 < 0.05) { Som.banda.pausa(); Som.banda.vai(-S.pulso * 16); S.comecou = false; pintaPalco(); } }, 600); // aparelho que exige um toque
@@ -689,7 +723,7 @@ function verso(v, seg) { // acordes em cima da palavra em que mudam
   for (const e of S.linha) { if (e.o < v.t - 0.35) { ult = e.pos.id; continue; } if (e.o >= ate - 0.35) break; if (e.pos.id === ult) continue; ult = e.pos.id; const i = v.p.findIndex((p) => e.o < p.b - (p.b - p.a) * 0.25); (i < 0 ? sobra : ac[i]).push(e.pos.cifra); }
   return v.p.map((p, i) => `<span class="w"><i>${ac[i].join(' ')}</i><b>${esc(p.x)}</b></span>`).join(' ') + (sobra.length ? ` <span class="w"><i>${sobra.join(' ')}</i><b>&nbsp;</b></span>` : '');
 }
-function comecaNota() { S.av = Nota.novo(S.linha.map((e, i) => ({ ...e, i }))); S.pts = { p: 0, seq: 0, max: 0 }; S.ac = {}; S.kv = -2; S.vmin = S.vel; }
+function comecaNota() { if (rota[0] === 'video' && !S.f) Uso.conta('v', rota[1]); S.av = Nota.novo(S.linha.map((e, i) => ({ ...e, i }))); S.pts = { p: 0, seq: 0, max: 0 }; S.ac = {}; S.kv = -2; S.vmin = S.vel; }
 function termina() {
   const ate = relogio(), id = rota[1], antes = recorde(id); S.F.pausa(); S.res = null; S.pior = '';
   if (S.av) {
@@ -698,6 +732,7 @@ function termina() {
   }
   if (S.f) { if (S.cabou) guardaFase(rota[1], S.f, S.res ? Math.round(S.res.nota * 10) : null); }
   else if (S.cabou) { marcaHoje('musica'); feito('tocar-' + id); treinou(); const d = Jogo.doDia(jogo(), dia()), hoje = d.m?.[id]; (d.m ??= {})[id] = 1; S.ganho = ganha({ t: 'musica', nota: S.res?.n ? S.res.nota : null, antes, hoje }); if (!S.res) S.m.pos.forEach((p) => (D.sabe[p.id] = (D.sabe[p.id] || 0) + 1)); salva(); }
+  if (!S.f && rota[0] === 'video') { if (S.cabou) { Uso.conta('f', id); Uso.conta('r', id, Math.round(S.vel * 100)); } else largou(); if (S.res?.n) Uso.conta('n', id, S.res.nota); }
   S.fase = 'nota'; pintaPalco(); scrollTo(0, 0);
 }
 Object.assign(A, {
@@ -707,12 +742,12 @@ Object.assign(A, {
   async medefone() { const s = S; S.F.pausa(); if (!await ligaMic() || s !== S) return; S.sil = []; S.fone = 'silencio'; S.ft = performance.now(); pintaPalco(); },
   semnota() { S.F.pausa(); S.F.vai(0); S.av = S.fone = null; S.fase = 'toca'; Som.desliga(); pintaPalco(); },
   termina() { termina(); },
-  denovo() { S.F.pausa(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); },
+  denovo() { S.F.pausa(); largou(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); },
   vel(v) { S.vel = +v; if (S.vmin) S.vmin = Math.min(S.vmin, S.vel); if (rota[0] === 'tocar') D.vel = S.vel; else if (naBanda()) { D.vels ??= {}; if (S.vel === 1) delete D.vels[rota[1]]; else D.vels[rota[1]] = S.vel; } salva(); S.F.velocidade(S.vel); if (S.ritmo) return A.toca(); pintaPalco(); },
   ritmo() { if (S.fase !== 'toca' || !S.F.rodando()) return; A.pausa(); S.ritmo = true; }, // veio tocando: escolheu, volta a tocar
   modo(v, id) {
     if (v === 'aprender') return rota[0] === 'aprender' || vai('aprender-' + id); if (rota[0] === 'aprender') { (D.treinos ??= {})[id] = +v; salva(); return vai('video-' + id); }
-    if (+v === treino() && S.fase !== 'nota') return; (D.treinos ??= {})[rota[1]] = +v; salva(); Video.fecha(); Som.banda.fecha(); Som.desliga(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); },
+    if (+v === treino() && S.fase !== 'nota') return; (D.treinos ??= {})[rota[1]] = +v; salva(); largou(); Video.fecha(); Som.banda.fecha(); Som.desliga(); S = {}; app.innerHTML = ''; pinta(); abrePalco(); },
   vista() { D.descendo = !D.descendo; salva(); $('#din').innerHTML = ''; pintaPalco(); },
   laco() { if (S.laco) S.laco = null; else { const L = S.linha, a = Math.floor(Math.max(0, S.kv) / 8) * 8; S.laco = [L[a].ini, L[Math.min(L.length, a + 8) - 1].fim]; } pintaPalco(); },
   ytir(t) { S.fase = 'toca'; S.comecou = true; S.av = null; pintaPalco(); S.F.vai(+t); A.toca(); }
@@ -880,7 +915,9 @@ async function abre() {
   if (h === '') { if (D.hoje) D.hoje.on = false; }
   if (rota[0] !== 'libera' && /^ac/.test(rota[1] || '') && !Acervo.pega(rota[1])) { if (Acervo.lista.length) { history.replaceState(null, '', '#musicas'); rota = ['musicas']; } else { destino = h; rota = ['libera', rota[1]]; } } // chegou por um link antes de as músicas carregarem: espera e segue para onde ia
   if (rota[0] === 'acervo' && rota[1]) { history.replaceState(null, '', '#musicas'); rota = ['musicas']; Acervo.abre().then(() => { if (rota[0] === 'musicas') pinta(); avisa(Acervo.prontas.length + ' músicas prontas para tocar.'); }, () => avisa('Sem conexão. Tente de novo com internet.')); }
+  if (precisaConta()) rota = ['entrar'];
   if (rota[0] !== 'afinador') voltaDe = null;
+  largou(); if (rota[0] !== 'entrar' && D.visto) usoTela();
   Video.fecha(); Som.banda.fecha(); Som.metro.para(); S = proxS || {}; proxS = null; picoAntes = 0; quadro = Q[rota[0]] || null; Som.desliga();
   app.innerHTML = ''; pinta(); scrollTo(0, 0); if (PALCO[rota[0]]) abrePalco(); if (rota[0] === 'libera') A.acervo(rota[1]);
   try { if (quadro && navigator.wakeLock) trava ??= await navigator.wakeLock.request('screen'); else if (!quadro) { trava?.release(); trava = null; } } catch {}
@@ -888,6 +925,7 @@ async function abre() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target.closest('a[href^="#"]')) Som.abre(); return; } Som.abre(); const [n, ...a] = b.dataset.a.split(':'); A[n](...a); });
 document.addEventListener('input', (e) => { if (e.target.id === 'busca') { FILTRO.q = e.target.value; FILTRO.n = 40; $('#lista').innerHTML = listaH(); return; } if (e.target.id === 'regua') return poeBpm(+e.target.value); if (e.target.id !== 'fx') return; const u = M.unicos(M.lerCifra(e.target.value)); poe('#achou', u.length ? 'Achei ' + u.length + ' acordes: ' + u.map(M.cifra).join(', ') : 'Ainda não achei acordes.'); });
 addEventListener('hashchange', abre);
+document.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target.dataset.f; if (f) A[f](); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) S.F?.pausa(); }); document.addEventListener('visibilitychange', async () => { try { if (!document.hidden && quadro) trava = await navigator.wakeLock?.request('screen'); } catch {} });
 addEventListener('som-parou', () => { Som.metro.para(); trava = null; S.F?.pausa(); pinta(); });
 let antes = performance.now();
@@ -899,7 +937,7 @@ T.loja = () => { if (!S.foi) { S.foi = true; const s = S; fetch('loja.json', { c
   const l = Loja.secoes(precos), q = Loja.quando(precos), cartao = (x) => { const p = Loja.preco(x, precos); return `<article class="prod"><img src="${x.i}.webp" width="96" height="96" alt="" loading="lazy"><div><h3>${esc(x.n)}</h3><p>${esc(x.d)}</p><p class="val">${p == null ? 'Veja o preço na loja' : `<b>${Loja.reais(p)}</b> no Pix`}</p></div><a class="b sec" href="${esc(Loja.link(x))}" target="_blank" rel="noopener noreferrer${x.af ? ' sponsored' : ''}" aria-label="Ver ${esc(x.n)} na loja ${esc(Loja.nome(x))}">Ver na loja${Icones.icone('fora', 20)}</a></article>`; };
   return topo('', 'Loja') + `<div class="corpo"><h1>Seu banjo pronto para a roda</h1><p>Uma seleção curta, para samba, ${LOJAS_H()}.</p>${l.map((s) => `<h2>${s.t}</h2>${s.l.map(cartao).join('')}`).join('') || '<p>Tudo esgotado por enquanto. Volte em breve.</p>'}<p class="sub">${q ? `Preços conferidos em ${q}, sem frete. Vale o que estiver na loja. ` : ''}Imagens ilustrativas. A compra, a entrega e a troca são com a loja. ${Loja.comissao() ? 'O Cifra Coach pode ganhar comissão por algumas compras, sem custo para você.' : 'O Cifra Coach não ganha comissão por estas indicações.'}</p></div>`; };
 const pecas = { T, A, D, evento, sino, topo, esc, avisa, salva, achada, guardaConta, semanaXP, dia, pinta: () => pinta(), get S() { return S; }, musicas: () => { const v = new Map(); for (const m of [...visiveis(), ...Acervo.prontas.map((y) => achada(y.id))]) if (m && !v.has(m.id)) v.set(m.id, m); return [...v.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR')); } }, Mur = MuralTelas(pecas), Rod = RodaTelas(pecas, Mur); // classificados, professor e aluno (mural-telas.js); comunidade (roda.js)
-veste(); abre(); pegaVideo(); contaMac().catch(() => {}); abreConta(); document.addEventListener('visibilitychange', () => { if (document.hidden) { contaMac().catch(() => {}); if (D.conta && Conta.eu) sincroniza().catch(() => {}); } }); addEventListener('pageshow', (e) => { if (e.persisted) { pegaVideo(); if (rota[0] === 'inicio') pinta(); } }); Acervo.renova().then(() => { if (rota[0] === 'musicas' && document.activeElement?.id !== 'busca' || rota[0] === 'inicio' && D.visto) pinta(); else if (rota[0] === 'musicas') $('#lista').innerHTML = listaH(); }); Acervo.indice().then((mudou) => { if (mudou && rota[0] === 'musicas' && document.activeElement?.id !== 'busca') pinta(); else if (mudou && rota[0] === 'musicas') $('#lista').innerHTML = listaH(); });
+veste(); abre(); pegaVideo(); contaMac().catch(() => {}); abreConta(); document.addEventListener('visibilitychange', () => { if (document.hidden) { contaMac().catch(() => {}); if (D.conta && Conta.eu) { sincroniza().catch(() => {}); Uso.manda(D, retrato()).catch(() => {}); } } }); addEventListener('pageshow', (e) => { if (e.persisted) { pegaVideo(); if (rota[0] === 'inicio') pinta(); } }); Acervo.renova().then(() => { if (rota[0] === 'musicas' && document.activeElement?.id !== 'busca' || rota[0] === 'inicio' && D.visto) pinta(); else if (rota[0] === 'musicas') $('#lista').innerHTML = listaH(); }); Acervo.indice().then((mudou) => { if (mudou && rota[0] === 'musicas' && document.activeElement?.id !== 'busca') pinta(); else if (mudou && rota[0] === 'musicas') $('#lista').innerHTML = listaH(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 // saiu versão nova: troca sozinho, menos no meio de uma música, da escuta ou de um texto sendo escrito
 let viu = 0;
