@@ -119,6 +119,7 @@ const Som = (() => {
   function nivel() { if (!an) return 0; an.getFloatTimeDomainData(onda); let e = 0; for (let i = 6144; i < 8192; i++) e += onda[i] * onda[i]; return Math.sqrt(e / 2048); }
   function notas() { an.getFloatFrequencyData(mag); for (let i = 0; i < mag.length; i++) mag[i] = 10 ** (mag[i] / 20); return Musica.notas(mag, ctx.sampleRate, an.fftSize); }
   const altura = () => { an.getFloatTimeDomainData(onda); return Musica.altura(onda.subarray(8192 - 4096), ctx.sampleRate); };
+  const ouvida = () => { an.getFloatTimeDomainData(onda); return onda; };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { desliga(); ctx?.suspend(); dispatchEvent(new Event('som-parou')); } });
-  return { vaiOuvir, abre, banda, metro, palheta, percussao, marca, quadro, nota, acorde, surdo, liga, desliga, nivel, toque, notas, altura, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
+  return { vaiOuvir, abre, banda, metro, palheta, percussao, marca, quadro, nota, acorde, surdo, liga, desliga, nivel, toque, notas, altura, onda: ouvida, taxa: () => ctx.sampleRate, ligado: () => !!an, acordado: () => ctx?.state === 'running', calado: () => performance.now() < caladoAte };
 })();

@@ -247,9 +247,9 @@ T.trocar = (id, par) => {
 const CORDA_ = ['Ré grave', 'Sol', 'Si', 'Ré agudo'], NOTA_ = ['Ré', 'Sol', 'Si', 'Ré'];
 // mão do banjo vista de frente: tarraxas 3 e 4 de um lado, 2 e 1 do outro (canhoto: espelhado)
 const TARR = [[0, 168], [0, 77], [1, 77], [1, 168]];
-function maoBanjo() {
-  const F = ['M249 303L246 447L244 512', 'M246 166L273 447L273 512', 'M351 166L327 447L327 512', 'M352 303L354 447L356 512'], P = [[160, 303], [160, 161], [440, 161], [440, 303]];
-  return `<svg viewBox="124 41 352 469" aria-hidden="true"><g${D.canhoto ? ' transform="translate(600 0) scale(-1 1)"' : ''}><image href="cabeca.webp" x="124" y="41" width="352" height="469"/>${F.map((d, i) => `<g id="tr${i}" class="tarr"><ellipse class="bt" cx="${P[i][0]}" cy="${P[i][1]}" rx="30" ry="31"/><path class="cd luzc" d="${d}"/><path class="cd" d="${d}"/></g>`).join('')}</g></svg>`;
+function maoBanjo() { // a foto não tem cordas: quem desenha (e balança) cada uma é cordas.js, por cima
+  const P = [[160, 303], [160, 161], [440, 161], [440, 303]];
+  return `<div class="cravelhal"><svg viewBox="124 41 352 469" aria-hidden="true"><g${D.canhoto ? ' transform="translate(600 0) scale(-1 1)"' : ''}><image href="cabeca2.webp" x="124" y="41" width="352" height="469"/>${P.map(([x, y], i) => `<g id="tr${i}" class="tarr"><ellipse class="bt" cx="${x}" cy="${y}" rx="30" ry="31"/></g>`).join('')}</g></svg><canvas id="cordas" aria-hidden="true"></canvas></div>`;
 }
 T.afinador = () => { const on = Som.ligado(), tudo = [0, 1, 2, 3].every((i) => S.ok?.[i]);
   return `<div class="corpo afina" style="padding-top:calc(14px + env(safe-area-inset-top))"><div class="fila"><h1 class="cresce">Afinador</h1><button class="op auto" data-a="autoaf" aria-pressed="${S.alvo == null}">Automático</button></div>
@@ -278,37 +278,32 @@ function boletim(x, comVideo) {
 }
 // ---------- motores (rodam a cada quadro) ----------
 Q.metronomo = () => { const b = Som.metro.gira(); if (b !== S.bat) { S.bat = b; document.querySelectorAll('#bate i').forEach((x, i) => x.classList.toggle('on', i === b)); } };
-const falaAf = (c) => { const a = Math.abs(c), lado = c < 0 ? 'Aperte' : 'Afrouxe'; return a <= 5 ? 'Afinada!' : a > 60 ? lado + ' bastante' : a > 20 ? lado : lado + ' só um pouco'; };
+const falaAf = (c, dentro) => { const a = Math.abs(c), lado = c < 0 ? 'Aperte' : 'Afrouxe'; return dentro ? 'Afinada!' : a > 50 ? lado + ' bastante' : a > 15 ? lado : a > 7 ? lado + ' só um pouco' : lado + ' um tiquinho'; };
 Q.afinador = () => {
-  const agora = performance.now(), h = S.h ??= [], tr = S.tr ??= []; let c = null, i = S.cordaAf;
+  const agora = performance.now(), tr = S.tr ??= [], cd = S.cd ??= { amp: [0, 0, 0, 0], fase: [0, 0, 0, 0], cor: [], brilho: [0, 0, 0, 0] }, dt = Math.min(60, agora - (S.antesAf || agora)); S.antesAf = agora; let r = null, soa = -1, forca = 0;
+  const cal = Som.calado(); // o app está tocando a nota de referência
   if (Som.ligado()) {
-    const cal = Som.calado(), f = cal ? null : Som.altura(), nv = Som.nivel(); S.desdeMic ??= agora; if (nv > 0.00001) S.temSom = 1;
-    if (f) { if (h.length && Math.abs(1200 * Math.log2(f / h[h.length - 1])) > 70) { h.length = 0; S.cAf = null; } h.push(f); if (h.length > 7) h.shift(); S.visto = agora; } // salto = outra corda: começa de novo
-    else if (agora - (S.visto || 0) > 700 && h.length) { h.length = 0; S.cAf = null; S.firme = 0; }
-    if (h.length > 3) {
-      const med = [...h].sort((a, b) => a - b)[h.length >> 1]; i = S.alvo ?? M.cordaPerto(med); const x = M.cents(med, M.CORDAS[i]); if (S.cordaAf !== i) { S.firme = 0; S.cAf = null; } if (S.cAf == null) tr.push([agora, null]); S.cordaAf = i;
-      S.cAf = S.cAf == null ? x : S.cAf + (x - S.cAf) * 0.3; c = S.cAf;
-    }
-    if (c == null) { S.firme = 0; poe('#afn', !Som.acordado() ? 'O som pausou. Toque na tela.' : !S.temSom && agora - S.desdeMic > 2500 ? 'Não chega som. Toque em Religar.' : cal ? 'Escute a nota e toque igual' : S.alvo == null ? 'Eu descubro qual é' : 'Corda ' + (4 - S.alvo) + ', ' + CORDA_[S.alvo]); if (agora - (S.visto || 0) > 1500) poe('#afd', [0, 1, 2, 3].every((k) => S.ok?.[k]) ? 'Tudo afinado!' : 'Toque uma corda'); }
+    const af = S.af ??= Afina.novo(); S.desdeMic ??= agora; if (cal) af.zera(); else r = af.passo(agora, Som.onda(), Som.taxa(), S.alvo); if (Som.nivel() > 0.00001) S.temSom = 1;
+    const c = r?.c ?? null, i = r?.i;
+    if (c == null) { if (tr.length && tr[tr.length - 1][1] != null) tr.push([agora, null]); poe('#afn', !Som.acordado() ? 'O som pausou. Toque na tela.' : !S.temSom && agora - S.desdeMic > 2500 ? 'Não chega som. Toque em Religar.' : cal ? 'Escute a nota e toque igual' : S.alvo == null ? 'Eu descubro qual é' : 'Corda ' + (4 - S.alvo) + ', ' + CORDA_[S.alvo]); if (agora - (S.visto || 0) > 1500) poe('#afd', [0, 1, 2, 3].every((k) => S.ok?.[k]) ? 'Tudo afinado!' : 'Toque uma corda'); }
     else {
-      poe('#afd', falaAf(c)); poe('#afn', 'Corda ' + (4 - i) + ', ' + CORDA_[i] + (Math.abs(c) <= 5 ? '' : c < 0 ? ' · está grave' : ' · está aguda'));
-      if (Math.abs(c) <= 5) { S.firme ||= agora; if (agora - S.firme > 500 && !S.ok?.[i]) { (S.ok ??= [])[i] = true; navigator.vibrate?.(60); if ([0, 1, 2, 3].every((k) => S.ok[k])) return pinta(); $('#tk' + i)?.classList.add('ok'); } }
-      else { S.firme = 0; if (Math.abs(c) > 15 && S.ok?.[i]) { S.ok[i] = false; $('#tk' + i)?.classList.remove('ok'); } }
+      if (S.cordaAf !== i) tr.push([agora, null]); S.cordaAf = i; S.visto = agora; if (r.vivo) tr.push([agora, c, r.dentro]);
+      poe('#afd', falaAf(c, r.dentro)); poe('#afn', 'Corda ' + (4 - i) + ', ' + CORDA_[i] + (r.dentro ? '' : c < 0 ? ' · está grave' : ' · está aguda'));
+      if (r.firme && !S.ok?.[i]) { (S.ok ??= [])[i] = true; S.festa = agora; navigator.vibrate?.(60); $('#tk' + i)?.classList.add('ok'); if ([0, 1, 2, 3].every((k) => S.ok[k])) S.fimAf = agora; }
+      else if (r.vivo && Math.abs(c) > 12 && S.ok?.[i]) { S.ok[i] = false; S.fimAf = 0; $('#tk' + i)?.classList.remove('ok'); }
     }
+    if (S.fimAf && agora - S.fimAf > 900) { S.fimAf = 0; return pinta(); }
+    if (r) { soa = r.palpite ?? (r.vivo ? i : -1) ?? -1; forca = r.nivel > 0.0004 ? Math.min(1, Math.max(0, (20 * Math.log10(r.nivel) + 66) / 46)) : 0; }
   }
-  const viva = c == null ? S.alvo ?? -1 : i; if (S.viva !== viva || !$('#tr0.visto')) { S.viva = viva; $('#tr0')?.classList.add('visto'); for (let k = 0; k < 4; k++) { $('#tr' + k)?.classList.toggle('viva', k === viva); $('#tk' + k)?.classList.toggle('viva', k === viva); } }
-  desenhaAf(c, agora, tr);
+  if (cal && S.alvo != null) { soa = S.alvo; forca = Math.max(0, 1 - (agora - (S.tocouAf || 0)) / 1400); }
+  const c = r?.c ?? null, viva = soa >= 0 ? soa : c != null ? r.i : S.alvo ?? -1;
+  for (let k = 0; k < 4; k++) { // a corda balança na força do som que chega e para com ele
+    const alvo = k === soa ? forca : 0; cd.amp[k] += (alvo - cd.amp[k]) * (1 - Math.exp(-dt / (alvo > cd.amp[k] ? 25 : 170))); if (cd.amp[k] < 0.004) cd.amp[k] = 0;
+    cd.fase[k] = cd.amp[k] ? cd.fase[k] + dt / 1000 * 2 * Math.PI * (6.5 + k) : 0; cd.cor[k] = k !== viva ? null : c != null && r.i === k ? Cordas.cor(c, r.dentro) : '#FFC94D'; cd.brilho[k] = Math.max(cd.amp[k], S.festa && k === S.cordaAf ? 1 - (agora - S.festa) / 900 : 0);
+  }
+  if (S.viva !== viva || !$('#tr0.visto')) { S.viva = viva; $('#tr0')?.classList.add('visto'); for (let k = 0; k < 4; k++) { $('#tr' + k)?.classList.toggle('viva', k === viva); $('#tk' + k)?.classList.toggle('viva', k === viva); } }
+  if ($('#traco')) { Cordas.visor($('#traco'), { c, dentro: !!r?.dentro, vivo: !!r?.vivo, t: agora, tr, nivel: forca, festa: S.festa ? agora - S.festa : null }); Cordas.mao($('#cordas'), cd, !!D.canhoto); }
 };
-function desenhaAf(c, t, tr) { // bolinha com a diferença em cima; o traço desce e mostra o caminho até o meio
-  const el = $('#traco'); if (!el) return; const r = Math.min(3, devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight; if (!w) return; if (el.width !== Math.round(w * r) || el.height !== Math.round(h * r)) { el.width = Math.round(w * r); el.height = Math.round(h * r); }
-  const x = el.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); const m = w / 2, X = (v) => m + Math.max(-50, Math.min(50, v)) / 50 * (m - 34), y0 = 44, bom = c != null && Math.abs(c) <= 5;
-  x.fillStyle = '#2D3136'; for (const v of [-50, -37.5, -25, -12.5, 12.5, 25, 37.5, 50]) x.fillRect(X(v) - 1, 0, 2, h); x.fillStyle = bom ? '#C8F16955' : '#C8F16922'; x.fillRect(X(-5), 0, X(5) - X(-5), h); x.fillStyle = '#C8F169'; x.fillRect(m - 1.5, 0, 3, h);
-  if (c != null) tr.push([t, c]); while (tr.length && t - tr[0][0] > 4000) tr.shift();
-  x.lineWidth = 5; x.lineCap = x.lineJoin = 'round'; const Y = (q) => y0 + (t - q) / 4000 * (h - y0);
-  for (let k = 1; k < tr.length; k++) { const [a, u] = tr[k - 1], [b, v] = tr[k]; if (u == null || v == null || b - a > 150) continue; x.globalAlpha = 1 - (t - b) / 4200; x.strokeStyle = Math.abs(v) <= 5 ? '#C8F169' : Math.abs(v) < 20 ? '#FFC94D' : '#FF7BAC'; x.beginPath(); x.moveTo(X(u), Y(a)); x.lineTo(X(v), Y(b)); x.stroke(); } x.globalAlpha = 1;
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 14px Archivo, system-ui, sans-serif'; x.fillStyle = '#C9CDD1'; x.fillText('grave', 36, h - 14); x.fillText('aguda', w - 36, h - 14);
-  x.beginPath(); x.arc(c == null ? m : X(c), y0, 28, 0, 7); x.fillStyle = c == null ? '#59616A' : bom ? '#C8F169' : Math.abs(c) < 20 ? '#FFC94D' : '#FF7BAC'; x.fill(); x.fillStyle = c == null ? '#FFF8EC' : '#16181A'; x.font = '900 21px Archivo, system-ui, sans-serif'; x.fillText(c == null ? '♪' : bom ? '✓' : (c > 0 ? '+' : '−') + Math.min(99, Math.round(Math.abs(c))), c == null ? m : X(c), y0 + 1);
-}
 Q.montar = () => {
   if (!S.fim || !Som.ligado()) return;
   mostraNivel(Som.nivel()); if (Som.calado()) return;
@@ -502,7 +497,7 @@ const A = {
   metromus() { D.metroMus = Som.banda.metro = !D.metroMus; salva(); pintaPalco(); },
   antes(id) { const m = musica(id); if (!m) return; S = { linha: m.pos.map((pos) => ({ pos })) }; A.posicoes(); LIVRO.toca = id; },
   nova_versao() { atualiza(true); },
-  async religa() { Som.desliga(); S.temSom = 0; S.desdeMic = null; S.h = []; if (await ligaMic()) pinta(); },
+  async religa() { Som.desliga(); S.temSom = 0; S.desdeMic = null; S.af = null; if (await ligaMic()) pinta(); },
   async mic() { if (await ligaMic()) pinta(); },
   pos(i) { S.k = +i; S.i = 0; S.ok = null; pinta(); },
   passo(n) { S.i = Math.max(0, S.i + +n); S.ok = null; pinta(); },
@@ -521,8 +516,8 @@ const A = {
   async treino() { Som.abre(); if (!Som.ligado()) await ligaMic(); S.treino = { t0: performance.now(), n: 0 }; S.b = false; S.nota = ''; pinta(); },
   troquei() { S.treino.n++; S.b = !S.b; pinta(); },
   paratreino() { S.nota = `Você fez ${S.treino.n} trocas.`; S.treino = null; S.b = false; pinta(); },
-  autoaf() { S.alvo = null; S.h = []; pinta(); },
-  alvo(i) { i = +i; if (S.alvo === i) S.alvo = null; else { S.alvo = i; Som.nota(M.CORDAS[i]); } S.h = []; pinta(); },
+  autoaf() { S.alvo = null; S.af = null; pinta(); },
+  alvo(i) { i = +i; if (S.alvo === i) S.alvo = null; else { S.alvo = i; S.tocouAf = performance.now(); Som.nota(M.CORDAS[i]); } S.af = null; pinta(); },
   nova() { const id = 'm' + Date.now().toString(36); D.musicas.push({ id, titulo: '', artista: '', texto: '' }); salva(); vai('musica-' + id); },
   guarda() { const x = $('#fx').value, t = $('#ft').value.trim(); if (!M.lerCifra(x).length) return avisa('Não achei acordes nesse texto. Cole a cifra com os acordes em cima da letra.'); S.edita = false; mexe((m) => { if (m.texto !== x) { delete m.dur; delete m.tom;  } m.texto = x; m.titulo = t || 'Sem nome'; m.artista = $('#fa').value.trim(); }); scrollTo(0, 0); },
   apaga() { if (!S.apaga) { S.apaga = true; $('[data-a=apaga]').textContent = 'Toque de novo para confirmar'; return; } D.musicas = D.musicas.filter((m) => m.id !== rota[1]); salva(); vai('musicas'); },
@@ -583,7 +578,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.30-2344'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.31-0852'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app

@@ -345,7 +345,9 @@ label{display:grid;gap:6px;font-weight:700}
 .diz b{font-size:28px;font-weight:850;line-height:1.15}
 .diz span{color:var(--fala);font-weight:650;font-size:16px}
 .cabeca{position:relative;width:100%;max-width:380px;margin:0 auto}
-.cabeca svg{display:block;margin:0 auto}
+.cabeca svg{display:block}
+.cravelhal{position:relative;width:max-content;margin:0 auto}
+#cordas{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(#000 84%,#0000);mask-image:linear-gradient(#000 84%,#0000);pointer-events:none}
 .cabeca button{position:absolute;transform:translateY(-50%);border-radius:50%;display:grid;place-content:center;line-height:1.05;border:3px solid transparent;transition:transform .15s}
 .cabeca button b{font-weight:900}
 .cabeca button small{font-size:13px;font-weight:700}
@@ -353,7 +355,6 @@ label{display:grid;gap:6px;font-weight:700}
 .cabeca .sel{border-color:var(--sol)}
 .cabeca button.viva{border-color:var(--tinta);transform:translateY(-50%) scale(1.12)}
 .tarr.viva .bt{fill:var(--sol)}
-.tarr.viva .cd{stroke:var(--sol)}
 @media(max-height:740px){
  .visor{height:22dvh}
  .cabeca svg{height:28dvh}
@@ -489,11 +490,7 @@ main{position:relative;z-index:0}
 .cabeca button.ok{background:var(--lima)}
 .cabeca svg{height:min(300px,34dvh);-webkit-mask-image:linear-gradient(#000 84%,#0000);mask-image:linear-gradient(#000 84%,#0000)}
 .tarr .bt{fill:var(--sol);opacity:0;mix-blend-mode:multiply;transition:opacity .15s}
-.tarr .cd{fill:none;stroke:var(--sol);stroke-width:2.6;opacity:0;stroke-linejoin:round;transition:opacity .15s}
-.tarr .luzc{stroke-width:10}
 .tarr.viva .bt{opacity:.85}
-.tarr.viva .cd{opacity:1}
-.tarr.viva .luzc{opacity:.28}
 @media(max-height:740px){
  .cabeca svg{height:30dvh}
 }

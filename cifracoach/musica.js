@@ -137,7 +137,7 @@ const Musica = (() => {
     for (let t = 1; t <= max; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; } soma += s; d[t] = soma ? (s * t) / soma : 1; }
     let m = 1; for (let t = min; t < max; t++) if (d[t] < m) m = d[t]; if (m > 0.4) return null; const corte = Math.max(0.15, m * 1.25); // corda de banjo é cheia de harmônicos: aceita som menos limpo
     for (let t = min; t < max; t++) if (d[t] < corte) {
-      while (t + 1 < max && d[t + 1] < d[t]) t++;
+      for (let k = t, fim = Math.min(max - 1, Math.ceil(t * 1.12)); k <= fim && d[k] < corte * 1.3; k++) if (d[k] < d[t]) t = k; // o fundo do vale inteiro: com chiado, a primeira subidinha não é o fundo
       const a = d[t - 1], b = d[t], c = d[t + 1], den = a - 2 * b + c;
       return sr / (t + (den ? (a - c) / (2 * den) : 0));
     }
