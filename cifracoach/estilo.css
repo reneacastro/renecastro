@@ -656,3 +656,11 @@ label input,label textarea,label select{font-weight:500}.chips button,.modo,.mod
 #folha{border:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;overflow:auto;padding:22px 20px calc(20px + env(safe-area-inset-bottom));background:var(--sup);color:var(--tinta);border-radius:24px 24px 0 0}#folha::backdrop{background:#0009}#folha h2,#folha p{margin:0}.escolhas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.escolhas .op{white-space:normal;padding:8px 10px}#folha textarea.normal{height:84px}
 
 .capa>.nomeapp:not(.arte){position:absolute;left:20px;top:calc(18px + env(safe-area-inset-top));font-size:18px;font-weight:800;font-stretch:115%;line-height:1.2;color:var(--tinta);margin:0;text-shadow:0 1px 8px #0A6146,0 0 3px #0A6146}
+
+/* foto de perfil: ícone vazio embaixo, foto por cima quando existe */
+.avatar{position:relative;display:grid;place-items:center;flex:none;overflow:hidden;border-radius:50%;background:#1F2225cc;color:var(--tinta)}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.capa .perfil{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));border-radius:50%;box-shadow:0 0 0 2px var(--tinta)}
+.eu-foto{display:flex;align-items:center;gap:16px}
+.eu-foto>div{flex:1;min-width:0;display:grid;gap:4px}
+.eu-foto .avatar{background:#33383C}

@@ -6,3 +6,4 @@ t('preferências e avisos deste aparelho não mudam', () => { const r = junta(A,
 t('aparelho novo recebe tudo da conta', () => { const r = junta({ visto: 1, canhoto: true, dias: {}, trilha: {}, musicas: [] }, leva(B)); a.equal(r.canhoto, false); a.equal(r.jogo.xp, 300); a.equal(r.avisos, undefined); });
 t('juntar de novo não muda nada, e a conta vazia não apaga', () => { const r = junta(A, B); a.deepEqual(junta(r, leva(r)), r); a.equal(junta(A, null), A); });
 t('o que é só do aparelho não sobe', () => { a.ok(!('avisos' in leva(A))); });
+t('foto de perfil: vale a última escolha, mesmo tirar', () => { const x = { ...A, foto: { s: 'velha', q: 1 } }, y = { ...B, foto: { s: '', q: 2 } }; a.equal(junta(x, y).foto.s, ''); a.equal(junta(y, x).foto.s, ''); a.equal(junta(A, y).foto.q, 2); a.equal(junta(x, B).foto.s, 'velha'); a.ok(!('foto' in junta(A, B))); a.equal(leva(x).foto.s, 'velha'); });
