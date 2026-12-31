@@ -26,9 +26,12 @@ const Uso = (() => {
     try { await poe({ k: 'uso', v: 1, d: foi, pf: prefere(D, mais) }); u.em = Date.now(); return true; } catch (e) { for (const [dia, x] of Object.entries(foi)) u.d[dia] = u.d[dia] ? soma(x, u.d[dia]) : x; throw e; } finally { indo = false; salva(); }
   }
   function soma(a, b) { const r = structuredClone(a); for (const [k, v] of Object.entries(b.t || {})) (r.t ??= {})[k] = (r.t[k] || 0) + v; for (const [id, m] of Object.entries(b.m || {})) { const x = (r.m ??= {})[id] ??= {}; for (const [k, v] of Object.entries(m)) x[k] = Array.isArray(v) ? [...(x[k] || []), ...v].slice(0, 20) : typeof v === 'object' ? Object.fromEntries([...new Set([...Object.keys(x[k] || {}), ...Object.keys(v)])].map((q) => [q, (x[k]?.[q] || 0) + (v[q] || 0)])) : Math.round(((x[k] || 0) + v) * 10) / 10; } return r; }
-  const apaga = async () => { await poe({ k: 'apaga' }); u = { d: {} }; salva(); }; // conta excluída, ou a pessoa não quer mais participar
-  const liga = async (sim) => { le(); if (sim) { delete u.nao; salva(); return; } await apaga(); u = { d: {}, nao: 1 }; salva(); };
-  const zera = (nao) => { le(); u = nao || u.nao ? { d: {}, nao: 1 } : { d: {} }; salva(); }; // entrou outra pessoa, ou a conta já disse Não em outro aparelho
-  return { zera, conta, manda, apaga, liga, marca, onde, poda, prefere, soma, get ligado() { return !le().nao; } };
+  const apaga = async () => { await poe({ k: 'apaga' }); u = { d: {}, ...(u.r ? { r: u.r } : {}) }; salva(); }; // conta excluída, ou a pessoa não quer mais participar
+  const liga = async (sim) => { le(); if (sim) { delete u.nao; salva(); return; } await apaga(); u = { ...u, nao: 1 }; salva(); };
+  let levando = null; // avisos de "Tem algo errado": vão mesmo com o registro de uso desligado, porque a pessoa escolheu mandar. Sem conta ou sem internet, esperam aqui
+  const entrega = () => levando ??= (async () => { le(); while (Conta.eu && u.r?.length) { const x = u.r[0]; await poe(x); if (u.r?.[0] === x) u.r.shift(); salva(); } return !u.r?.length; })().finally(() => { levando = null; });
+  const relata = async (o) => { le(); (u.r ??= []).push({ ...o, k: 'erro' }); u.r = u.r.slice(-20); salva(); try { return await entrega(); } catch { return false; } };
+  const zera = (nao) => { le(); u = { d: {}, ...(nao || u.nao ? { nao: 1 } : {}), ...(nao && u.r ? { r: u.r } : {}) }; salva(); }; // entrou outra pessoa, ou a conta já disse Não em outro aparelho
+  return { relata, entrega, zera, conta, manda, apaga, liga, marca, onde, poda, prefere, soma, get ligado() { return !le().nao; } };
 })();
 if (typeof module !== 'undefined') module.exports = Uso;

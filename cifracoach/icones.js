@@ -2,6 +2,7 @@
 // Selo = ícone num quadrado de cor, a marca de cada área: o mesmo na tela inicial e no topo de todas as telas da área.
 const Icones = (() => {
   const P = {
+    bandeira: '<path d="M5 21V4M5 4h13l-3 4.5L18 13H5"/>',
     hoje: '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',
     musicas: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
     aulas: '<path d="M4 5h6a2 2 0 012 2v13a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2M20 5v13h-6a2 2 0 00-2 2"/>',

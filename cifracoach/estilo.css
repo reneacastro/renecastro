@@ -651,3 +651,6 @@ label input,label textarea,label select{font-weight:500}.chips button,.modo,.mod
 
 /* entrar e criar conta */
 .form{display:grid;gap:14px}.ou{display:flex;align-items:center;gap:12px;margin:2px 0;color:var(--fala);font-size:15px}.ou::before,.ou::after{content:'';flex:1;height:1px;background:var(--divisa)}.erro-f{color:var(--alerta);font-weight:650;margin:0}.erro-f:empty{display:none}
+
+/* folha por cima da tela */
+#folha{border:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;overflow:auto;padding:22px 20px calc(20px + env(safe-area-inset-bottom));background:var(--sup);color:var(--tinta);border-radius:24px 24px 0 0}#folha::backdrop{background:#0009}#folha h2,#folha p{margin:0}.escolhas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.escolhas .op{white-space:normal;padding:8px 10px}#folha textarea.normal{height:84px}
