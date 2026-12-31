@@ -547,7 +547,7 @@ main{position:relative;z-index:0}
 .grande .afina>.fila{flex-wrap:wrap}
 @media(max-width:340px){
  .afina>.fila:first-child{flex-wrap:wrap}
- .afina h1{font-size:26px}
+ .afina h1{font-size:26px;min-width:max-content}
 }
 
 /* jornada: XP, dias seguidos, meta e conquistas */

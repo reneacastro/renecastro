@@ -14,3 +14,8 @@ test('silêncio não vira nota e a corda certa balança logo', () => {
   const s = new Float32Array(SR * 2).map(() => 0.0002 * rnd()); roda(s, (r) => as.equal(r.c, null));
   for (const m of M.CORDAS) { let q = null; roda(som(m, 10), (r, t) => { if (q == null && r.palpite != null) q = [t, r.palpite]; }); as.equal(q[1], M.CORDAS.indexOf(m)); as.ok(q[0] < 130, 'demorou ' + q[0]); }
 });
+test('dedilhadas curtas somam, e trocar de corda depressa não apaga o verde', () => {
+  const a = A.novo(), ok = [], y = new Float32Array(SR * 0.7 * 12 + 8192); for (let k = 0; k < 12; k++) { const s = som(M.CORDAS[k % 4], 1).subarray(8192, 8192 + SR * 0.7); for (let i = 0; i < s.length; i++) y[8192 + k * SR * 0.7 + i] = s[i] * Math.min(1, (s.length - i) / 2000); }
+  for (let i = 0; i * 800 + 8192 < y.length; i++) { const r = a.passo(1000 + i * 1000 / 60, y.subarray(i * 800, i * 800 + 8192), SR); if (r.firme) ok[r.i] = 1; as.ok(!r.saiu); } as.deepEqual(ok, [1, 1, 1, 1]);
+  let saiu = false; roda(som(67, 25), (r) => (saiu ||= r.saiu)); as.ok(saiu);
+});

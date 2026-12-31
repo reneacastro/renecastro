@@ -290,7 +290,7 @@ Q.afinador = () => {
       if (S.cordaAf !== i) tr.push([agora, null]); S.cordaAf = i; S.visto = agora; if (r.vivo) tr.push([agora, c, r.dentro]);
       poe('#afd', falaAf(c, r.dentro)); poe('#afn', 'Corda ' + (4 - i) + ', ' + CORDA_[i] + (r.dentro ? '' : c < 0 ? ' · está grave' : ' · está aguda'));
       if (r.firme && !S.ok?.[i]) { (S.ok ??= [])[i] = true; S.festa = agora; navigator.vibrate?.(60); $('#tk' + i)?.classList.add('ok'); if ([0, 1, 2, 3].every((k) => S.ok[k])) S.fimAf = agora; }
-      else if (r.vivo && Math.abs(c) > 12 && S.ok?.[i]) { S.ok[i] = false; S.fimAf = 0; $('#tk' + i)?.classList.remove('ok'); }
+      else if (r.saiu && S.ok?.[i]) { S.ok[i] = false; S.fimAf = 0; $('#tk' + i)?.classList.remove('ok'); }
     }
     if (S.fimAf && agora - S.fimAf > 900) { S.fimAf = 0; return pinta(); }
     if (r) { soa = r.palpite ?? (r.vivo ? i : -1) ?? -1; forca = r.nivel > 0.0004 ? Math.min(1, Math.max(0, (20 * Math.log10(r.nivel) + 66) / 46)) : 0; }
@@ -578,7 +578,7 @@ const A = {
 };
 // ---------- tocar: a música não para e as notas descem na pista ----------
 // video = gravação original, com a pista que já vem pronta; tocar = base de samba do app (aulas e treino por partes)
-const VERSAO = '2026.12.31-0852'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
+const VERSAO = '2026.12.31-0900'; // escrita por bin/cifracoach-publicar.sh, igual em versao.json e sw.js
 const PALCO = { tocar: 1, video: 1, fase: 1 };
 const naBanda = () => S.F === Som.banda;
 // treino 1 = karaokê: base do app, andamento fixo. treino 2 = com a gravação original. Música ao vivo não entra no app
