@@ -664,3 +664,7 @@ label input,label textarea,label select{font-weight:500}.chips button,.modo,.mod
 .eu-foto{display:flex;align-items:center;gap:16px}
 .eu-foto>div{flex:1;min-width:0;display:grid;gap:4px}
 .eu-foto .avatar{background:#33383C}
+.capa.baixa{min-height:calc(400px + env(safe-area-inset-top))}
+.capa.baixa h1{font-size:30px}
+.capa.baixa .arte{top:calc(-122px + env(safe-area-inset-top)*.4)}
+.capa.baixa+.corpo{padding-top:20px}

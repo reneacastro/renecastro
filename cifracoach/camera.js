@@ -2,6 +2,7 @@
 const $ = (s) => document.querySelector(s), cam = $('#cam'), tela = $('#tela'), cx = tela.getContext('2d', { alpha: false }), W = tela.width, H = tela.height, SEG = 15;
 const OSSOS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 13, 17], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20]];
 let usaMaos = true, modelo = null, motor = '', fluxo = null, espelho = false, rodando = false, ultimo = -1, rec = null, blob = null, url = '', dados = null, somOn = false, texto = '';
+try { const c = JSON.parse(localStorage.getItem('cifracoach')).conta; if (!c || c.fora) throw 0; } catch { document.body.hidden = true; location.replace('./'); } // sem conta, volta para a entrada
 let mus = null; try { mus = JSON.parse(sessionStorage.getItem('cifracoach-gravar')); } catch {} if (mus && mus.id !== decodeURIComponent(location.hash.slice(1))) mus = null;
 $('#volta').innerHTML = Icones.icone('volta'); $('#topo').innerHTML = Icones.selo('video', 'videos', 'peq');
 let capa = ''; // miniatura para Meus vídeos
